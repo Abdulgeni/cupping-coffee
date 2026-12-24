@@ -1,0 +1,108 @@
+import 'reflect-metadata';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { createAuth } from '../src/auth/auth.js';
+import { createApp } from '../src/create-app.js';
+import type { Db } from '../src/db/client.js';
+import * as schema from '../src/db/schema.js';
+import { MembersService } from '../src/members/members.service.js';
+
+export const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
+export const WEB = 'http://localhost:3000';
+export const OWNER = { name: 'Owner', email: 'owner@lab.et', password: 'a long password' };
+
+/** A real Postgres that lives in memory, so tests need no server and no internet. */
+export async function testDb() {
+  const client = new PGlite();
+  const pglite = drizzle(client, { schema });
+  await migrate(pglite, { migrationsFolder });
+  return { client, db: pglite as unknown as Db };
+}
+
+/** Google says whoever the test wrote in the code, so no test calls Google. */
+const fakeGoogle = {
+  getUserInfo: async ({ idToken }: { idToken?: string }) => {
+    const who = JSON.parse(idToken ?? '{}') as { email: string; verified: boolean };
+    const sub = `google-${who.email}`;
+    return {
+      user: { id: sub, name: 'From Google', email: who.email, emailVerified: who.verified },
+      data: { sub } as never,
+    };
+  },
+};
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if (!url.startsWith('https://')) return realFetch(input, init);
+  if (url !== 'https://oauth2.googleapis.com/token') throw new Error(`Unexpected call: ${url}`);
+  const code = new URLSearchParams(String(init?.body)).get('code');
+  return Response.json({ access_token: 'access', id_token: code, token_type: 'Bearer' });
+};
+
+export async function testApp() {
+  const { client, db } = await testDb();
+  const env = {
+    WEB_URL: WEB,
+    AUTH_SECRET: 'test-secret-that-is-longer-than-32-characters',
+    GOOGLE_CLIENT_ID: 'test-id',
+    GOOGLE_CLIENT_SECRET: 'test-secret',
+  };
+  const auth = createAuth(db, env, fakeGoogle);
+  await new MembersService(db, auth).setOwner(OWNER);
+  const app = await createApp({ db, auth }, { quiet: true });
+  await app.listen(0, '127.0.0.1');
+  const base = await app.getUrl();
+
+  const call = (method: string, path: string, body?: unknown, cookie = '', from = '192.0.2.1') =>
+    fetch(`${base}${path}`, {
+      method,
+      redirect: 'manual',
+      headers: {
+        origin: WEB,
+        'x-forwarded-for': `${from}, 127.0.0.1`,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const cookieOf = (response: Response) =>
+    response.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0])
+      .join('; ');
+  const signIn = (email: string, password: string, from?: string) =>
+    call('POST', '/api/auth/sign-in/email', { email, password }, '', from);
+  /** Goes to Google and comes back, like a browser. */
+  const google = async (email: string, verified = true) => {
+    const start = await call('POST', '/api/auth/sign-in/social', {
+      provider: 'google',
+      callbackURL: '/',
+      errorCallbackURL: '/sign-in',
+    });
+    const { url } = (await start.json()) as { url: string };
+    const state = new URL(url).searchParams.get('state') ?? '';
+    const query = new URLSearchParams({ state, code: JSON.stringify({ email, verified }) });
+    const back = await call(
+      'GET',
+      `/api/auth/callback/google?${query}`,
+      undefined,
+      cookieOf(start),
+    );
+    return { url: new URL(url), to: back.headers.get('location'), cookie: cookieOf(back) };
+  };
+
+  return {
+    db,
+    call,
+    cookieOf,
+    signIn,
+    google,
+    ownerCookie: cookieOf(await signIn(OWNER.email, OWNER.password)),
+    close: async () => {
+      await app.close();
+      await client.close();
+    },
+  };
+}

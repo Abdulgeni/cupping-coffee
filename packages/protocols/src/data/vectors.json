@@ -1,0 +1,1097 @@
+[
+  {
+    "name": "official table: section total 8",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 1,
+        "aroma": 1,
+        "flavor": 1,
+        "aftertaste": 1,
+        "acidity": 1,
+        "sweetness": 1,
+        "mouthfeel": 1,
+        "overall": 1
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 58,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 12",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 2,
+        "aroma": 2,
+        "flavor": 2,
+        "aftertaste": 2,
+        "acidity": 1,
+        "sweetness": 1,
+        "mouthfeel": 1,
+        "overall": 1
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 60.75,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 20",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 3,
+        "aroma": 3,
+        "flavor": 3,
+        "aftertaste": 3,
+        "acidity": 2,
+        "sweetness": 2,
+        "mouthfeel": 2,
+        "overall": 2
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 66,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 28",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 4,
+        "aroma": 4,
+        "flavor": 4,
+        "aftertaste": 4,
+        "acidity": 3,
+        "sweetness": 3,
+        "mouthfeel": 3,
+        "overall": 3
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 71.25,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 36",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 5,
+        "aroma": 5,
+        "flavor": 5,
+        "aftertaste": 5,
+        "acidity": 4,
+        "sweetness": 4,
+        "mouthfeel": 4,
+        "overall": 4
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 76.5,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 40",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 5,
+        "aroma": 5,
+        "flavor": 5,
+        "aftertaste": 5,
+        "acidity": 5,
+        "sweetness": 5,
+        "mouthfeel": 5,
+        "overall": 5
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 79,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 44",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 6,
+        "aroma": 6,
+        "flavor": 6,
+        "aftertaste": 6,
+        "acidity": 5,
+        "sweetness": 5,
+        "mouthfeel": 5,
+        "overall": 5
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 81.75,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 52",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 7,
+        "aroma": 7,
+        "flavor": 7,
+        "aftertaste": 7,
+        "acidity": 6,
+        "sweetness": 6,
+        "mouthfeel": 6,
+        "overall": 6
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 87,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 60",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 8,
+        "aroma": 8,
+        "flavor": 8,
+        "aftertaste": 8,
+        "acidity": 7,
+        "sweetness": 7,
+        "mouthfeel": 7,
+        "overall": 7
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 92.25,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 61",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 8,
+        "aroma": 8,
+        "flavor": 8,
+        "aftertaste": 8,
+        "acidity": 8,
+        "sweetness": 7,
+        "mouthfeel": 7,
+        "overall": 7
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 92.75,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 62",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 8,
+        "aroma": 8,
+        "flavor": 8,
+        "aftertaste": 8,
+        "acidity": 8,
+        "sweetness": 8,
+        "mouthfeel": 7,
+        "overall": 7
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 93.5,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 63",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 8,
+        "aroma": 8,
+        "flavor": 8,
+        "aftertaste": 8,
+        "acidity": 8,
+        "sweetness": 8,
+        "mouthfeel": 8,
+        "overall": 7
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 94,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 64",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 8,
+        "aroma": 8,
+        "flavor": 8,
+        "aftertaste": 8,
+        "acidity": 8,
+        "sweetness": 8,
+        "mouthfeel": 8,
+        "overall": 8
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 94.75,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 68",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 8,
+        "sweetness": 8,
+        "mouthfeel": 8,
+        "overall": 8
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 97.5,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "official table: section total 72",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9,
+        "overall": 9
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 100,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "one different cup",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9,
+        "overall": 9
+      },
+      "cups": [
+        {
+          "mark": "different",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 98,
+      "deductions": 2
+    }
+  },
+  {
+    "name": "one defective cup is also different",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9,
+        "overall": 9
+      },
+      "cups": [
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ],
+      "defectType": "moldy"
+    },
+    "expected": {
+      "status": "complete",
+      "total": 94,
+      "deductions": 6
+    }
+  },
+  {
+    "name": "one different cup and one defective cup",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9,
+        "overall": 9
+      },
+      "cups": [
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "different",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ],
+      "defectType": "phenolic"
+    },
+    "expected": {
+      "status": "complete",
+      "total": 92,
+      "deductions": 8
+    }
+  },
+  {
+    "name": "the same defect in every cup is uniform",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9,
+        "overall": 9
+      },
+      "cups": [
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "defect",
+          "failed": []
+        }
+      ],
+      "defectType": "potato"
+    },
+    "expected": {
+      "status": "complete",
+      "total": 80,
+      "deductions": 20
+    }
+  },
+  {
+    "name": "a defect without its type is not finished",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "aroma": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9,
+        "overall": 9
+      },
+      "cups": [
+        {
+          "mark": "defect",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "incomplete",
+      "missing": ["defectType"]
+    }
+  },
+  {
+    "name": "missing sections are listed in form order",
+    "sheet": {
+      "protocolId": "cva-affective",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragrance": 9,
+        "flavor": 9,
+        "aftertaste": 9,
+        "acidity": 9,
+        "sweetness": 9,
+        "mouthfeel": 9
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "incomplete",
+      "missing": ["aroma", "overall"]
+    }
+  },
+  {
+    "name": "2004 form with clean cups",
+    "sheet": {
+      "protocolId": "sca-2004",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragranceAroma": 8.25,
+        "flavor": 8.5,
+        "aftertaste": 8,
+        "acidity": 8.25,
+        "body": 7.75,
+        "balance": 8,
+        "overall": 8.25
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 87,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "2004 form with two cups failing uniformity",
+    "sheet": {
+      "protocolId": "sca-2004",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragranceAroma": 8.25,
+        "flavor": 8.5,
+        "aftertaste": 8,
+        "acidity": 8.25,
+        "body": 7.75,
+        "balance": 8,
+        "overall": 8.25
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": ["uniformity"]
+        },
+        {
+          "mark": "same",
+          "failed": ["uniformity"]
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 83,
+      "deductions": 0
+    }
+  },
+  {
+    "name": "2004 form with one taint and one fault",
+    "sheet": {
+      "protocolId": "sca-2004",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragranceAroma": 8.25,
+        "flavor": 8.5,
+        "aftertaste": 8,
+        "acidity": 8.25,
+        "body": 7.75,
+        "balance": 8,
+        "overall": 8.25
+      },
+      "cups": [
+        {
+          "mark": "taint",
+          "failed": []
+        },
+        {
+          "mark": "fault",
+          "failed": ["cleanCup"]
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 79,
+      "deductions": 6
+    }
+  },
+  {
+    "name": "2004 form at its highest",
+    "sheet": {
+      "protocolId": "sca-2004",
+      "protocolVersion": 1,
+      "ratings": {
+        "fragranceAroma": 10,
+        "flavor": 10,
+        "aftertaste": 10,
+        "acidity": 10,
+        "body": 10,
+        "balance": 10,
+        "overall": 10
+      },
+      "cups": [
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        },
+        {
+          "mark": "same",
+          "failed": []
+        }
+      ]
+    },
+    "expected": {
+      "status": "complete",
+      "total": 100,
+      "deductions": 0
+    }
+  }
+]

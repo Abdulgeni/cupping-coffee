@@ -1,0 +1,36 @@
+import { type DynamicModule, Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import type { Auth } from './auth/auth.js';
+import { SessionGuard } from './auth/guard.js';
+import type { Db } from './db/client.js';
+import { HealthController } from './health.controller.js';
+import { LoginOptionsController } from './login-options.controller.js';
+import { MembersController } from './members/members.controller.js';
+import { MembersService } from './members/members.service.js';
+import { ProtocolsController } from './protocols.controller.js';
+import { ScoresController } from './scores.controller.js';
+import { AUTH, DB } from './tokens.js';
+
+export type AppParts = { db: Db; auth: Auth };
+
+@Module({})
+export class AppModule {
+  static with({ db, auth }: AppParts): DynamicModule {
+    return {
+      module: AppModule,
+      controllers: [
+        HealthController,
+        LoginOptionsController,
+        MembersController,
+        ProtocolsController,
+        ScoresController,
+      ],
+      providers: [
+        { provide: DB, useValue: db },
+        { provide: AUTH, useValue: auth },
+        { provide: APP_GUARD, useClass: SessionGuard },
+        MembersService,
+      ],
+    };
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "addis-exporter-cupping",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm build:packages && pnpm --parallel --filter @addis/api --filter @addis/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
+    "test": "pnpm build:packages && pnpm -r test",
+    "test:dart": "cd packages/protocols_dart && dart pub get && dart analyze && dart test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "build:packages": "pnpm --filter \"./packages/*\" build",
+    "build:api": "pnpm build:packages && pnpm --filter @addis/api build",
+    "db:migrate": "pnpm build:api && pnpm --filter @addis/api db:migrate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "typescript": "6.0.3"
+  }
+}

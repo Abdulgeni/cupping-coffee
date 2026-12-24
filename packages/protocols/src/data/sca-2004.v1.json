@@ -1,0 +1,100 @@
+{
+  "id": "sca-2004",
+  "version": 1,
+  "name": "SCA 2004, 100 points",
+  "standard": "SCA cupping protocol 2004",
+  "cups": 5,
+  "sections": [
+    {
+      "kind": "scale",
+      "id": "fragranceAroma",
+      "label": "Fragrance/Aroma",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "scale",
+      "id": "flavor",
+      "label": "Flavor",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "scale",
+      "id": "aftertaste",
+      "label": "Aftertaste",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "scale",
+      "id": "acidity",
+      "label": "Acidity",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "scale",
+      "id": "body",
+      "label": "Body",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "scale",
+      "id": "balance",
+      "label": "Balance",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "scale",
+      "id": "overall",
+      "label": "Overall",
+      "min": 6,
+      "max": 10,
+      "step": 0.25
+    },
+    {
+      "kind": "cupCheck",
+      "id": "uniformity",
+      "label": "Uniformity",
+      "pointsPerCup": 2
+    },
+    {
+      "kind": "cupCheck",
+      "id": "cleanCup",
+      "label": "Clean cup",
+      "pointsPerCup": 2
+    },
+    {
+      "kind": "cupCheck",
+      "id": "sweetness",
+      "label": "Sweetness",
+      "pointsPerCup": 2
+    }
+  ],
+  "marks": [
+    {
+      "id": "taint",
+      "label": "Taint",
+      "deduct": 2
+    },
+    {
+      "id": "fault",
+      "label": "Fault",
+      "deduct": 4
+    }
+  ],
+  "total": {
+    "weight": 1,
+    "offset": 0,
+    "roundTo": 0.25
+  }
+}

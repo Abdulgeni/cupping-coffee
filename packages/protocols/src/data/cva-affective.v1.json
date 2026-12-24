@@ -1,0 +1,104 @@
+{
+  "id": "cva-affective",
+  "version": 1,
+  "name": "CVA affective",
+  "standard": "SCA-104-2024",
+  "cups": 5,
+  "sections": [
+    {
+      "kind": "scale",
+      "id": "fragrance",
+      "label": "Fragrance",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "aroma",
+      "label": "Aroma",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "flavor",
+      "label": "Flavor",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "aftertaste",
+      "label": "Aftertaste",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "acidity",
+      "label": "Acidity",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "sweetness",
+      "label": "Sweetness",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "mouthfeel",
+      "label": "Mouthfeel",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "kind": "scale",
+      "id": "overall",
+      "label": "Overall",
+      "min": 1,
+      "max": 9,
+      "step": 1
+    }
+  ],
+  "marks": [
+    {
+      "id": "different",
+      "label": "Different",
+      "deduct": 2
+    },
+    {
+      "id": "defect",
+      "label": "Defect",
+      "deduct": 4,
+      "also": "different",
+      "alsoUnlessEveryCup": true,
+      "types": ["moldy", "phenolic", "potato"]
+    }
+  ],
+  "total": {
+    "weight": 0.65625,
+    "offset": 52.75,
+    "roundTo": 0.25
+  },
+  "ratingWords": [
+    "Extremely low",
+    "Very low",
+    "Moderately low",
+    "Slightly low",
+    "Neither high nor low",
+    "Slightly high",
+    "Moderately high",
+    "Very high",
+    "Extremely high"
+  ]
+}
