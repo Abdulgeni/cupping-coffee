@@ -6,7 +6,10 @@ import * as schema from '../db/schema.js';
 import type { Env } from '../env.js';
 import { limitGuesses } from './guess-limit.js';
 
-type AuthEnv = Pick<Env, 'WEB_URL' | 'AUTH_SECRET' | 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET'>;
+type AuthEnv = Pick<
+  Env,
+  'WEB_URL' | 'AUTH_SECRET' | 'CLIENT_IP_HEADER' | 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET'
+>;
 type Google = NonNullable<
   NonNullable<Parameters<typeof betterAuth>[0]['socialProviders']>['google']
 >;
@@ -63,7 +66,10 @@ export function createAuth(db: Db, env: AuthEnv, testGoogle: Partial<Google> = {
       cookiePrefix: 'addis',
       // Only the website on this computer can reach the API, so its address chain is read.
       // Without this, one person's wrong passwords would lock out the whole lab.
-      ipAddress: { trustedProxies: ['127.0.0.1', '::1'] },
+      // Online, visitors can add to that chain, but not to the header that the host writes.
+      ipAddress: env.CLIENT_IP_HEADER
+        ? { ipAddressHeaders: [env.CLIENT_IP_HEADER] }
+        : { trustedProxies: ['127.0.0.1', '::1'] },
     },
     onAPIError: { errorURL: `${env.WEB_URL}/sign-in` },
     telemetry: { enabled: false },

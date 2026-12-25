@@ -10,6 +10,9 @@ const EnvSchema = z
     WEB_URL: z.url().default('http://localhost:3000'),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\/\S+$/, 'must start with postgresql://'),
     AUTH_SECRET: z.string().min(32),
+    /** The header in which the host writes the visitor's real address. */
+    CLIENT_IP_HEADER: z.preprocess(blankIsMissing, z.string().toLowerCase().optional()),
+    MIGRATE_ON_START: z.stringbool().default(false),
     GOOGLE_CLIENT_ID: z.preprocess(blankIsMissing, z.string().optional()),
     GOOGLE_CLIENT_SECRET: z.preprocess(blankIsMissing, z.string().optional()),
   })
@@ -27,6 +30,7 @@ export function readEnv(): Env {
   // Names the setting but never prints its value.
   for (const issue of result.error.issues)
     console.error(`${issue.path.join('.')}: ${issue.message}`);
-  console.error('Fix apps/api/.env. To make it again, run: bash scripts/setup-env.sh');
+  console.error('On this computer, run: bash scripts/setup-env.sh');
+  console.error('Online, open Environment in the Render dashboard.');
   process.exit(1);
 }

@@ -5,3 +5,7 @@ packages:
 # esbuild works without its install script, so no package runs code while installing.
 allowBuilds:
   esbuild: false
+
+# The API uses Better Auth without Next.js, so it does not install a copy of it.
+overrides:
+  better-auth>next: "-"

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { bowlPixels } from '@addis/brand';
 import type { SessionDetail, SessionResults } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
@@ -25,7 +26,8 @@ const COLOR = {
 };
 const PAGE = { width: 595.28, height: 841.89, margin: 48 };
 const HEADER = 292;
-const BOWL = { x: 468, y: 214, radius: 148, pixels: 700 };
+const PHOTO = fileURLToPath(new URL('../../assets/report-header.jpg', import.meta.url));
+const BOWL = { x: 468, y: 214, radius: 148, pixels: 600 };
 const LEFT = PAGE.margin;
 const RIGHT = PAGE.width - PAGE.margin;
 
@@ -75,7 +77,13 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
 function header(doc: Doc, { identity, code, notes }: Coffee) {
   const y = HEADER;
   const { width } = PAGE;
-  doc.rect(0, 0, width, y).fill(COLOR.espresso);
+  doc.save().rect(0, 0, width, y).clip();
+  doc.image(PHOTO, 0, 0, { cover: [width, y], align: 'center', valign: 'center' });
+  // Dark enough on the left for white letters, whatever the photo shows there.
+  const veil = doc.linearGradient(0, 0, width, 0);
+  veil.stop(0, COLOR.espresso, 0.9).stop(0.5, COLOR.espresso, 0.72).stop(1, COLOR.espresso, 0.3);
+  doc.rect(0, 0, width, y).fill(veil);
+  doc.restore();
   // The same gold curve as on the website.
   doc.path(`M0 ${y}C200 ${y + 14} 320 ${y - 42} ${width} ${y - 54}V${y + 20}H0Z`).fill(COLOR.white);
   doc

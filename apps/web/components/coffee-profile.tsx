@@ -42,9 +42,12 @@ export function CoffeeProfile({ coffee, cuppers, protocol, report }: Props) {
           </ul>
         )}
         {counted > 0 && (
-          <a href={report} className="button" download>
-            Download the PDF report
-          </a>
+          <>
+            <a href={report} className="button" download>
+              Download the PDF report
+            </a>
+            <p className="wait">It takes a few seconds to draw.</p>
+          </>
         )}
       </section>
       <section>

@@ -47,6 +47,19 @@ pnpm build       # production build
 - The Panel page compares each cupper with the average of the others on the same coffees,
   over 180 days. It needs 5 shared coffees. Cuppers see only their own numbers.
 
+## Online
+
+The `Dockerfile` puts the website and the API in one container. Only the website can be
+reached from outside. `render.yaml` tells Render how to run it.
+
+- A push to `main` puts the new version online. It first brings the tables up to date.
+- A new migration must also work with the version before it, because that one is still
+  online while the new one starts.
+- To go back, open the service in Render, then Events, and choose Rollback on the last good
+  version. The tables stay as they are, which is safe because of the rule above.
+- The free plan sleeps after 15 quiet minutes and takes about a minute to wake.
+- Secrets live in Render under Environment, never in this repository.
+
 ## Accounts
 
 - Nobody can sign up. An admin makes an invite link on the Team page. It works once, for

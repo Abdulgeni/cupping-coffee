@@ -3,9 +3,11 @@ import { Logger } from '@nestjs/common';
 import { createAuth } from './auth/auth.js';
 import { createApp } from './create-app.js';
 import { connect } from './db/client.js';
+import { migrateDatabase } from './db/migrate.js';
 import { readEnv } from './env.js';
 
 const env = readEnv();
+if (env.MIGRATE_ON_START) await migrateDatabase(env.DATABASE_URL);
 const { db } = connect(env.DATABASE_URL);
 const app = await createApp({ db, auth: createAuth(db, env) });
 await app.listen(env.API_PORT, env.API_HOST);

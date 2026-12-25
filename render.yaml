@@ -1,0 +1,25 @@
+# Tells Render how to run the app. No secret is ever written here.
+services:
+  - type: web
+    name: addis-cupping
+    runtime: docker
+    plan: free
+    # Near the database, because every page asks it something. It cannot change later.
+    # "bash scripts/online-region.sh" picks the right one.
+    region: frankfurt
+    healthCheckPath: /api/health/live
+    autoDeployTrigger: commit
+    envVars:
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # Cloudflare stands before Render and writes the visitor's real address here.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: MIGRATE_ON_START
+        value: "true"

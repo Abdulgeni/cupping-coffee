@@ -74,4 +74,7 @@ describe('scores', () => {
 
 it('reports that it is healthy without a login', async () => {
   expect(await (await t.call('GET', '/health')).json()).toEqual({ status: 'ok' });
+  t.queries.length = 0;
+  expect(await (await t.call('GET', '/health/live')).json()).toEqual({ status: 'ok' });
+  expect(t.queries).toEqual([]);
 });

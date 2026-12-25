@@ -8,6 +8,13 @@ import { DB } from './tokens.js';
 export class HealthController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
+  /** The app itself is running. The host asks this often, so it leaves the database asleep. */
+  @Get('live')
+  @Public()
+  live() {
+    return { status: 'ok' };
+  }
+
   @Get()
   @Public()
   async check() {
