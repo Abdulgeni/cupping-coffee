@@ -1,9 +1,11 @@
 import type { SessionResults } from '@addis/contracts';
 import { noteColors } from '@addis/protocols';
 import Image from 'next/image';
+import Link from 'next/link';
 import { describeCoffee, noteNames } from '@/lib/words';
 import podium from '@/photos/podium.jpg';
 import { Bowl } from './bowl';
+import { Dots } from './dots';
 
 type Coffee = SessionResults['coffees'][number];
 
@@ -13,14 +15,13 @@ const inWords = (n: number) => numbers[n] ?? String(n);
 const topNotes = (coffee: Coffee) => coffee.notes.slice(0, 5).map((note) => note.id);
 const averageOf = (coffee: Coffee) => coffee.average?.toFixed(2) ?? '\u2013';
 
-export function Results({ results }: { results: SessionResults }) {
+export function Results({ results, sessionId }: { results: SessionResults; sessionId: string }) {
   const { coffees, cuppers } = results;
   const winner = coffees[0];
   const notBlind = cuppers.filter((cupper) => !cupper.isBlind);
   const totals = coffees.flatMap((coffee) => coffee.scores.map((score) => score.total));
   const low = Math.floor(Math.min(...totals)) - 1;
   const high = Math.min(100, Math.ceil(Math.max(...totals)) + 1);
-  const at = (total: number) => `${((total - low) / (high - low)) * 100}%`;
   if (!winner) return null;
 
   return (
@@ -52,7 +53,8 @@ export function Results({ results }: { results: SessionResults }) {
       <section className="page">
         <h2>Every coffee</h2>
         <p className="hint">
-          The big number is the panel average. The dots show each cupper, from {low} to {high}.
+          The big number is the panel average. The dots show each cupper, from {low} to {high}. Open
+          a coffee for its profile and PDF report.
         </p>
         <ol className="ranking">
           {coffees.map((coffee, index) => (
@@ -64,7 +66,11 @@ export function Results({ results }: { results: SessionResults }) {
                 className="ranking-bowl"
               />
               <div className="ranking-name">
-                <h3>{coffee.identity.name}</h3>
+                <h3>
+                  <Link href={`/sessions/${sessionId}/coffees/${coffee.id}`}>
+                    {coffee.identity.name}
+                  </Link>
+                </h3>
                 <p>
                   <span className="sr">{PLACES[index] ?? `Number ${index + 1}`}. </span>
                   Code {coffee.code}. {describeCoffee(coffee.identity)}
@@ -73,15 +79,15 @@ export function Results({ results }: { results: SessionResults }) {
               </div>
               <strong>{averageOf(coffee)}</strong>
               <div className="spread">
-                <div className="spread-line" aria-hidden="true">
-                  {coffee.scores.map((score) => (
-                    <i
-                      key={score.cupperId}
-                      data-blind={!notBlind.some((cupper) => cupper.id === score.cupperId)}
-                      style={{ left: at(score.total) }}
-                    />
-                  ))}
-                </div>
+                <Dots
+                  low={low}
+                  high={high}
+                  dots={coffee.scores.map(({ cupperId, total }) => ({
+                    id: cupperId,
+                    value: total,
+                    isOpen: notBlind.some((cupper) => cupper.id === cupperId),
+                  }))}
+                />
                 <dl>
                   {cuppers.map((cupper) => {
                     const score = coffee.scores.find((s) => s.cupperId === cupper.id);

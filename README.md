@@ -7,6 +7,7 @@ Blind coffee cupping and scoring: a website, an API and (later) a Flutter app.
 | `apps/web`                | Next.js website                                                            |
 | `apps/api`                | NestJS API. Its score is always the final one                              |
 | `packages/contracts`      | The shape of accounts and cupping sessions, shared by the API and the apps |
+| `packages/brand`          | The coffee bowl drawing, shared by the website and the PDF report          |
 | `packages/protocols`      | Scoring forms as data, and the scoring engine in TypeScript                |
 | `packages/protocols_dart` | The same engine in Dart, for the Flutter app                               |
 
@@ -37,6 +38,14 @@ pnpm build       # production build
 - Every tap is saved by itself. Without internet the sheet stays on the device and is
   sent when the connection returns.
 - A locked sheet cannot change. The reveal closes the scoring for everyone.
+
+## Reports and agreement
+
+- `GET /v1/sessions/:id/coffees/:coffeeId/report` draws the one-page PDF. The API makes it,
+  so the website and the phone app give the same file. It holds only blind scores, and it
+  names no cupper and no other coffee.
+- The Panel page compares each cupper with the average of the others on the same coffees,
+  over 180 days. It needs 5 shared coffees. Cuppers see only their own numbers.
 
 ## Accounts
 

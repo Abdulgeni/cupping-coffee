@@ -31,7 +31,11 @@ export default async function SessionPage({ params }: Props) {
       >
         <Link href="/">Sessions</Link>
       </PhotoHeader>
-      {isRevealed ? <Results results={await getResults(id)} /> : <Table session={session} />}
+      {isRevealed ? (
+        <Results results={await getResults(id)} sessionId={id} />
+      ) : (
+        <Table session={session} />
+      )}
     </main>
   );
 }

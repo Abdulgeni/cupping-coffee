@@ -1,0 +1,114 @@
+import type { SessionResults } from '@addis/contracts';
+import { findNote, noteColors, type Protocol } from '@addis/protocols';
+import { plural } from '@/lib/words';
+import { Bowl } from './bowl';
+import { Dots } from './dots';
+
+type Props = {
+  coffee: SessionResults['coffees'][number];
+  cuppers: SessionResults['cuppers'];
+  protocol: Protocol;
+  /** Where the PDF is. */
+  report: string;
+};
+
+export function CoffeeProfile({ coffee, cuppers, protocol, report }: Props) {
+  const isBlind = (id: string) => cuppers.some((cupper) => cupper.id === id && cupper.isBlind);
+  const nameOf = (id: string) => cuppers.find((cupper) => cupper.id === id)?.name ?? '';
+  const counted = coffee.scores.filter((score) => isBlind(score.cupperId)).length;
+  const hasOpen = counted < coffee.scores.length;
+  const notes = coffee.notes.slice(0, 5);
+  const scales = protocol.sections.filter((section) => section.kind === 'scale');
+
+  return (
+    <div className="page coffee">
+      <section className="coffee-score">
+        <Bowl
+          seed={Number(coffee.code)}
+          pixels={560}
+          colors={noteColors(notes.map((note) => note.id))}
+        />
+        <strong>{coffee.average?.toFixed(2) ?? '\u2013'}</strong>
+        <p>{counted === 0 ? 'Nobody scored this coffee blind' : plural(counted, 'blind cupper')}</p>
+        {notes.length > 0 && (
+          <ul className="note-list">
+            {notes.map(({ id, count }) => (
+              <li key={id}>
+                <i style={{ background: findNote(id)?.color }} />
+                {findNote(id)?.name}
+                {count > 1 && <small>{count} cuppers</small>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {counted > 0 && (
+          <a href={report} className="button" download>
+            Download the PDF report
+          </a>
+        )}
+      </section>
+      <section>
+        <h2>Profile</h2>
+        <p className="hint">
+          The number is the average of the blind cuppers. Each dot is one cupper.
+          {hasOpen && ' An open dot knew the name and is not counted.'}
+        </p>
+        <ul className="profile">
+          {scales.map((section) => (
+            <li key={section.id}>
+              <span>{section.label}</span>
+              <Dots
+                low={section.min}
+                high={section.max}
+                dots={coffee.scores.flatMap(({ cupperId, ratings }) => {
+                  const value = ratings[section.id];
+                  return value === undefined
+                    ? []
+                    : [{ id: cupperId, value, isOpen: !isBlind(cupperId) }];
+                })}
+              />
+              <strong>
+                {coffee.profile[section.id]?.toFixed(section.step < 1 ? 2 : 1) ?? '\u2013'}
+              </strong>
+            </li>
+          ))}
+        </ul>
+        <div className="table-scroll">
+          <table>
+            <caption>Every cupper</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cupper</th>
+                {scales.map((section) => (
+                  <th key={section.id} scope="col">
+                    {section.label}
+                  </th>
+                ))}
+                <th scope="col">Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coffee.scores.map(({ cupperId, ratings, total }) => (
+                <tr key={cupperId}>
+                  <th scope="row">
+                    {nameOf(cupperId)}
+                    {!isBlind(cupperId) && <small>Not counted</small>}
+                  </th>
+                  {scales.map((section) => (
+                    <td key={section.id}>{ratings[section.id] ?? '\u2013'}</td>
+                  ))}
+                  <td>{total.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {coffee.cups.total > 0 && (
+          <p className="hint">
+            {coffee.cups.clean} of {coffee.cups.total} cups were clean and even.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}

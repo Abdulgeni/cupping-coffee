@@ -1,3 +1,4 @@
+import type { Sheet } from '@addis/protocols';
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
 import type { Role } from '@addis/contracts';
@@ -123,3 +124,21 @@ export async function testApp() {
     },
   };
 }
+
+const SECTIONS = [
+  'fragrance',
+  'aroma',
+  'flavor',
+  'aftertaste',
+  'acidity',
+  'sweetness',
+  'mouthfeel',
+  'overall',
+];
+/** A sheet with the same rating everywhere. */
+export const sheetOf = (rating: number, howMany = 8): Sheet => ({
+  protocolId: 'cva-affective',
+  protocolVersion: 1,
+  ratings: Object.fromEntries(SECTIONS.slice(0, howMany).map((s) => [s, rating])),
+  cups: Array.from({ length: 5 }, () => ({ mark: 'same', failed: [] })),
+});

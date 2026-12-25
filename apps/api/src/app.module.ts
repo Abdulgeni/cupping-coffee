@@ -1,5 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AgreementController } from './agreement/agreement.controller.js';
+import { AgreementService } from './agreement/agreement.service.js';
 import type { Auth } from './auth/auth.js';
 import { SessionGuard } from './auth/guard.js';
 import type { Db } from './db/client.js';
@@ -8,6 +10,7 @@ import { LoginOptionsController } from './login-options.controller.js';
 import { MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
+import { ReportsController } from './reports/reports.controller.js';
 import { ScoresController } from './scores.controller.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
@@ -21,10 +24,12 @@ export class AppModule {
     return {
       module: AppModule,
       controllers: [
+        AgreementController,
         HealthController,
         LoginOptionsController,
         MembersController,
         ProtocolsController,
+        ReportsController,
         ScoresController,
         SessionsController,
       ],
@@ -32,6 +37,7 @@ export class AppModule {
         { provide: DB, useValue: db },
         { provide: AUTH, useValue: auth },
         { provide: APP_GUARD, useClass: SessionGuard },
+        AgreementService,
         MembersService,
         SessionsService,
       ],

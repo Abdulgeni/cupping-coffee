@@ -8,9 +8,9 @@ import {
 } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { testApp } from './helpers.js';
+import { sheetOf, testApp } from './helpers.js';
 
-type Person = { id: string; name: string; cookie: string };
+type Person = Awaited<ReturnType<Awaited<ReturnType<typeof testApp>>['join']>>;
 
 let t: Awaited<ReturnType<typeof testApp>>;
 let judge: Person;
@@ -26,22 +26,6 @@ beforeAll(async () => {
 });
 afterAll(() => t?.close());
 
-const SECTIONS = [
-  'fragrance',
-  'aroma',
-  'flavor',
-  'aftertaste',
-  'acidity',
-  'sweetness',
-  'mouthfeel',
-  'overall',
-];
-const sheetOf = (rating: number, howMany = 8): Sheet => ({
-  protocolId: 'cva-affective',
-  protocolVersion: 1,
-  ratings: Object.fromEntries(SECTIONS.slice(0, howMany).map((s) => [s, rating])),
-  cups: Array.from({ length: 5 }, () => ({ mark: 'same', failed: [] })),
-});
 const COFFEES: NewSession['coffees'] = [
   { name: 'Kochere', origin: 'Yirgacheffe', process: 'washed' },
   { name: 'Uraga', origin: 'Guji', process: 'natural' },
@@ -280,6 +264,9 @@ describe('the reveal', () => {
     const { coffees, cuppers } = await results(id, hanna);
     expect(coffees[0]?.average).toBe(79);
     expect(coffees[0]?.scores).toHaveLength(2);
+    expect(coffees[0]?.profile).toMatchObject({ flavor: 5, overall: 5 });
+    expect(coffees[0]?.cups).toEqual({ clean: 5, total: 5 });
+    expect(coffees[0]?.notes).toEqual([{ id: 'jasmine', count: 1 }]);
     expect(cuppers.map((c) => [c.name, c.isBlind])).toEqual([
       ['Hanna', true],
       ['Judge', false],

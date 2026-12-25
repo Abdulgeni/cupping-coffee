@@ -302,6 +302,13 @@ button:disabled {
   gap: 12px 24px;
   margin-bottom: 24px;
 }
+.to-panel {
+  margin-left: auto;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
 .page-head:not(:first-child) {
   margin: 72px 0 0;
 }
@@ -667,6 +674,12 @@ a.form-card:hover {
   font: 400 1.75rem / 1.15 var(--serif);
   overflow-wrap: anywhere;
 }
+.ranking h3 a {
+  color: inherit;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
 .ranking p {
   margin: 0;
   color: var(--muted);
@@ -689,7 +702,7 @@ a.form-card:hover {
   border-radius: 50%;
   background: var(--gold-dark);
 }
-.spread-line i[data-blind="false"] {
+.spread-line i[data-open="true"] {
   border-color: var(--gold-dark);
   background: var(--porcelain);
 }
@@ -711,6 +724,170 @@ a.form-card:hover {
 .spread [data-blind="false"] dd {
   font-style: italic;
   font-weight: 400;
+}
+
+/* One coffee, and the agreement of the panel */
+.coffee {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 56px clamp(40px, 7vw, 112px);
+  align-items: start;
+}
+.coffee .hint {
+  margin: 8px 0 24px;
+}
+.coffee-score {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.coffee-score .bowl {
+  width: min(100%, 280px);
+}
+.coffee-score > strong {
+  margin: 28px 0 8px;
+  font: 400 6rem / 0.9 var(--serif);
+}
+.coffee-score p {
+  margin: 0;
+  color: var(--muted);
+}
+.note-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  font-weight: 600;
+  list-style: none;
+}
+.note-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note-list i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.note-list small {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.coffee-score .button {
+  width: 100%;
+  margin-top: 32px;
+}
+.profile {
+  margin: 0 0 48px;
+  padding: 0;
+  list-style: none;
+}
+.profile li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 56px;
+  gap: 16px;
+  align-items: center;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+}
+.profile .spread-line {
+  margin: 0 9px;
+}
+.profile strong {
+  font: 400 1.75rem / 1 var(--serif);
+  text-align: right;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table-scroll caption {
+  margin-bottom: 12px;
+  font: 400 1.5rem / 1.2 var(--serif);
+  text-align: left;
+}
+.table-scroll th,
+.table-scroll td {
+  padding: 12px 14px 12px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.table-scroll thead th {
+  border: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.table-scroll small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.table-scroll td:last-child {
+  font-weight: 600;
+}
+.agreement {
+  margin-top: 48px;
+}
+.agreement ul {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.agreement li,
+.lean-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.4fr);
+  gap: 12px 40px;
+  align-items: center;
+}
+.agreement li {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.agreement li strong,
+.agreement li span {
+  display: block;
+}
+.agreement li span {
+  color: var(--muted);
+}
+.lean {
+  position: relative;
+  height: 24px;
+  background:
+    linear-gradient(var(--espresso), var(--espresso)) center / 2px 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
+}
+.lean[data-empty="true"] {
+  opacity: 0.35;
+}
+.lean i {
+  position: absolute;
+  top: 1px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border: 2px solid var(--porcelain);
+  border-radius: 50%;
+  background: var(--gold-dark);
+}
+.lean-scale p {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 /* Scoring */
@@ -1242,6 +1419,23 @@ a.form-card:hover {
   }
   .spread {
     grid-column: 1 / -1;
+  }
+  .to-panel {
+    margin-left: 0;
+  }
+  .coffee {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile li {
+    grid-template-columns: 92px minmax(0, 1fr) 48px;
+    gap: 10px;
+  }
+  .agreement li,
+  .lean-scale {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lean-scale p {
+    grid-column: 1;
   }
   .codes button {
     min-width: 76px;

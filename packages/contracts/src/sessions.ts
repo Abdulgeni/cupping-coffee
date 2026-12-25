@@ -56,6 +56,7 @@ export const SessionDetailSchema = z.object({
   id,
   name: z.string(),
   status: SessionStatusSchema,
+  revealedAt: z.iso.datetime().nullable(),
   isHost: z.boolean(),
   protocol: ProtocolSchema,
   coffees: z.array(z.object({ id, code: z.string(), identity: CoffeeIdentitySchema.nullable() })),
@@ -72,6 +73,8 @@ export const LockSheetSchema = z.strictObject({ revision: z.number().int().min(1
 export const SavedSheetSchema = z.object({ revision: z.number().int() });
 export const LockedSheetSchema = z.object({ total: z.number() });
 
+const RatingsSchema = z.record(z.string(), z.number());
+
 export const SessionResultsSchema = z.object({
   coffees: z.array(
     z.object({
@@ -81,7 +84,11 @@ export const SessionResultsSchema = z.object({
       /** The average of the blind scores. Null when nobody locked this coffee. */
       average: z.number().nullable(),
       notes: z.array(z.object({ id: z.string(), count: z.number().int() })),
-      scores: z.array(z.object({ cupperId: id, total: z.number() })),
+      /** The average of the blind cuppers for each rating of the form. */
+      profile: RatingsSchema,
+      /** Cups that the blind cuppers found clean and even, out of all their cups. */
+      cups: z.object({ clean: z.number().int(), total: z.number().int() }),
+      scores: z.array(z.object({ cupperId: id, total: z.number(), ratings: RatingsSchema })),
     }),
   ),
   /** A cupper who made the session knew the names, so their scores are not counted. */

@@ -222,6 +222,7 @@ export class SessionsService {
       id: session.id,
       name: session.name,
       status: session.status,
+      revealedAt: session.revealedAt?.toISOString() ?? null,
       isHost,
       protocol: protocolOf(session),
       coffees: coffees.map(({ id: coffeeId, code, name, origin, process }) => ({
@@ -340,6 +341,7 @@ export class SessionsService {
           cupperId: sheets.memberId,
           total: sheets.total,
           notes: sheets.notes,
+          sheet: sheets.sheet,
         })
         .from(sheets)
         .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))

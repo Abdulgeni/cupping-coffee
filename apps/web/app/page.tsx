@@ -24,6 +24,9 @@ export default async function Home({ searchParams }: Props) {
       <section className="page">
         <div className="page-head">
           <h2>Cupping sessions</h2>
+          <Link href="/panel" className="to-panel">
+            {mayStart ? 'Panel agreement' : 'My agreement'}
+          </Link>
           {mayStart && (
             <Link href="/sessions/new" className="button">
               New session

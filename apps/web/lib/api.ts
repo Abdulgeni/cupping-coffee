@@ -1,5 +1,7 @@
 import 'server-only';
 import {
+  type Agreement,
+  AgreementSchema,
   type InvitePage,
   InvitePageSchema,
   type LoginOptions,
@@ -57,6 +59,7 @@ export const listMembers = (): Promise<MemberPage> =>
   read('/v1/members?limit=100', MemberPageSchema);
 export const listInvites = (): Promise<InvitePage> =>
   read('/v1/invites?limit=100', InvitePageSchema);
+export const getAgreement = (): Promise<Agreement> => read('/v1/agreement', AgreementSchema);
 export const listProtocols = async (): Promise<Protocol[]> =>
   (await read('/v1/protocols?limit=50', ProtocolPageSchema)).items;
 
