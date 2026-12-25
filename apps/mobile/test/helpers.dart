@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:addis_cupping/core/account.dart';
 import 'package:addis_cupping/core/api.dart';
 import 'package:addis_cupping/core/files.dart';
+import 'package:addis_cupping/core/sharing.dart';
 import 'package:cupping_protocols/cupping_protocols.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -25,13 +26,25 @@ final class MemoryVault implements Vault {
   Future<void> write(String? value) async => login = value;
 }
 
+/// Remembers what was shared.
+final class FakeSharing implements Sharing {
+  final List<String> shared = [];
+
+  @override
+  Future<void> text(String text) async => shared.add(text);
+  @override
+  Future<void> pdf(List<int> file, String name) async => shared.add('$name ${utf8.decode(file)}');
+}
+
 /// A small copy of the real server, with one session that Hanna cups.
 final class FakeServer {
-  FakeServer({Json? protocol, this.isHost = false}) : protocol = protocol ?? cva;
+  FakeServer({Json? protocol, this.isHost = false, this.role = 'cupper'})
+    : protocol = protocol ?? cva;
 
   static const cookie = '__Secure-addis.session_token=abc.def';
   final Json protocol;
   final bool isHost;
+  final String role;
 
   bool isOnline = true;
 
@@ -41,6 +54,11 @@ final class FakeServer {
 
   /// The server saves, but the phone never hears about it.
   bool losesAnswers = false;
+  bool isDeleted = false;
+
+  /// Tables that were set from the app, by id.
+  final Map<String, Json> made = {};
+  final List<Json> invites = [];
   final List<String> calls = [];
   final Map<String, Json> sheets = {
     for (final id in ['c1', 'c2'])
@@ -57,7 +75,8 @@ final class FakeServer {
         ? const <String, dynamic>{}
         : jsonDecode(request.body) as Json;
     final answer = _route(request, path, body);
-    if (losesAnswers && request.method == 'PUT') throw const SocketException('Cut off');
+    final isLost = losesAnswers && request.method != 'GET' && path.startsWith('/v1');
+    if (isLost) throw const SocketException('Cut off');
     return answer;
   }
 
@@ -84,12 +103,24 @@ final class FakeServer {
         'id': 'hanna',
         'name': 'Hanna',
         'email': 'hanna@lab.et',
-        'role': 'cupper',
+        'role': role,
       }),
-      ['v1', 'sessions'] => _json({
-        'items': [_summary],
-        'nextCursor': null,
-      }),
+      ['v1', 'members'] => _page([
+        {'id': 'hanna', 'name': 'Hanna', 'email': 'hanna@lab.et', 'role': role},
+        {'id': 'selam', 'name': 'Selam', 'email': 'selam@lab.et', 'role': 'cupper'},
+      ]),
+      ['v1', 'protocols'] => _page([cva, sca]),
+      ['v1', 'invites'] when request.method == 'POST' => _invite(body),
+      ['v1', 'invites'] => _page(invites),
+      ['v1', 'invites', final id] => _cancel(id),
+      ['v1', 'sessions'] when request.method == 'POST' => _make(body),
+      ['v1', 'sessions'] => _page([if (!isDeleted) _summary]),
+      ['v1', 'sessions', 's1'] when request.method == 'DELETE' => _delete(),
+      ['v1', 'sessions', 's1', 'coffees', 'c1', 'report'] => http.Response(
+        '%PDF',
+        200,
+        headers: {'content-type': 'application/pdf'},
+      ),
       ['v1', 'sessions', 's1'] => _json(detail),
       ['v1', 'sessions', 's1', 'results'] => _json(results),
       ['v1', 'sessions', 's1', 'reveal'] => _reveal(),
@@ -97,6 +128,31 @@ final class FakeServer {
       ['v1', 'sessions', 's1', 'sheets', final id, 'lock'] => _lock(id, body),
       _ => _json({}, 404),
     };
+  }
+
+  http.Response _page(List<Json> items) => _json({'items': items, 'nextCursor': null});
+
+  http.Response _make(Json body) {
+    made[body['id'] as String] = body;
+    // The rest of the test looks at the one session that this server has.
+    return _json({'id': 's1'}, 201);
+  }
+
+  http.Response _delete() {
+    isDeleted = true;
+    return http.Response('', 204);
+  }
+
+  http.Response _invite(Json body) {
+    if (body['email'] == 'hanna@lab.et') return _json({}, 409);
+    final invite = {'id': 'i1', ...body, 'expiresAt': '2027-01-02T06:00:00.000Z'};
+    invites.add(invite);
+    return _json({...invite, 'token': 'secret-token'}, 201);
+  }
+
+  http.Response _cancel(String id) {
+    invites.removeWhere((invite) => invite['id'] == id);
+    return http.Response('', 204);
   }
 
   http.Response _reveal() {
@@ -210,6 +266,7 @@ final class Phone {
   final FakeServer server;
   final Directory folder;
   final MemoryVault vault;
+  final sharing = FakeSharing();
   late final Account account;
 
   Phone openAgain() => Phone(server, folder: folder, vault: vault);

@@ -124,6 +124,25 @@ describe('blind cupping', () => {
 });
 
 describe('starting a session', () => {
+  it("makes one session when the same request comes twice, and never gives away a stranger's", async () => {
+    const id = crypto.randomUUID();
+    const body = {
+      id,
+      name: 'Twice',
+      protocolId: 'cva-affective',
+      coffees: COFFEES,
+      cupperIds: [hanna.id],
+    };
+    const send = (cookie: string) => t.call('POST', '/v1/sessions', body, cookie);
+    const answers = await Promise.all([send(judge.cookie), send(judge.cookie)]);
+    for (const answer of [...answers, await send(judge.cookie)]) {
+      expect(answer.status).toBe(201);
+      expect(await answer.json()).toEqual({ id });
+    }
+    expect((await open(id, judge)).coffees).toHaveLength(COFFEES.length);
+    expect((await send(t.ownerCookie)).status).toBe(409);
+  });
+
   it('is only for judges and admins', async () => {
     const body = {
       name: 'x',

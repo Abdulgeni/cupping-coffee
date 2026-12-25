@@ -130,7 +130,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         children: [
                           Semantics(header: true, child: Text('Sign in', style: title(40))),
                           const SizedBox(height: 20),
-                          _Label(
+                          Labelled(
                             'Email',
                             child: TextField(
                               controller: _email,
@@ -141,7 +141,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          _Label(
+                          Labelled(
                             'Password',
                             child: TextField(
                               controller: _password,
@@ -194,23 +194,4 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
     );
   }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text, {required this.child});
-
-  final String text;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(text, style: bold),
-        const SizedBox(height: 6),
-        child,
-      ],
-    ),
-  );
 }

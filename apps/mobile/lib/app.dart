@@ -3,17 +3,25 @@ import 'package:flutter/material.dart';
 
 import 'core/account.dart';
 import 'core/lab.dart';
+import 'core/sharing.dart';
 import 'screens/sessions.dart';
 import 'screens/sign_in.dart';
 import 'theme.dart';
 import 'widgets/brand.dart';
 
-/// Gives every screen the account and the flavor words.
+/// Gives every screen the account, the flavor words and the way to share.
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.account, required this.flavors, required super.child});
+  const AppScope({
+    super.key,
+    required this.account,
+    required this.flavors,
+    required this.sharing,
+    required super.child,
+  });
 
   final Account account;
   final Flavors flavors;
+  final Sharing sharing;
 
   static AppScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!;
@@ -23,10 +31,16 @@ class AppScope extends InheritedWidget {
 }
 
 class CuppingApp extends StatefulWidget {
-  const CuppingApp({super.key, required this.account, required this.flavors});
+  const CuppingApp({
+    super.key,
+    required this.account,
+    required this.flavors,
+    required this.sharing,
+  });
 
   final Account account;
   final Flavors flavors;
+  final Sharing sharing;
 
   @override
   State<CuppingApp> createState() => _CuppingAppState();
@@ -67,6 +81,7 @@ class _CuppingAppState extends State<CuppingApp> {
   Widget build(BuildContext context) => AppScope(
     account: widget.account,
     flavors: widget.flavors,
+    sharing: widget.sharing,
     child: MaterialApp(
       title: 'Addis Exporter',
       theme: buildTheme(),

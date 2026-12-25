@@ -91,7 +91,7 @@ export class SessionsService {
   async create(input: NewSession, host: Member): Promise<{ id: string }> {
     const protocol = findProtocol(input.protocolId);
     if (!protocol) throw new BadRequestException('This form does not exist');
-    const id = randomUUID();
+    const id = input.id ?? randomUUID();
     const codes = randomCodes(input.coffees.length);
     await this.db.transaction(async (tx) => {
       const [known] = await tx
@@ -101,15 +101,28 @@ export class SessionsService {
       if (known?.total !== input.cupperIds.length) {
         throw new BadRequestException('One of the cuppers is not in the team');
       }
-      await tx.insert(cuppingSession).values({
-        id,
-        name: input.name,
-        protocolId: protocol.id,
-        protocolVersion: protocol.version,
-        hostId: host.id,
-        // Set here because the page cursor needs whole milliseconds.
-        createdAt: new Date(),
-      });
+      const [made] = await tx
+        .insert(cuppingSession)
+        .values({
+          id,
+          name: input.name,
+          protocolId: protocol.id,
+          protocolVersion: protocol.version,
+          hostId: host.id,
+          // Set here because the page cursor needs whole milliseconds.
+          createdAt: new Date(),
+        })
+        .onConflictDoNothing()
+        .returning({ id: cuppingSession.id });
+      if (!made) {
+        const [known] = await tx
+          .select({ hostId: cuppingSession.hostId })
+          .from(cuppingSession)
+          .where(eq(cuppingSession.id, id));
+        // The same person sent it again because the first answer got lost.
+        if (known?.hostId === host.id) return;
+        throw new ConflictException('This session already exists');
+      }
       await tx.insert(sessionCoffee).values(
         shuffled(input.coffees).map((coffee, position) => ({
           ...coffee,

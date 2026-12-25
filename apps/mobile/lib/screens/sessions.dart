@@ -10,7 +10,9 @@ import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import 'new_session.dart';
 import 'session.dart';
+import 'team.dart';
 
 class SessionsScreen extends StatefulWidget {
   const SessionsScreen({super.key, required this.lab});
@@ -43,14 +45,15 @@ class _SessionsScreenState extends State<SessionsScreen> {
     }
   }
 
-  Future<void> _open(String id, {String? coffeeId}) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => SessionScreen(lab: _lab, sessionId: id, scoreCoffeeId: coffeeId),
-      ),
-    );
-    if (mounted) await _lab.refresh();
+  Future<void> _open(String id, {String? coffeeId}) =>
+      _show(SessionScreen(lab: _lab, sessionId: id, scoreCoffeeId: coffeeId));
+
+  Future<void> _show(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+    if (!mounted) return;
+    // The button for a new session depends on what is kept on the phone.
+    setState(() {});
+    await _lab.refresh();
   }
 
   Future<void> _reload() async {
@@ -106,7 +109,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
               PhotoHeader(
                 photo: 'table',
                 title: 'Welcome, ${_lab.member.name}',
-                actions: [HeaderLink('Sign out', onPressed: _signOut)],
+                actions: [
+                  if (_lab.member.isAdmin)
+                    HeaderLink('Team', onPressed: () => _show(TeamScreen(lab: _lab))),
+                  HeaderLink('Sign out', onPressed: _signOut),
+                ],
                 leading: const _SmallBrand(),
               ),
               Padding(
@@ -116,6 +123,13 @@ class _SessionsScreenState extends State<SessionsScreen> {
                   children: [
                     Semantics(header: true, child: Text('Cupping sessions', style: title(34))),
                     const SizedBox(height: 16),
+                    if (_lab.member.maySetTable) ...[
+                      GoldButton(
+                        _lab.hasDraft ? 'Go on setting the table' : 'New session',
+                        onPressed: () => _show(NewSessionScreen(lab: _lab)),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     Freshness(loader: loader, onRetry: _reload),
                     if (page == null && loader.failure == null) ...const [Skeleton(), Skeleton()],
                     if (page == null && loader.failure != null)
@@ -127,9 +141,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
                       ),
                     if (page != null && page.items.isEmpty)
                       Notice(
-                        _lab.member.role == 'cupper'
-                            ? 'No sessions yet. Your judge will add you to one.'
-                            : 'No sessions yet. Set your first table on the website.',
+                        _lab.member.maySetTable
+                            ? 'No sessions yet. Set your first table.'
+                            : 'No sessions yet. Your judge will add you to one.',
                       ),
                     for (final session in [...?page?.items, ..._older])
                       _Card(session, onTap: () => _open(session.id)),

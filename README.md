@@ -37,6 +37,8 @@ pnpm build       # production build
   gets a random three-digit code, and any two codes differ in at least two digits.
 - Until the reveal, the API sends the names only to the person who set the table. If that
   person also cups, those scores are shown in the results but not counted.
+- The sender picks the id of a new session, so a request that is sent twice after a lost
+  answer makes one session.
 - Every tap is saved by itself. Without internet the sheet stays on the device and is
   sent when the connection returns.
 - A locked sheet cannot change. The reveal closes the scoring for everyone.
@@ -77,6 +79,8 @@ cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
   SHA-1 that `build-app.sh` prints.
 - Everything is saved on the phone first. `lib/core/sheet_saver.dart` sends it, and tries
   again until the server has it.
+- Judges can set a table in the app, and admins can invite people. A table that is not
+  ready stays on the phone.
 - For every new version, raise the number after the `+` in `apps/mobile/pubspec.yaml`.
 
 ## Accounts

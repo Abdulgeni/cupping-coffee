@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -39,10 +40,32 @@ final class Api {
     // The free server sleeps, and needs about a minute to wake up.
     Duration timeout = const Duration(seconds: 90),
   }) async {
+    final response = await _ask(method, path, body, timeout);
+    if (response == null) return const Answer(0);
+    try {
+      final text = utf8.decode(response.bodyBytes);
+      return Answer(response.statusCode, text.isEmpty ? null : jsonDecode(text));
+    } on FormatException {
+      // Not our server: a Wi-Fi login page, or the host while it wakes up.
+      return const Answer(0);
+    }
+  }
+
+  /// A PDF file. Its data is a [Uint8List] when the answer is ok.
+  Future<Answer> pdf(String path) async {
+    final response = await _ask('GET', path, null, const Duration(seconds: 90));
+    if (response == null) return const Answer(0);
+    final isPdf = response.headers['content-type']?.startsWith('application/pdf') ?? false;
+    if (response.statusCode == 200 && !isPdf) return const Answer(0);
+    return Answer(response.statusCode, response.bodyBytes);
+  }
+
+  /// Null when there was no answer.
+  Future<http.Response?> _ask(String method, String path, Object? body, Duration timeout) async {
     final used = cookie;
     final request = http.Request(method, Uri.parse('$base/api$path'))
       ..followRedirects = false
-      ..headers.addAll({'accept': 'application/json', 'origin': base});
+      ..headers.addAll({'accept': 'application/json, application/pdf', 'origin': base});
     if (used != null) request.headers['cookie'] = used;
     if (body != null) {
       request.headers['content-type'] = 'application/json';
@@ -58,17 +81,13 @@ final class Api {
       if (response.statusCode == 401 && used != null && used == cookie) {
         onSignedOut?.call();
       }
-      final text = utf8.decode(response.bodyBytes);
-      return Answer(response.statusCode, text.isEmpty ? null : jsonDecode(text));
+      return response;
     } on TimeoutException {
-      return const Answer(0);
+      return null;
     } on IOException {
-      return const Answer(0);
+      return null;
     } on http.ClientException {
-      return const Answer(0);
-    } on FormatException {
-      // Not our server: a Wi-Fi login page, or the host while it wakes up.
-      return const Answer(0);
+      return null;
     }
   }
 }

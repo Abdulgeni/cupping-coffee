@@ -16,6 +16,8 @@ export const CoffeeIdentitySchema = z.object({
 });
 
 export const NewSessionSchema = z.strictObject({
+  /** Chosen by the sender. Sending it again after a lost answer makes no second session. */
+  id: z.uuid().optional(),
   name: text(80).min(1),
   protocolId: id,
   coffees: z.array(CoffeeIdentitySchema.strict()).min(1).max(12),

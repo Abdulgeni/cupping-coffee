@@ -14,8 +14,30 @@ final class Member {
   final String email;
   final String role;
 
+  bool get isAdmin => role == 'admin';
+  bool get maySetTable => role != 'cupper';
+
   Json toJson() => {'id': id, 'name': name, 'email': email, 'role': role};
 }
+
+/// An invite that nobody has used yet.
+final class Invite {
+  Invite.fromJson(Json json)
+    : id = json['id'] as String,
+      email = json['email'] as String,
+      role = json['role'] as String,
+      expiresAt = DateTime.parse(json['expiresAt'] as String);
+
+  final String id;
+  final String email;
+  final String role;
+  final DateTime expiresAt;
+}
+
+/// The first page of a list from the server.
+List<T> pageItems<T>(Json page, T Function(Json) parse) => [
+  for (final item in _list(page['items'])) parse(item),
+];
 
 final class Identity {
   Identity.fromJson(Json json)

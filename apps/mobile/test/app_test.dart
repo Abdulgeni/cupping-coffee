@@ -1,7 +1,9 @@
 import 'package:addis_cupping/app.dart';
 import 'package:addis_cupping/widgets/bowl.dart';
+import 'package:addis_cupping/widgets/controls.dart';
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -18,7 +20,14 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(() => phone.account.lab?.dispose());
     await phone.account.start();
-    await tester.pumpWidget(CuppingApp(key: UniqueKey(), account: phone.account, flavors: flavors));
+    await tester.pumpWidget(
+      CuppingApp(
+        key: UniqueKey(),
+        account: phone.account,
+        flavors: flavors,
+        sharing: phone.sharing,
+      ),
+    );
     await tester.pumpAndSettle();
     return phone;
   }
@@ -186,6 +195,134 @@ void main() {
     await tap(tester, 'Go back');
     expect(phone.account.lab, isNotNull);
     phone.account.lab!.dispose();
+  });
+
+  Future<void> type(WidgetTester tester, String label, String text, {int at = 0}) async {
+    final field = find.descendant(
+      of: find.widgetWithText(Labelled, label).at(at),
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(field);
+    await tester.enterText(field, text);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a judge sets a table once, with bad internet and a restart', (tester) async {
+    final server = FakeServer(isHost: true, role: 'judge');
+    final phone = await signedIn(tester, server);
+    expect(find.text('Team'), findsNothing);
+    await tap(tester, 'New session');
+    await tap(tester, 'Set the table');
+    expect(find.text('Give coffee 1 a name, or remove it.'), findsOneWidget);
+    await type(tester, 'Lot or farm name', 'Uraga');
+    await type(tester, 'Origin', 'Guji');
+    await tester.ensureVisible(find.text('Natural').first);
+    await tester.tap(find.text('Natural').first);
+    await type(tester, 'Lot or farm name', 'Bensa', at: 1);
+    // The last one: coffee 3.
+    await tap(tester, 'Remove');
+
+    // Android closes the app before the table is ready.
+    phone.account.lab!.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, phone.openAgain());
+    await tap(tester, 'Go on setting the table');
+    expect(find.text('Uraga'), findsOneWidget);
+    expect(find.text('Coffee 3'), findsNothing);
+    await tap(tester, 'Selam');
+    await tap(tester, 'Hanna (you)');
+    expect(find.textContaining('You know the names'), findsOneWidget);
+
+    // The server makes the session, but the phone never hears about it.
+    server.losesAnswers = true;
+    await tap(tester, 'Set the table');
+    expect(find.textContaining('Your table is kept on this phone'), findsOneWidget);
+    server.losesAnswers = false;
+    await tap(tester, 'Set the table');
+    expect(server.calls.where((call) => call == 'POST /v1/sessions'), hasLength(2));
+    final body = server.made.values.single;
+    expect(body['cupperIds'], ['selam', 'hanna']);
+    expect(body['protocolId'], 'cva-affective');
+    expect(body['coffees'], [
+      {'name': 'Uraga', 'origin': 'Guji', 'process': 'natural'},
+      {'name': 'Bensa', 'origin': '', 'process': 'washed'},
+    ]);
+
+    expect(find.text('On the table'), findsOneWidget);
+    await goBack(tester);
+    expect(find.text('New session'), findsOneWidget);
+  });
+
+  testWidgets('an admin invites somebody and takes the invite back', (tester) async {
+    final server = FakeServer(role: 'admin');
+    final phone = await signedIn(tester, server);
+    await tap(tester, 'Team');
+    expect(find.text('Selam'), findsOneWidget);
+    await type(tester, 'Email', 'hanna@lab.et');
+    await tap(tester, 'Make an invite link');
+    expect(find.text('This person is already in the team.'), findsOneWidget);
+    await type(tester, 'Email', 'new@lab.et');
+    await tap(tester, 'Judge: runs sessions');
+    await tap(tester, 'Make an invite link');
+    expect(server.invites.single['role'], 'judge');
+    await tap(tester, 'Send the link');
+    expect(phone.sharing.shared.single, contains('https://lab.test/invite#secret-token'));
+    await tap(tester, 'Cancel');
+    expect(find.text('No open invites.'), findsOneWidget);
+    expect(find.text('Send the link'), findsNothing);
+  });
+
+  testWidgets('shares the report of a coffee', (tester) async {
+    final server = FakeServer()..isRevealed = true;
+    final phone = await signedIn(tester, server);
+    await tap(tester, 'Friday 25 December table');
+    final share = find.text('Share the PDF report').first;
+    await tester.ensureVisible(share);
+    await tester.pumpAndSettle();
+    server.isOnline = false;
+    await tester.tap(share);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The server did not answer'), findsOneWidget);
+    server.isOnline = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(share);
+    await tester.pumpAndSettle();
+    expect(phone.sharing.shared, ['Uraga cupping report.pdf %PDF']);
+  });
+
+  testWidgets('the host can delete a session that nobody has scored', (tester) async {
+    await signedIn(tester, FakeServer(isHost: true, role: 'judge'));
+    await tap(tester, 'Friday 25 December table');
+    await tap(tester, 'Delete this session');
+    await tap(tester, 'Delete it');
+    expect(find.text('No sessions yet. Set your first table.'), findsOneWidget);
+  });
+
+  testWidgets('setting a table and the team fit with text twice as big', (tester) async {
+    final server = FakeServer(role: 'admin');
+    await signedIn(tester, server, textScale: 2);
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    await tap(tester, 'New session');
+    await tap(tester, 'Add a coffee');
+    await tap(tester, 'Selam');
+    await goBack(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Team');
+    await type(tester, 'Email', 'a.very.long.address.of.somebody@addisexporter.example');
+    await tap(tester, 'Make an invite link');
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Json)['text'] as String;
+      return null;
+    });
+    await tap(tester, 'Copy the link');
+    expect(find.text('Copied'), findsOneWidget);
+    expect(copied, 'https://lab.test/invite#secret-token');
   });
 
   for (final form in ['cva', 'sca']) {

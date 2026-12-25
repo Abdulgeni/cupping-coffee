@@ -2,7 +2,7 @@ import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
-import 'sheet_editor.dart' show Choice;
+import 'choices.dart';
 
 const _onDark = TextStyle(color: Palette.onDark);
 

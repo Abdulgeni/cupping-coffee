@@ -17,6 +17,8 @@ type Props = { me: Member; members: Member[]; protocols: Protocol[]; suggestedNa
 export function NewSession({ me, members, protocols, suggestedName }: Props) {
   const router = useRouter();
   const nextKey = useRef(3);
+  // The same table keeps its id when it is sent again after a lost answer.
+  const sent = useRef({ id: '', table: '' });
   const [coffees, setCoffees] = useState<Row[]>(() => [0, 1, 2].map(blank));
   const [cuppers, setCuppers] = useState<string[]>([]);
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
@@ -33,12 +35,17 @@ export function NewSession({ me, members, protocols, suggestedName }: Props) {
     const form = new FormData(event.currentTarget);
     if (cuppers.length === 0) return setState({ busy: false, error: 'Choose who will cup.' });
     setState({ busy: true });
-    const answer = await send('POST', '/v1/sessions', {
+    const table = {
       name: String(form.get('name')),
       protocolId: form.get('protocol'),
       coffees: coffees.map(({ name, origin, process }) => ({ name, origin, process })),
       cupperIds: cuppers,
-    });
+    };
+    const content = JSON.stringify(table);
+    if (sent.current.table !== content) {
+      sent.current = { id: crypto.randomUUID(), table: content };
+    }
+    const answer = await send('POST', '/v1/sessions', { id: sent.current.id, ...table });
     const id = answer.ok ? (answer.data as { id?: string } | null)?.id : undefined;
     if (id) router.push(`/sessions/${id}`);
     else setState({ busy: false, error: problem(answer.ok ? 0 : answer.status) });

@@ -113,6 +113,26 @@ class LinkButton extends StatelessWidget {
   );
 }
 
+/// A field with its name above it.
+class Labelled extends StatelessWidget {
+  const Labelled(this.text, {super.key, required this.child});
+
+  final String text;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(text, style: bold),
+        const SizedBox(height: 6),
+        child,
+      ],
+    ),
+  );
+}
+
 /// Something the person should know, on a quiet ground.
 class Notice extends StatelessWidget {
   const Notice(this.text, {super.key, this.isProblem = false, this.action, this.onAction});

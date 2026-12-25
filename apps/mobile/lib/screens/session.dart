@@ -144,7 +144,9 @@ class _SessionScreenState extends State<SessionScreen> {
     }
     if (session.isRevealed) {
       return switch (_results?.value) {
-        final results? => [ResultsView(results)],
+        final results? => [
+          ResultsView(results, onReport: (coffee) => widget.lab.report(session.id, coffee.id)),
+        ],
         null => [
           padded([
             if (_results?.failure case final failure?)
@@ -158,9 +160,20 @@ class _SessionScreenState extends State<SessionScreen> {
     return [
       padded([
         Freshness(loader: _loader, onRetry: _retry),
-        _Table(session, onScore: _score, onReveal: _reveal),
+        _Table(session, onScore: _score, onReveal: _reveal, onDelete: _delete),
       ]),
     ];
+  }
+
+  Future<void> _delete() async {
+    final isDone = await confirm(
+      context,
+      question: 'Delete this session?',
+      details: 'The codes, names and unfinished sheets will be gone. This cannot be undone.',
+      action: 'Delete it',
+      run: () => widget.lab.deleteSession(widget.sessionId),
+    );
+    if (isDone && mounted) Navigator.pop(context);
   }
 
   Future<void> _reveal() async {
@@ -184,11 +197,17 @@ class _SessionScreenState extends State<SessionScreen> {
 }
 
 class _Table extends StatelessWidget {
-  const _Table(this.session, {required this.onScore, required this.onReveal});
+  const _Table(
+    this.session, {
+    required this.onScore,
+    required this.onReveal,
+    required this.onDelete,
+  });
 
   final SessionDetail session;
   final VoidCallback onScore;
   final VoidCallback onReveal;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +242,7 @@ class _Table extends StatelessWidget {
         if (session.isHost) ...[
           const SizedBox(height: 12),
           OutlineButton('Reveal the coffees', onPressed: hasLocked ? onReveal : null),
+          if (!hasLocked) LinkButton('Delete this session', onPressed: onDelete),
         ],
       ],
     );

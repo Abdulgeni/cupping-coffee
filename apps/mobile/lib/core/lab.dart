@@ -1,11 +1,15 @@
-import 'package:cupping_protocols/cupping_protocols.dart' show Json;
+import 'dart:typed_data';
+
+import 'package:cupping_protocols/cupping_protocols.dart' show Json, Protocol;
 
 import 'api.dart';
+import 'draft.dart';
 import 'files.dart';
 import 'loader.dart';
 import 'models.dart';
 import 'sheet_saver.dart';
 import 'sheet_state.dart';
+import 'words.dart';
 
 /// Everything one signed-in person sees, on the server and on this phone.
 final class Lab {
@@ -27,6 +31,29 @@ final class Lab {
     path: '/v1/sessions?limit=20',
     key: _key('sessions'),
     parse: SessionPage.fromJson,
+  );
+
+  /// The team and the forms are kept on the phone, so a table can be set without internet.
+  late final members = Loader<List<Member>>(
+    api: api,
+    files: files,
+    path: '/v1/members?limit=100',
+    key: _key('members'),
+    parse: (page) => pageItems(page, Member.fromJson),
+  );
+  late final protocols = Loader<List<Protocol>>(
+    api: api,
+    files: files,
+    path: '/v1/protocols?limit=50',
+    key: _key('protocols'),
+    parse: (page) => pageItems(page, Protocol.fromJson),
+  );
+  late final invites = Loader<List<Invite>>(
+    api: api,
+    files: files,
+    path: '/v1/invites?limit=100',
+    key: _key('invites'),
+    parse: (page) => pageItems(page, Invite.fromJson),
   );
 
   String _key(String name) => '${member.id}:cache:$name';
@@ -135,6 +162,78 @@ final class Lab {
     return null;
   }
 
+  bool get hasDraft => files.read(_key('draft')) != null;
+  SessionDraft openDraft() => SessionDraft(
+    name: '${dayOf(DateTime.now())} table',
+    keep: (draft) => files.write(_key('draft'), draft),
+    saved: files.read(_key('draft')),
+  );
+  void forgetDraft() => files.delete(_key('draft'));
+
+  /// Sets the table. The id of the new session, or what went wrong.
+  Future<({String? id, String? problem})> setTable(SessionDraft draft) async {
+    if (draft.missing case final missing?) return (id: null, problem: missing);
+    final forms = protocols.value;
+    if (forms == null || forms.isEmpty) return (id: null, problem: problem(0));
+    final body = draft.toRequest(forms.first.id);
+    final answer = await api.send('POST', '/v1/sessions', body: body);
+    if (!answer.ok) {
+      const known = {
+        0: 'No answer from the server. Your table is kept on this phone. Try again in a moment.',
+        400: 'The team has changed. Choose the cuppers again.',
+        403: 'Only judges and admins can set a table.',
+      };
+      return (id: null, problem: problem(answer.status, known));
+    }
+    forgetDraft();
+    return (id: (answer.data! as Json)['id'] as String, problem: null);
+  }
+
+  Future<String?> deleteSession(String sessionId) async {
+    final answer = await api.send('DELETE', '/v1/sessions/$sessionId');
+    if (answer.ok || answer.status == 404) return null;
+    return problem(answer.status, const {
+      409: 'Somebody has locked a sheet, so this session has to stay.',
+    });
+  }
+
+  /// Makes an invite. Its link is shown only this once.
+  Future<({Invite? invite, String? link, String? problem})> invite(
+    String email,
+    String role,
+  ) async {
+    final answer = await api.send(
+      'POST',
+      '/v1/invites',
+      body: {'email': email.trim(), 'role': role},
+    );
+    if (answer.data case final Json data when answer.ok) {
+      await invites.load();
+      return (
+        invite: Invite.fromJson(data),
+        link: '${api.base}/invite#${data['token']}',
+        problem: null,
+      );
+    }
+    const known = {400: 'Check the email address.', 409: 'This person is already in the team.'};
+    return (invite: null, link: null, problem: problem(answer.status, known));
+  }
+
+  Future<String?> cancelInvite(String id) async {
+    final answer = await api.send('DELETE', '/v1/invites/$id');
+    if (!answer.ok && answer.status != 404) return problem(answer.status);
+    await invites.load();
+    return null;
+  }
+
+  /// The report for a buyer, drawn by the server.
+  Future<({Uint8List? pdf, String? problem})> report(String sessionId, String coffeeId) async {
+    final answer = await api.pdf('/v1/sessions/$sessionId/coffees/$coffeeId/report');
+    if (answer.data case final Uint8List pdf when answer.ok) return (pdf: pdf, problem: null);
+    const none = 'There is no report for this coffee.';
+    return (pdf: null, problem: problem(answer.status, const {404: none, 409: none}));
+  }
+
   bool _hasUnsent(SessionDetail session) => session.coffees.any((coffee) {
     final record = files.read(_sheetKey(coffee.id));
     return record != null && record['isSaved'] != true;
@@ -174,7 +273,9 @@ final class Lab {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    sessions.dispose();
+    for (final loader in [sessions, members, protocols, invites]) {
+      loader.dispose();
+    }
     for (final loader in _details.values) {
       loader.dispose();
     }

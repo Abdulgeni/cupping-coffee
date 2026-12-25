@@ -26,6 +26,8 @@ Future<void> main() async {
     vault: const PhoneVault(),
     askGoogle: askGoogle,
   );
-  runApp(CuppingApp(account: account, flavors: Flavors.fromJson(flavors)));
+  runApp(
+    CuppingApp(account: account, flavors: Flavors.fromJson(flavors), sharing: const PhoneSharing()),
+  );
   await account.start();
 }

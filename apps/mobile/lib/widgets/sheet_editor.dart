@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/sheet_state.dart';
 import '../core/words.dart';
 import '../theme.dart';
+import 'choices.dart';
 
 /// The ratings and the cups of one form, whatever the form is.
 class SheetEditor extends StatelessWidget {
@@ -51,64 +52,6 @@ class SheetEditor extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Something that is pressed to choose it.
-class Choice extends StatelessWidget {
-  const Choice({
-    super.key,
-    required this.isChosen,
-    required this.onTap,
-    required this.child,
-    required this.color,
-    this.label,
-    this.minHeight = 48,
-    this.radius = 8,
-    this.border,
-    this.padding = EdgeInsets.zero,
-    this.alignment = Alignment.center,
-  });
-
-  final bool isChosen;
-  final VoidCallback? onTap;
-  final Widget child;
-  final Color color;
-
-  /// What a screen reader says in place of the text.
-  final String? label;
-  final double minHeight;
-  final double radius;
-  final BorderSide? border;
-  final EdgeInsets padding;
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    selected: isChosen,
-    enabled: onTap != null,
-    label: label,
-    excludeSemantics: label != null,
-    onTap: label == null ? null : onTap,
-    child: Material(
-      color: color,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-        side: border ?? BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight),
-          child: Padding(
-            padding: padding,
-            child: Align(alignment: alignment, widthFactor: 1, heightFactor: 1, child: child),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// A single line that gets smaller before it is ever cut off.
