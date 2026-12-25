@@ -7,6 +7,7 @@
 **/coverage
 **/*.tsbuildinfo
 **/.dart_tool
+apps/mobile
 packages/protocols_dart
 **/test
 *.md

@@ -12,6 +12,7 @@
     "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "test": "pnpm build:packages && pnpm -r test",
     "test:dart": "cd packages/protocols_dart && dart pub get && dart analyze && dart test",
+    "test:app": "cd apps/mobile && flutter pub get && flutter analyze && flutter test",
     "lint": "biome check .",
     "format": "biome check --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test",

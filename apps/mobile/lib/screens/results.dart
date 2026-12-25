@@ -1,0 +1,192 @@
+import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../core/models.dart';
+import '../core/words.dart';
+import '../theme.dart';
+import '../widgets/bowl.dart';
+import '../widgets/brand.dart';
+import '../widgets/photo_header.dart';
+
+const _numbers = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
+String _notes(CoffeeResult coffee, Flavors flavors) =>
+    [for (final id in coffee.notes.take(Flavors.maxNotes)) flavors.find(id)?.name ?? id].join(', ');
+
+class ResultsView extends StatelessWidget {
+  const ResultsView(this.results, {super.key});
+
+  final Results results;
+
+  @override
+  Widget build(BuildContext context) {
+    final coffees = results.coffees;
+    final notBlind = [
+      for (final cupper in results.cuppers)
+        if (!cupper.isBlind) cupper.name,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (coffees.first.average != null) _Winner(coffees.first, coffees.length),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(gap, 36, gap, 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(header: true, child: Text('Every coffee', style: title(34))),
+              const SizedBox(height: 6),
+              const Text('The big number is the average of the blind cuppers.', style: quiet),
+              const SizedBox(height: 16),
+              for (final coffee in coffees) _Row(coffee, results.cuppers),
+              if (notBlind.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    '${notBlind.join(', ')} set this table and knew the names, so that score is '
+                    'shown but not counted.',
+                    style: quiet,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Winner extends StatelessWidget {
+  const _Winner(this.coffee, this.howMany);
+
+  final CoffeeResult coffee;
+  final int howMany;
+
+  @override
+  Widget build(BuildContext context) {
+    const light = TextStyle(fontSize: 18, color: Palette.onDark);
+    final notes = _notes(coffee, AppScope.of(context).flavors);
+    return ColoredBox(
+      color: Palette.espresso,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1.1,
+            child: LayoutBuilder(
+              builder: (context, box) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  const Photo('podium', focus: Alignment(0, 0.2)),
+                  Align(
+                    alignment: const Alignment(0.08, -0.06),
+                    child: Logo(size: box.maxWidth * 0.27),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(gap, 24, gap, 40),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'First of ${howMany < _numbers.length ? _numbers[howMany] : howMany}',
+                  style: light,
+                ),
+                const SizedBox(height: 8),
+                Text(coffee.identity.name, style: title(44, color: Colors.white)),
+                const SizedBox(height: 8),
+                Text(describeCoffee(coffee.identity), style: light),
+                const SizedBox(height: 20),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    coffee.average!.toStringAsFixed(2),
+                    style: title(84, color: Palette.chosen),
+                  ),
+                ),
+                if (notes.isNotEmpty) ...[const SizedBox(height: 12), Text(notes, style: light)],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.coffee, this.cuppers);
+
+  final CoffeeResult coffee;
+  final List<({String id, String name, bool isBlind})> cuppers;
+
+  @override
+  Widget build(BuildContext context) {
+    final flavors = AppScope.of(context).flavors;
+    final notes = _notes(coffee, flavors);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Palette.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Bowl(
+                code: coffee.code,
+                colors: flavors.colorsOf(coffee.notes.take(Flavors.maxNotes)),
+                size: 64,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(coffee.identity.name, style: title(25)),
+                    const SizedBox(height: 4),
+                    Text('Code ${coffee.code}. ${describeCoffee(coffee.identity)}', style: quiet),
+                    if (notes.isNotEmpty) Text(notes, style: quiet),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(coffee.average?.toStringAsFixed(2) ?? '\u2013', style: title(34)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 24,
+            runSpacing: 8,
+            children: [
+              for (final cupper in cuppers)
+                MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(cupper.name, style: quiet.copyWith(fontSize: 14)),
+                      Text(
+                        coffee.scores[cupper.id]?.toStringAsFixed(2) ?? 'Not locked',
+                        style: cupper.isBlind ? bold : const TextStyle(fontStyle: FontStyle.italic),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

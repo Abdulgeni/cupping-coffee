@@ -1,0 +1,162 @@
+import 'package:cupping_protocols/cupping_protocols.dart';
+
+List<Json> _list(Object? value) => (value! as List<dynamic>).cast<Json>();
+
+final class Member {
+  Member.fromJson(Json json)
+    : id = json['id'] as String,
+      name = json['name'] as String,
+      email = json['email'] as String,
+      role = json['role'] as String;
+
+  final String id;
+  final String name;
+  final String email;
+  final String role;
+
+  Json toJson() => {'id': id, 'name': name, 'email': email, 'role': role};
+}
+
+final class Identity {
+  Identity.fromJson(Json json)
+    : name = json['name'] as String,
+      origin = json['origin'] as String,
+      process = json['process'] as String;
+
+  final String name;
+  final String origin;
+  final String process;
+}
+
+final class SessionSummary {
+  SessionSummary.fromJson(Json json)
+    : id = json['id'] as String,
+      name = json['name'] as String,
+      isRevealed = json['status'] == 'revealed',
+      createdAt = DateTime.parse(json['createdAt'] as String),
+      isHost = json['isHost'] as bool,
+      coffees = json['coffees'] as int,
+      locked = json['locked'] as int,
+      expected = json['expected'] as int,
+      mineLeft = json['mineLeft'] as int?;
+
+  final String id;
+  final String name;
+  final bool isRevealed;
+  final DateTime createdAt;
+  final bool isHost;
+  final int coffees;
+  final int locked;
+  final int expected;
+
+  /// Coffees that this person still has to lock. Null when they do not cup here.
+  final int? mineLeft;
+}
+
+final class SessionPage {
+  SessionPage.fromJson(Json json)
+    : items = [for (final item in _list(json['items'])) SessionSummary.fromJson(item)],
+      nextCursor = json['nextCursor'] as String?;
+
+  const SessionPage(this.items, this.nextCursor);
+
+  final List<SessionSummary> items;
+  final String? nextCursor;
+}
+
+/// One person's sheet for one coffee, as the server has it.
+final class MySheet {
+  const MySheet({
+    required this.coffeeId,
+    required this.sheet,
+    required this.notes,
+    required this.revision,
+    required this.total,
+  });
+
+  MySheet.fromJson(Json json)
+    : coffeeId = json['coffeeId'] as String,
+      sheet = json['sheet'] == null ? null : Sheet.fromJson(json['sheet'] as Json),
+      notes = (json['notes'] as List<dynamic>).cast<String>(),
+      revision = json['revision'] as int,
+      total = (json['total'] as num?)?.toDouble();
+
+  final String coffeeId;
+  final Sheet? sheet;
+  final List<String> notes;
+  final int revision;
+
+  /// The final score, once this sheet is locked.
+  final double? total;
+}
+
+typedef Coffee = ({String id, String code, Identity? identity});
+typedef Cupper = ({String id, String name, int locked});
+
+final class SessionDetail {
+  SessionDetail.fromJson(Json json)
+    : id = json['id'] as String,
+      name = json['name'] as String,
+      isRevealed = json['status'] == 'revealed',
+      isHost = json['isHost'] as bool,
+      protocol = Protocol.fromJson(json['protocol'] as Json),
+      coffees = [
+        for (final c in _list(json['coffees']))
+          (
+            id: c['id'] as String,
+            code: c['code'] as String,
+            identity: c['identity'] == null ? null : Identity.fromJson(c['identity'] as Json),
+          ),
+      ],
+      cuppers = [
+        for (final c in _list(json['cuppers']))
+          (id: c['id'] as String, name: c['name'] as String, locked: c['locked'] as int),
+      ],
+      mySheets = json['mySheets'] == null
+          ? null
+          : [for (final s in _list(json['mySheets'])) MySheet.fromJson(s)];
+
+  final String id;
+  final String name;
+  final bool isRevealed;
+  final bool isHost;
+  final Protocol protocol;
+  final List<Coffee> coffees;
+  final List<Cupper> cuppers;
+  final List<MySheet>? mySheets;
+}
+
+typedef CoffeeResult = ({
+  String id,
+  String code,
+  Identity identity,
+  double? average,
+  List<String> notes,
+  Map<String, double> scores,
+});
+
+final class Results {
+  Results.fromJson(Json json)
+    : coffees = [
+        for (final c in _list(json['coffees']))
+          (
+            id: c['id'] as String,
+            code: c['code'] as String,
+            identity: Identity.fromJson(c['identity'] as Json),
+            average: (c['average'] as num?)?.toDouble(),
+            notes: [for (final n in _list(c['notes'])) n['id'] as String],
+            scores: {
+              for (final s in _list(c['scores']))
+                s['cupperId'] as String: (s['total'] as num).toDouble(),
+            },
+          ),
+      ],
+      cuppers = [
+        for (final c in _list(json['cuppers']))
+          (id: c['id'] as String, name: c['name'] as String, isBlind: c['isBlind'] as bool),
+      ];
+
+  /// Best coffee first.
+  final List<CoffeeResult> coffees;
+  final List<({String id, String name, bool isBlind})> cuppers;
+}

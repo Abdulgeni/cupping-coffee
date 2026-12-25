@@ -27,6 +27,7 @@ export async function testDb() {
 
 /** Google says whoever the test wrote in the code, so no test calls Google. */
 const fakeGoogle = {
+  verifyIdToken: async (token: string) => token.startsWith('{'),
   getUserInfo: async ({ idToken }: { idToken?: string }) => {
     const who = JSON.parse(idToken ?? '{}') as { email: string; verified: boolean };
     const sub = `google-${who.email}`;

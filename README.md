@@ -1,11 +1,12 @@
 # Addis Exporter cupping
 
-Blind coffee cupping and scoring: a website, an API and (later) a Flutter app.
+Blind coffee cupping and scoring: a website, an API and an Android app.
 
 | Folder                    | What it is                                                                 |
 | ------------------------- | -------------------------------------------------------------------------- |
 | `apps/web`                | Next.js website                                                            |
 | `apps/api`                | NestJS API. Its score is always the final one                              |
+| `apps/mobile`             | Flutter app for Android. It also works without internet                    |
 | `packages/contracts`      | The shape of accounts and cupping sessions, shared by the API and the apps |
 | `packages/brand`          | The coffee bowl drawing, shared by the website and the PDF report          |
 | `packages/protocols`      | Scoring forms as data, and the scoring engine in TypeScript                |
@@ -26,6 +27,7 @@ bash scripts/create-owner.sh   # makes the first admin
 pnpm dev         # website on http://localhost:3000, API on http://localhost:4000
 pnpm check       # lint, types and tests
 pnpm test:dart   # Dart analysis and tests
+pnpm test:app    # Android app: analysis and tests
 pnpm build       # production build
 ```
 
@@ -59,6 +61,23 @@ reached from outside. `render.yaml` tells Render how to run it.
   version. The tables stay as they are, which is safe because of the rule above.
 - The free plan sleeps after 15 quiet minutes and takes about a minute to wake.
 - Secrets live in Render under Environment, never in this repository.
+
+## Android app
+
+```bash
+bash scripts/build-app.sh   # makes the signed app, and prints what Google needs
+cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
+```
+
+- The app uses the online server. For a server on your own computer, add
+  `--dart-define=SERVER=http://192.168.1.5:3000` with the address of that computer.
+- Keep a copy of `apps/mobile/android/addis-cupping.jks` and `key.properties` in a safe
+  place. They are not in git. Without them nobody can update the installed app.
+- Google login needs an Android client in Google Cloud with the package name and the
+  SHA-1 that `build-app.sh` prints.
+- Everything is saved on the phone first. `lib/core/sheet_saver.dart` sends it, and tries
+  again until the server has it.
+- For every new version, raise the number after the `+` in `apps/mobile/pubspec.yaml`.
 
 ## Accounts
 

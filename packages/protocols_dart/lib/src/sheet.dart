@@ -9,6 +9,8 @@ final class Cup {
 
   final String mark;
   final List<String> failed;
+
+  Json toJson() => {'mark': mark, 'failed': failed};
 }
 
 /// What one cupper records for one coffee.
@@ -39,4 +41,12 @@ final class Sheet {
   final Map<String, double> ratings;
   final List<Cup> cups;
   final String? defectType;
+
+  Json toJson() => {
+    'protocolId': protocolId,
+    'protocolVersion': protocolVersion,
+    'ratings': ratings,
+    'cups': [for (final cup in cups) cup.toJson()],
+    'defectType': ?defectType,
+  };
 }

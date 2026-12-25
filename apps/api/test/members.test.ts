@@ -168,6 +168,25 @@ describe('Google login', () => {
     expect(await whoIs(cookie)).toMatchObject({ name: OWNER.name, role: 'admin' });
   });
 
+  it('works for the phone app, which brings its own proof from Google', async () => {
+    const native = async (email: string, verified = true) => {
+      const token = JSON.stringify({ email, verified });
+      const body = { provider: 'google', idToken: { token } };
+      return t.call('POST', '/api/auth/sign-in/social', body);
+    };
+    await invited('phone@gmail.com');
+    expect(await whoIs(t.cookieOf(await native('phone@gmail.com')))).toMatchObject({
+      email: 'phone@gmail.com',
+      role: 'cupper',
+    });
+    for (const answer of [await native('nobody@gmail.com'), await native('judge@lab.et', false)]) {
+      expect(answer.ok).toBe(false);
+      expect(t.cookieOf(answer)).toBe('');
+    }
+    const options = await t.call('GET', '/v1/login-options');
+    expect(await options.json()).toEqual({ google: true, googleClientId: 'test-id' });
+  });
+
   it('lets an invited person in with the invited role and uses up the invite', async () => {
     const { token } = await invited('selam@gmail.com', 'judge');
     const { to, cookie } = await t.google('Selam@gmail.com');

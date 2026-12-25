@@ -1,0 +1,328 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../core/api.dart';
+import '../core/lab.dart';
+import '../core/loader.dart';
+import '../core/models.dart';
+import '../core/words.dart';
+import '../theme.dart';
+import '../widgets/controls.dart';
+import '../widgets/freshness.dart';
+import '../widgets/photo_header.dart';
+import 'results.dart';
+import 'score.dart';
+
+/// One session: the table while people score, and the results after the reveal.
+class SessionScreen extends StatefulWidget {
+  const SessionScreen({super.key, required this.lab, required this.sessionId, this.scoreCoffeeId});
+
+  final Lab lab;
+  final String sessionId;
+
+  /// Opens the scoring at this coffee straight away.
+  final String? scoreCoffeeId;
+
+  @override
+  State<SessionScreen> createState() => _SessionScreenState();
+}
+
+class _SessionScreenState extends State<SessionScreen> {
+  static const _every = Duration(seconds: 5);
+
+  late final Loader<SessionDetail> _loader = widget.lab.detail(widget.sessionId);
+  Loader<Results>? _results;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loader
+      ..addListener(_follow)
+      ..load();
+    _timer = Timer.periodic(_every, (_) => _look());
+    _follow();
+    if (widget.scoreCoffeeId case final coffeeId?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _score(coffeeId));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    _loader.removeListener(_follow);
+    _results?.dispose();
+    super.dispose();
+  }
+
+  /// Only while somebody is looking at this screen, and something can still change.
+  void _look() {
+    final isVisible =
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused &&
+        (ModalRoute.of(context)?.isCurrent ?? false);
+    if (isVisible && _loader.value?.isRevealed != true) _loader.load();
+  }
+
+  void _follow() {
+    if (_loader.value?.isRevealed != true || _results != null) return;
+    _results = widget.lab.results(widget.sessionId)..load();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _score([String? coffeeId]) async {
+    final session = _loader.value;
+    if (!mounted || session == null || session.isRevealed || session.mySheets == null) {
+      return widget.lab.forgetPlace();
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ScoreScreen(lab: widget.lab, session: session, coffeeId: coffeeId),
+      ),
+    );
+    widget.lab.forgetPlace();
+    if (mounted) await _loader.load();
+  }
+
+  Future<void> _retry() async {
+    await _loader.load();
+    await _results?.load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: RefreshIndicator(
+      onRefresh: _retry,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_loader, _results]),
+        builder: (context, _) {
+          final session = _loader.value;
+          final isRevealed = session?.isRevealed ?? false;
+          return ListView(
+            padding: EdgeInsets.zero,
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              PhotoHeader(
+                photo: isRevealed ? 'lab' : 'table',
+                focus: isRevealed ? const Alignment(0, 0.48) : const Alignment(0, 0.36),
+                title: session?.name ?? (_loader.isMissing ? 'Not here' : 'Loading\u2026'),
+                lead: session == null
+                    ? null
+                    : '${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}',
+                leading: const HeaderBack(),
+              ),
+              ..._body(session),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+
+  List<Widget> _body(SessionDetail? session) {
+    Widget padded(List<Widget> children) => Padding(
+      padding: const EdgeInsets.fromLTRB(gap, 8, gap, 40),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+    if (session == null) {
+      final failure = _loader.failure;
+      return [
+        padded([
+          if (failure == null) ...const [Skeleton(), Skeleton()],
+          if (failure == 404)
+            const Notice('This session was deleted, or you are not part of it.')
+          else if (failure != null)
+            Notice(
+              'This session is not on your phone yet. ${problem(failure)}',
+              isProblem: true,
+              action: 'Try again',
+              onAction: _retry,
+            ),
+        ]),
+      ];
+    }
+    if (session.isRevealed) {
+      return switch (_results?.value) {
+        final results? => [ResultsView(results)],
+        null => [
+          padded([
+            if (_results?.failure case final failure?)
+              Notice(problem(failure), isProblem: true, action: 'Try again', onAction: _retry)
+            else
+              const Skeleton(height: 280),
+          ]),
+        ],
+      };
+    }
+    return [
+      padded([
+        Freshness(loader: _loader, onRetry: _retry),
+        _Table(session, onScore: _score, onReveal: _reveal),
+      ]),
+    ];
+  }
+
+  Future<void> _reveal() async {
+    final session = _loader.value!;
+    final open = [
+      for (final cupper in session.cuppers)
+        if (cupper.locked < session.coffees.length) cupper.name,
+    ];
+    await confirm(
+      context,
+      question: 'Reveal the coffees?',
+      details: [
+        'Everyone will see the names, and no score can change after this.',
+        if (open.isNotEmpty)
+          'Not finished: ${open.join(', ')}. Their open sheets will be left out.',
+      ].join('\n\n'),
+      action: 'Reveal now',
+      run: () => widget.lab.reveal(session.id),
+    );
+  }
+}
+
+class _Table extends StatelessWidget {
+  const _Table(this.session, {required this.onScore, required this.onReveal});
+
+  final SessionDetail session;
+  final VoidCallback onScore;
+  final VoidCallback onReveal;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = session.coffees.length;
+    final left = session.mySheets?.where((sheet) => sheet.total == null).length;
+    final hasLocked = session.cuppers.any((cupper) => cupper.locked > 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text('On the table', style: title(34))),
+        const SizedBox(height: 6),
+        Text(
+          session.isHost
+              ? 'Write each code on its bowls. Only you can see the names.'
+              : 'The names stay hidden until the reveal.',
+          style: quiet,
+        ),
+        const SizedBox(height: 20),
+        _Codes(session.coffees),
+        const SizedBox(height: 36),
+        Semantics(header: true, child: Text('The panel', style: title(34))),
+        const SizedBox(height: 12),
+        for (final cupper in session.cuppers) _Progress(cupper, total),
+        const SizedBox(height: 20),
+        if (left != null && left > 0)
+          GoldButton(
+            left == total ? 'Score the coffees' : 'Score ${plural(left, 'coffee')}',
+            onPressed: onScore,
+          ),
+        if (left == 0 && !session.isHost)
+          const Notice('Your sheets are locked. The results appear here at the reveal.'),
+        if (session.isHost) ...[
+          const SizedBox(height: 12),
+          OutlineButton('Reveal the coffees', onPressed: hasLocked ? onReveal : null),
+        ],
+      ],
+    );
+  }
+}
+
+/// Two cards next to each other, as high as the higher one.
+class _Codes extends StatelessWidget {
+  const _Codes(this.coffees);
+
+  final List<Coffee> coffees;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < coffees.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _CodeCard(coffees[i])),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: i + 1 < coffees.length ? _CodeCard(coffees[i + 1]) : const SizedBox(),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class _CodeCard extends StatelessWidget {
+  const _CodeCard(this.coffee);
+
+  final Coffee coffee;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 124),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: Palette.crema, borderRadius: BorderRadius.circular(12)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(coffee.code, style: title(54)),
+        ),
+        if (coffee.identity case final identity?) ...[
+          const SizedBox(height: 6),
+          Text(identity.name, style: bold),
+          Text(describeCoffee(identity), style: quiet.copyWith(fontSize: 15)),
+        ],
+      ],
+    ),
+  );
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress(this.cupper, this.total);
+
+  final Cupper cupper;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: Palette.line)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 16,
+          children: [
+            Text(cupper.name, style: bold),
+            Text(
+              cupper.locked == total ? 'Done' : '${cupper.locked} of $total locked',
+              style: quiet,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ExcludeSemantics(
+          child: LinearProgressIndicator(
+            value: cupper.locked / total,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(4),
+            color: Palette.goldDark,
+            backgroundColor: const Color(0xffecdcc4),
+          ),
+        ),
+      ],
+    ),
+  );
+}

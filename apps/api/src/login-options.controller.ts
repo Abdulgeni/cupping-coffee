@@ -11,6 +11,8 @@ export class LoginOptionsController {
   @Get()
   @Public()
   options(): LoginOptions {
-    return { google: 'google' in (this.auth.options.socialProviders ?? {}) };
+    const { google } = this.auth.options.socialProviders;
+    const id = google?.clientId;
+    return { google: Boolean(google), googleClientId: typeof id === 'string' ? id : null };
   }
 }

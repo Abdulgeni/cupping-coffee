@@ -1,0 +1,216 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:addis_cupping/core/account.dart';
+import 'package:addis_cupping/core/api.dart';
+import 'package:addis_cupping/core/files.dart';
+import 'package:cupping_protocols/cupping_protocols.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+dynamic readJson(String path) => jsonDecode(File(path).readAsStringSync());
+
+const _forms = '../../packages/protocols/src/data';
+final cva = readJson('$_forms/cva-affective.v1.json') as Json;
+final sca = readJson('$_forms/sca-2004.v1.json') as Json;
+final flavors = Flavors.fromJson(readJson('assets/flavors.json') as List<dynamic>);
+
+/// Keeps the login in memory, like the phone keeps it in its vault.
+final class MemoryVault implements Vault {
+  String? login;
+
+  @override
+  Future<String?> read() async => login;
+  @override
+  Future<void> write(String? value) async => login = value;
+}
+
+/// A small copy of the real server, with one session that Hanna cups.
+final class FakeServer {
+  FakeServer({Json? protocol, this.isHost = false}) : protocol = protocol ?? cva;
+
+  static const cookie = '__Secure-addis.session_token=abc.def';
+  final Json protocol;
+  final bool isHost;
+
+  bool isOnline = true;
+
+  /// False after an admin removed the person, or the login got too old.
+  bool isLoginGood = true;
+  bool isRevealed = false;
+
+  /// The server saves, but the phone never hears about it.
+  bool losesAnswers = false;
+  final List<String> calls = [];
+  final Map<String, Json> sheets = {
+    for (final id in ['c1', 'c2'])
+      id: {'coffeeId': id, 'sheet': null, 'notes': <String>[], 'revision': 0, 'total': null},
+  };
+
+  late final client = MockClient(_answer);
+
+  Future<http.Response> _answer(http.Request request) async {
+    final path = request.url.path.replaceFirst('/api', '');
+    calls.add('${request.method} $path');
+    if (!isOnline) throw const SocketException('No internet');
+    final body = request.body.isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(request.body) as Json;
+    final answer = _route(request, path, body);
+    if (losesAnswers && request.method == 'PUT') throw const SocketException('Cut off');
+    return answer;
+  }
+
+  http.Response _json(Object? value, [int status = 200, Map<String, String> headers = const {}]) =>
+      http.Response.bytes(
+        utf8.encode(jsonEncode(value)),
+        status,
+        headers: {'content-type': 'application/json', ...headers},
+      );
+
+  http.Response _route(http.Request request, String path, Json body) {
+    if (path == '/v1/login-options') return _json({'google': true, 'googleClientId': 'web-id'});
+    if (path.startsWith('/auth/sign-in')) {
+      final idToken = (body['idToken'] as Json?)?['token'];
+      final isGood = body['password'] == 'right password' || idToken == 'google says hanna';
+      if (!isGood) return _json({'code': 'INVALID'}, 401);
+      isLoginGood = true;
+      return _json({}, 200, {'set-cookie': '$cookie; Path=/; HttpOnly; Secure'});
+    }
+    if (request.headers['cookie'] != cookie || !isLoginGood) return _json({}, 401);
+    final parts = path.split('/').skip(1).toList();
+    return switch (parts) {
+      ['v1', 'me'] => _json({
+        'id': 'hanna',
+        'name': 'Hanna',
+        'email': 'hanna@lab.et',
+        'role': 'cupper',
+      }),
+      ['v1', 'sessions'] => _json({
+        'items': [_summary],
+        'nextCursor': null,
+      }),
+      ['v1', 'sessions', 's1'] => _json(detail),
+      ['v1', 'sessions', 's1', 'results'] => _json(results),
+      ['v1', 'sessions', 's1', 'reveal'] => _reveal(),
+      ['v1', 'sessions', 's1', 'sheets', final id] => _save(id, body),
+      ['v1', 'sessions', 's1', 'sheets', final id, 'lock'] => _lock(id, body),
+      _ => _json({}, 404),
+    };
+  }
+
+  http.Response _reveal() {
+    isRevealed = true;
+    return http.Response('', 204);
+  }
+
+  http.Response _save(String id, Json body) {
+    final mine = sheets[id]!;
+    if (isRevealed || mine['total'] != null) return _json({}, 423);
+    final revision = mine['revision'] as int;
+    final isRepeat =
+        body['revision'] == revision - 1 &&
+        jsonEncode([body['sheet'], body['notes']]) == jsonEncode([mine['sheet'], mine['notes']]);
+    if (body['revision'] != revision && !isRepeat) return _json({}, 409);
+    if (!isRepeat) {
+      sheets[id] = {
+        ...mine,
+        'sheet': body['sheet'],
+        'notes': body['notes'],
+        'revision': revision + 1,
+      };
+    }
+    return _json({'revision': sheets[id]!['revision']});
+  }
+
+  http.Response _lock(String id, Json body) {
+    final mine = sheets[id]!;
+    if (body['revision'] != mine['revision']) return _json({}, 409);
+    final score = scoreSheet(Protocol.fromJson(protocol), Sheet.fromJson(mine['sheet'] as Json));
+    mine['total'] = (score as CompleteScore).total;
+    return _json({'total': mine['total']});
+  }
+
+  int get _locked => sheets.values.where((sheet) => sheet['total'] != null).length;
+
+  Json get _summary => {
+    'id': 's1',
+    'name': 'Friday 25 December table',
+    'status': isRevealed ? 'revealed' : 'scoring',
+    'createdAt': '2026-12-25T06:00:00.000Z',
+    'isHost': isHost,
+    'coffees': 2,
+    'locked': _locked,
+    'expected': 2,
+    'mineLeft': 2 - _locked,
+  };
+
+  static const _identities = {
+    'c1': {'name': 'Uraga', 'origin': 'Guji', 'process': 'natural'},
+    'c2': {'name': 'Kochere', 'origin': 'Yirgacheffe', 'process': 'washed'},
+  };
+
+  Json get detail => {
+    'id': 's1',
+    'name': 'Friday 25 December table',
+    'status': isRevealed ? 'revealed' : 'scoring',
+    'revealedAt': null,
+    'isHost': isHost,
+    'protocol': protocol,
+    'coffees': [
+      for (final (id, code) in [('c1', '390'), ('c2', '598')])
+        {'id': id, 'code': code, 'identity': isHost || isRevealed ? _identities[id] : null},
+    ],
+    'cuppers': [
+      {'id': 'hanna', 'name': 'Hanna', 'locked': _locked},
+    ],
+    'mySheets': [...sheets.values],
+  };
+
+  Json get results => {
+    'coffees': [
+      for (final (id, code, average) in [('c1', '390', 92.25), ('c2', '598', 88.25)])
+        {
+          'id': id,
+          'code': code,
+          'identity': _identities[id],
+          'average': average,
+          'notes': [
+            {'id': 'jasmine', 'count': 2},
+            {'id': 'lemon', 'count': 1},
+          ],
+          'profile': <String, num>{},
+          'cups': {'clean': 5, 'total': 5},
+          'scores': [
+            {'cupperId': 'hanna', 'total': average, 'ratings': <String, num>{}},
+          ],
+        },
+    ],
+    'cuppers': [
+      {'id': 'hanna', 'name': 'Hanna', 'isBlind': true},
+      {'id': 'abdu', 'name': 'Abdu', 'isBlind': false},
+    ],
+  };
+}
+
+/// One phone. Making a second one with the same folder and vault is like opening the
+/// app again after Android closed it.
+final class Phone {
+  Phone(this.server, {Directory? folder, MemoryVault? vault, String? google = 'google says hanna'})
+    : folder = folder ?? Directory.systemTemp.createTempSync('phone'),
+      vault = vault ?? MemoryVault() {
+    account = Account(
+      api: Api(base: 'https://lab.test', client: server.client),
+      files: Files(this.folder),
+      vault: this.vault,
+      askGoogle: (_) async => google,
+    );
+  }
+
+  final FakeServer server;
+  final Directory folder;
+  final MemoryVault vault;
+  late final Account account;
+
+  Phone openAgain() => Phone(server, folder: folder, vault: vault);
+}

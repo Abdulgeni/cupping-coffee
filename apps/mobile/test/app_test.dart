@@ -1,0 +1,210 @@
+import 'package:addis_cupping/app.dart';
+import 'package:addis_cupping/widgets/bowl.dart';
+import 'package:cupping_protocols/cupping_protocols.dart' show Json;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  setUp(() => Bowl.draw = (options) async => drawForScreen(options));
+
+  Future<Phone> open(WidgetTester tester, Phone phone, {double textScale = 1}) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(() => phone.account.lab?.dispose());
+    await phone.account.start();
+    await tester.pumpWidget(CuppingApp(key: UniqueKey(), account: phone.account, flavors: flavors));
+    await tester.pumpAndSettle();
+    return phone;
+  }
+
+  Future<Phone> signedIn(WidgetTester tester, FakeServer server, {double textScale = 1}) async {
+    final phone = Phone(server);
+    await phone.account.signIn('hanna@lab.et', 'right password');
+    return open(tester, phone, textScale: textScale);
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    final found = find.text(text).last;
+    await tester.ensureVisible(found);
+    await tester.pumpAndSettle();
+    await tester.tap(found);
+    await tester.pumpAndSettle();
+  }
+
+  /// The back button of the phone.
+  Future<void> goBack(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  /// Gives the open coffee the same number everywhere.
+  Future<void> rateAll(WidgetTester tester, String number) async {
+    for (var i = 0; i < 8; i++) {
+      await tap(tester, number);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openScoring(WidgetTester tester) async {
+    await tap(tester, 'Friday 25 December table');
+    await tap(tester, 'Score the coffees');
+  }
+
+  testWidgets('from the sign-in page to the reveal', (tester) async {
+    final server = FakeServer();
+    await open(tester, Phone(server));
+    await tester.enterText(find.byType(TextField).first, 'hanna@lab.et');
+    await tester.enterText(find.byType(TextField).last, 'right password');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome, Hanna'), findsOneWidget);
+    expect(find.text('You have 2 coffees to score'), findsOneWidget);
+
+    await tap(tester, 'Friday 25 December table');
+    expect(find.text('390'), findsOneWidget);
+    expect(find.text('Uraga'), findsNothing);
+
+    await tap(tester, 'Score the coffees');
+    expect(find.text('8 left to rate'), findsOneWidget);
+    await rateAll(tester, '7');
+    expect(find.text('89.50'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
+    await tap(tester, 'Jasmine');
+    await tap(tester, 'Next coffee');
+    await rateAll(tester, '5');
+    expect(server.sheets['c1']!['notes'], ['jasmine']);
+
+    await tap(tester, 'Lock my sheets');
+    await tap(tester, 'Lock them');
+    expect(server.sheets['c1']!['total'], 89.5);
+    expect(server.sheets['c2']!['total'], 79);
+    expect(find.textContaining('Your sheets are locked'), findsOneWidget);
+
+    // The table looks again by itself while it is open.
+    server.isRevealed = true;
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('First of two'), findsOneWidget);
+    expect(find.text('Uraga'), findsNWidgets(2));
+    expect(find.textContaining('Abdu set this table'), findsOneWidget);
+  });
+
+  testWidgets('works without internet, and sends everything when it is back', (tester) async {
+    final server = FakeServer();
+    final phone = await signedIn(tester, server);
+    server.isOnline = false;
+    await openScoring(tester);
+    await tap(tester, '8');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('No connection. Kept on this phone.'), findsOneWidget);
+    expect(server.sheets['c1']!['revision'], 0);
+
+    // Android closes the app. It opens again at the same coffee, still offline.
+    phone.account.lab!.dispose();
+    await tester.pumpWidget(const SizedBox());
+    final again = phone.openAgain();
+    await open(tester, again);
+    expect(find.text('Next coffee'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fragrance, 8'), findsOneWidget);
+
+    server.isOnline = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('7 left to rate'), findsOneWidget);
+    final sheet = server.sheets['c1']!['sheet'] as Json;
+    expect(sheet['ratings'], {'fragrance': 8});
+  });
+
+  testWidgets('a lost answer does not make a conflict', (tester) async {
+    final server = FakeServer()..losesAnswers = true;
+    await signedIn(tester, server);
+    await openScoring(tester);
+    await tap(tester, '8');
+    await tester.pump(const Duration(seconds: 1));
+    server.losesAnswers = false;
+    await tap(tester, '7');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('6 left to rate'), findsOneWidget);
+    expect(server.sheets['c1']!['revision'], 2);
+  });
+
+  testWidgets('says so when another device was faster, and can load that version', (tester) async {
+    final server = FakeServer();
+    await signedIn(tester, server);
+    await openScoring(tester);
+    server.sheets['c1'] = {
+      ...server.sheets['c1']!,
+      'revision': 4,
+      'sheet': {
+        'protocolId': 'cva-affective',
+        'protocolVersion': 1,
+        'ratings': {'aroma': 3},
+        'cups': [
+          for (var i = 0; i < 5; i++) {'mark': 'same', 'failed': <String>[]},
+        ],
+      },
+    };
+    await tap(tester, '8');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Load the newest version');
+    expect(find.bySemanticsLabel('Aroma, 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fragrance, not rated'), findsOneWidget);
+  });
+
+  testWidgets('the host sees the names and can reveal the coffees', (tester) async {
+    final server = FakeServer(isHost: true);
+    server.sheets['c1']!['total'] = 90.0;
+    await signedIn(tester, server);
+    await tap(tester, 'Friday 25 December table');
+    expect(find.text('Uraga'), findsOneWidget);
+    await tap(tester, 'Reveal the coffees');
+    expect(find.textContaining('Not finished: Hanna'), findsOneWidget);
+    await tap(tester, 'Reveal now');
+    expect(find.text('First of two'), findsOneWidget);
+  });
+
+  testWidgets('asks before scores are lost by signing out', (tester) async {
+    final server = FakeServer();
+    final phone = await signedIn(tester, server);
+    server.isOnline = false;
+    await openScoring(tester);
+    await tap(tester, '8');
+    await goBack(tester);
+    await goBack(tester);
+    await tap(tester, 'Sign out');
+    expect(find.textContaining('have not reached the server'), findsOneWidget);
+    await tap(tester, 'Go back');
+    expect(phone.account.lab, isNotNull);
+    phone.account.lab!.dispose();
+  });
+
+  for (final form in ['cva', 'sca']) {
+    testWidgets('fits on a small phone with text twice as big, form $form', (tester) async {
+      final server = FakeServer(protocol: form == 'cva' ? cva : sca, isHost: true);
+      server.sheets['c2']!['total'] = 90.0;
+      // An overflow anywhere fails this test.
+      await signedIn(tester, server, textScale: 2);
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Friday 25 December table');
+      await tap(tester, 'Score 1 coffee');
+      for (final word in ['Berry', 'Blueberry', 'Off notes']) {
+        await tap(tester, word);
+      }
+      await goBack(tester);
+      await tap(tester, 'Reveal the coffees');
+      await tap(tester, 'Reveal now');
+      await tester.scrollUntilVisible(find.textContaining('Abdu set this table'), 300);
+    });
+  }
+}

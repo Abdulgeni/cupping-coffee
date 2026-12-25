@@ -1,0 +1,39 @@
+name: addis_cupping
+description: Blind coffee cupping for the Addis Exporter lab, with or without internet.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  cupping_protocols:
+    path: ../../packages/protocols_dart
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: 11.2.0
+  google_sign_in: 7.2.0
+  http: 1.7.0
+  path_provider: 2.1.7
+  # Newer versions compile C code, which is slow and breaks on long Windows paths.
+  path_provider_android: 2.2.23
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/flavors.json
+    - assets/photos/
+  fonts:
+    - family: Marcellus
+      fonts:
+        - asset: assets/fonts/Marcellus-Regular.ttf
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600

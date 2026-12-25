@@ -1,0 +1,83 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+/// What the server said. Status 0 means that there was no answer.
+final class Answer {
+  const Answer(this.status, [this.data]);
+
+  final int status;
+  final Object? data;
+
+  bool get ok => status >= 200 && status < 300;
+}
+
+/// Talks to the same server as the website, with the same login cookie.
+final class Api {
+  Api({required this.base, http.Client? client}) : _client = client ?? http.Client();
+
+  static final _login = RegExp(r'^(__Secure-)?addis\.session_token=[^;]+');
+
+  /// For example https://addis-cupping.onrender.com
+  final String base;
+  final http.Client _client;
+
+  /// The login. Null when signed out.
+  String? cookie;
+
+  /// Called when the server no longer accepts the login.
+  void Function()? onSignedOut;
+
+  Future<Answer> get(String path) => send('GET', path);
+
+  Future<Answer> send(
+    String method,
+    String path, {
+    Object? body,
+    // The free server sleeps, and needs about a minute to wake up.
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
+    final used = cookie;
+    final request = http.Request(method, Uri.parse('$base/api$path'))
+      ..followRedirects = false
+      ..headers.addAll({'accept': 'application/json', 'origin': base});
+    if (used != null) request.headers['cookie'] = used;
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.bodyBytes = utf8.encode(jsonEncode(body));
+    }
+    try {
+      final response = await _client.send(request).then(http.Response.fromStream).timeout(timeout);
+      for (final line in response.headersSplitValues['set-cookie'] ?? <String>[]) {
+        final login = _login.stringMatch(line);
+        if (login != null) cookie = login;
+      }
+      // An answer to an old login says nothing about the one in use now.
+      if (response.statusCode == 401 && used != null && used == cookie) {
+        onSignedOut?.call();
+      }
+      final text = utf8.decode(response.bodyBytes);
+      return Answer(response.statusCode, text.isEmpty ? null : jsonDecode(text));
+    } on TimeoutException {
+      return const Answer(0);
+    } on IOException {
+      return const Answer(0);
+    } on http.ClientException {
+      return const Answer(0);
+    } on FormatException {
+      // Not our server: a Wi-Fi login page, or the host while it wakes up.
+      return const Answer(0);
+    }
+  }
+}
+
+/// The words for an answer that is not good news.
+String problem(int status, [Map<int, String> known = const {}]) =>
+    known[status] ??
+    switch (status) {
+      429 => 'Too many tries. Wait one minute, then try again.',
+      0 || >= 500 => 'The server did not answer. Check your internet, then try again.',
+      _ => 'That did not work. Check what you typed, then try again.',
+    };

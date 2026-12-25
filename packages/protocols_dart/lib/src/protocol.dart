@@ -81,6 +81,7 @@ final class Protocol {
         for (final m in json['marks'] as List<dynamic>)
           CupMark.fromJson(m as Json),
       ],
+      ratingWords = (json['ratingWords'] as List<dynamic>?)?.cast<String>(),
       weight = _number((json['total'] as Json)['weight']),
       offset = _number((json['total'] as Json)['offset']),
       roundTo = _number((json['total'] as Json)['roundTo']);
@@ -91,7 +92,15 @@ final class Protocol {
   final int cups;
   final List<Section> sections;
   final List<CupMark> marks;
+
+  /// A word for each step of the scale, lowest first.
+  final List<String>? ratingWords;
   final double weight;
   final double offset;
   final double roundTo;
+
+  List<ScaleSection> get scales => [...sections.whereType<ScaleSection>()];
+  List<CupCheckSection> get checks => [
+    ...sections.whereType<CupCheckSection>(),
+  ];
 }

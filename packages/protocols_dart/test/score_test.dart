@@ -36,6 +36,25 @@ void main() {
     }
   });
 
+  test('a sheet survives being saved and read again', () {
+    for (final vector in vectors) {
+      final sheet = Sheet.fromJson(vector['sheet'] as Json);
+      final copy = Sheet.fromJson(
+        jsonDecode(jsonEncode(sheet.toJson())) as Json,
+      );
+      expect(jsonEncode(copy.toJson()), jsonEncode(sheet.toJson()));
+    }
+  });
+
+  test('knows every flavor and its color', () {
+    final flavors = Flavors.fromJson(_read('flavors.json') as List<dynamic>);
+    expect(flavors.families, hasLength(10));
+    expect(flavors.find('jasmine')?.name, 'Jasmine');
+    expect(flavors.colorsOf(['jasmine', 'nothing']), [
+      flavors.families.first.color,
+    ]);
+  });
+
   group('sheets that do not fit the form', () {
     final good = vectors.first['sheet'] as Json;
     final ratings = good['ratings'] as Json;

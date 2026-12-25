@@ -14,7 +14,11 @@ export const MemberSchema = z.object({
   role: RoleSchema,
 });
 
-export const LoginOptionsSchema = z.object({ google: z.boolean() });
+export const LoginOptionsSchema = z.object({
+  google: z.boolean(),
+  /** Public, and needed by the phone app to ask Google who somebody is. */
+  googleClientId: z.string().nullable(),
+});
 
 export const NewInviteSchema = z.strictObject({ email: EmailSchema, role: RoleSchema });
 

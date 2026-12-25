@@ -9,6 +9,12 @@ services:
     region: frankfurt
     healthCheckPath: /api/health/live
     autoDeployTrigger: commit
+    # Changes to the phone app do not start the website again.
+    buildFilter:
+      ignoredPaths:
+        - apps/mobile/**
+        - packages/protocols_dart/**
+        - "*.md"
     envVars:
       - key: AUTH_SECRET
         generateValue: true
