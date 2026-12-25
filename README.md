@@ -2,13 +2,13 @@
 
 Blind coffee cupping and scoring: a website, an API and (later) a Flutter app.
 
-| Folder                    | What it is                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------- |
-| `apps/web`                | Next.js website                                                              |
-| `apps/api`                | NestJS API. Its score is always the final one                                |
-| `packages/contracts`      | The shape of accounts, invites and team data, shared by the API and the apps |
-| `packages/protocols`      | Scoring forms as data, and the scoring engine in TypeScript                  |
-| `packages/protocols_dart` | The same engine in Dart, for the Flutter app                                 |
+| Folder                    | What it is                                                                 |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `apps/web`                | Next.js website                                                            |
+| `apps/api`                | NestJS API. Its score is always the final one                              |
+| `packages/contracts`      | The shape of accounts and cupping sessions, shared by the API and the apps |
+| `packages/protocols`      | Scoring forms as data, and the scoring engine in TypeScript                |
+| `packages/protocols_dart` | The same engine in Dart, for the Flutter app                               |
 
 ## First time on a computer
 
@@ -27,6 +27,16 @@ pnpm check       # lint, types and tests
 pnpm test:dart   # Dart analysis and tests
 pnpm build       # production build
 ```
+
+## Cupping sessions
+
+- A judge or admin sets the table: the coffees, the form and who will cup. Every coffee
+  gets a random three-digit code, and any two codes differ in at least two digits.
+- Until the reveal, the API sends the names only to the person who set the table. If that
+  person also cups, those scores are shown in the results but not counted.
+- Every tap is saved by itself. Without internet the sheet stays on the device and is
+  sent when the connection returns.
+- A locked sheet cannot change. The reveal closes the scoring for everyone.
 
 ## Accounts
 
@@ -53,4 +63,3 @@ pnpm build       # production build
   SCA-104-2024, which rounds exact halves up.
 - The CVA form belongs to the Specialty Coffee Association. Get its consent before
   the app is used outside the team.
-# cupping-coffee

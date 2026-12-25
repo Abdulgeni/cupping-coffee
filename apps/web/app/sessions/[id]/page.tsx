@@ -1,0 +1,93 @@
+import type { SessionDetail } from '@addis/contracts';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { HostActions } from '@/components/host-actions';
+import { Live } from '@/components/live';
+import { PhotoHeader } from '@/components/photo-header';
+import { Results } from '@/components/results';
+import { getResults, getSession, requireMember } from '@/lib/api';
+import { describeCoffee, plural } from '@/lib/words';
+import lab from '@/photos/lab.jpg';
+import table from '@/photos/table.jpg';
+
+export const metadata: Metadata = { title: 'Session' };
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function SessionPage({ params }: Props) {
+  const { id } = await params;
+  await requireMember(`/sessions/${encodeURIComponent(id)}`);
+  const session = await getSession(id);
+  if (!session) notFound();
+  const isRevealed = session.status === 'revealed';
+  return (
+    <main>
+      <PhotoHeader
+        photo={isRevealed ? lab : table}
+        focus={isRevealed ? '50% 74%' : undefined}
+        title={session.name}
+        lead={`${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}`}
+      >
+        <Link href="/">Sessions</Link>
+      </PhotoHeader>
+      {isRevealed ? <Results results={await getResults(id)} /> : <Table session={session} />}
+    </main>
+  );
+}
+
+function Table({ session }: { session: SessionDetail }) {
+  const total = session.coffees.length;
+  const left = session.mySheets?.filter((sheet) => sheet.total === null).length;
+  return (
+    <div className="page table">
+      <Live session={session} />
+      <section>
+        <h2>On the table</h2>
+        <p className="hint">
+          {session.isHost
+            ? 'Write each code on its bowls. Only you can see the names.'
+            : 'The names stay hidden until the reveal.'}
+        </p>
+        <ul className="code-cards">
+          {session.coffees.map((coffee) => (
+            <li key={coffee.id}>
+              <strong>{coffee.code}</strong>
+              {coffee.identity && (
+                <span>
+                  {coffee.identity.name}
+                  <small>{describeCoffee(coffee.identity)}</small>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2>The panel</h2>
+        <ul className="panel">
+          {session.cuppers.map((cupper) => (
+            <li key={cupper.id}>
+              <span>
+                <strong>{cupper.name}</strong>
+                {cupper.locked === total ? 'Done' : `${cupper.locked} of ${total} locked`}
+              </span>
+              <span className="bar">
+                <i style={{ width: `${(cupper.locked / total) * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        {left !== undefined && left > 0 && (
+          <Link href={`/sessions/${session.id}/score`} className="button">
+            Score {left === total ? 'the coffees' : plural(left, 'coffee')}
+          </Link>
+        )}
+        {left === 0 && !session.isHost && (
+          <p className="notice">Your sheets are locked. The results appear here at the reveal.</p>
+        )}
+        {session.isHost && <HostActions session={session} />}
+      </section>
+    </div>
+  );
+}

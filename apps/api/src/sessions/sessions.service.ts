@@ -1,0 +1,442 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import type {
+  LockedSheet,
+  Member,
+  NewSession,
+  PageQuery,
+  SavedSheet,
+  SaveSheet,
+  SessionDetail,
+  SessionPage,
+  SessionResults,
+} from '@addis/contracts';
+import {
+  findProtocol,
+  InvalidSheetError,
+  type Protocol,
+  type Sheet,
+  scoreSheet,
+} from '@addis/protocols';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { and, asc, count, desc, eq, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm';
+import type { Db } from '../db/client.js';
+import {
+  cuppingSession,
+  sessionCoffee,
+  sessionCupper,
+  scoreSheet as sheets,
+  user,
+} from '../db/schema.js';
+import { DB } from '../tokens.js';
+import { rankCoffees } from './results.js';
+
+type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
+type SessionRow = typeof cuppingSession.$inferSelect;
+
+const closed = (message: string) => new HttpException(message, 423);
+const notFound = () => new NotFoundException('This session does not exist');
+
+/**
+ * Random three-digit codes. Any two differ in at least two digits, so 114 and 144
+ * never stand on the same table. One code rules out 27 others at most, which leaves
+ * room for far more coffees than a session can have.
+ */
+function randomCodes(howMany: number): string[] {
+  const codes: string[] = [];
+  while (codes.length < howMany) {
+    const code = String(randomInt(100, 1000));
+    const isClear = codes.every((other) => [...code].filter((d, i) => d !== other[i]).length > 1);
+    if (isClear) codes.push(code);
+  }
+  return codes;
+}
+
+function shuffled<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [result[i], result[j]] = [result[j] as T, result[i] as T];
+  }
+  return result;
+}
+
+function protocolOf(session: Pick<SessionRow, 'protocolId' | 'protocolVersion'>): Protocol {
+  const protocol = findProtocol(session.protocolId, session.protocolVersion);
+  if (!protocol) throw new Error(`Form ${session.protocolId} is missing`);
+  return protocol;
+}
+
+function check(protocol: Protocol, sheet: Sheet) {
+  try {
+    return scoreSheet(protocol, sheet);
+  } catch (error) {
+    if (error instanceof InvalidSheetError) throw new UnprocessableEntityException(error.message);
+    throw error;
+  }
+}
+
+@Injectable()
+export class SessionsService {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  async create(input: NewSession, host: Member): Promise<{ id: string }> {
+    const protocol = findProtocol(input.protocolId);
+    if (!protocol) throw new BadRequestException('This form does not exist');
+    const id = randomUUID();
+    const codes = randomCodes(input.coffees.length);
+    await this.db.transaction(async (tx) => {
+      const [known] = await tx
+        .select({ total: count() })
+        .from(user)
+        .where(inArray(user.id, input.cupperIds));
+      if (known?.total !== input.cupperIds.length) {
+        throw new BadRequestException('One of the cuppers is not in the team');
+      }
+      await tx.insert(cuppingSession).values({
+        id,
+        name: input.name,
+        protocolId: protocol.id,
+        protocolVersion: protocol.version,
+        hostId: host.id,
+        // Set here because the page cursor needs whole milliseconds.
+        createdAt: new Date(),
+      });
+      await tx.insert(sessionCoffee).values(
+        shuffled(input.coffees).map((coffee, position) => ({
+          ...coffee,
+          id: randomUUID(),
+          sessionId: id,
+          position,
+          code: codes[position] as string,
+        })),
+      );
+      await tx
+        .insert(sessionCupper)
+        .values(input.cupperIds.map((memberId) => ({ sessionId: id, memberId })));
+    });
+    return { id };
+  }
+
+  /** Always four queries, however many sessions there are. */
+  async list(member: Member, { limit, cursor }: PageQuery): Promise<SessionPage> {
+    const rows = await this.db
+      .select({ session: cuppingSession, cupperId: sessionCupper.memberId })
+      .from(cuppingSession)
+      .leftJoin(
+        sessionCupper,
+        and(eq(sessionCupper.sessionId, cuppingSession.id), eq(sessionCupper.memberId, member.id)),
+      )
+      .where(
+        and(
+          member.role === 'admin'
+            ? undefined
+            : or(eq(cuppingSession.hostId, member.id), isNotNull(sessionCupper.memberId)),
+          cursor ? before(cursor) : undefined,
+        ),
+      )
+      .orderBy(desc(cuppingSession.createdAt), desc(cuppingSession.id))
+      .limit(limit + 1);
+    const items = rows.slice(0, limit);
+    const last = items.at(-1)?.session;
+    const ids = items.map(({ session }) => session.id);
+    const [coffees, cuppers, locked] = await Promise.all([
+      this.db
+        .select({ id: sessionCoffee.sessionId, total: count() })
+        .from(sessionCoffee)
+        .where(inArray(sessionCoffee.sessionId, ids))
+        .groupBy(sessionCoffee.sessionId),
+      this.db
+        .select({ id: sessionCupper.sessionId, total: count() })
+        .from(sessionCupper)
+        .where(inArray(sessionCupper.sessionId, ids))
+        .groupBy(sessionCupper.sessionId),
+      this.db
+        .select({
+          id: sessionCoffee.sessionId,
+          total: count(),
+          mine: sql<number>`count(*) filter (where ${eq(sheets.memberId, member.id)})`.mapWith(
+            Number,
+          ),
+        })
+        .from(sheets)
+        .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+        .where(and(inArray(sessionCoffee.sessionId, ids), isNotNull(sheets.lockedAt)))
+        .groupBy(sessionCoffee.sessionId),
+    ]);
+
+    return {
+      items: items.map(({ session, cupperId }) => {
+        const of = <T extends { id: string }>(list: T[]) => list.find((x) => x.id === session.id);
+        const coffeeCount = of(coffees)?.total ?? 0;
+        return {
+          id: session.id,
+          name: session.name,
+          status: session.status,
+          createdAt: session.createdAt.toISOString(),
+          isHost: session.hostId === member.id,
+          coffees: coffeeCount,
+          locked: of(locked)?.total ?? 0,
+          expected: coffeeCount * (of(cuppers)?.total ?? 0),
+          mineLeft: cupperId ? coffeeCount - (of(locked)?.mine ?? 0) : null,
+        };
+      }),
+      nextCursor: last && rows.length > limit ? `${last.createdAt.toISOString()}_${last.id}` : null,
+    };
+  }
+
+  async detail(id: string, member: Member): Promise<SessionDetail> {
+    const session = await this.visible(id, member);
+    const [coffees, cuppers, mine] = await Promise.all([
+      this.coffeesOf(id),
+      this.db
+        .select({ id: user.id, name: user.name, locked: count(sheets.lockedAt) })
+        .from(sessionCupper)
+        .innerJoin(user, eq(user.id, sessionCupper.memberId))
+        .leftJoin(sessionCoffee, eq(sessionCoffee.sessionId, sessionCupper.sessionId))
+        .leftJoin(
+          sheets,
+          and(eq(sheets.coffeeId, sessionCoffee.id), eq(sheets.memberId, sessionCupper.memberId)),
+        )
+        .where(eq(sessionCupper.sessionId, id))
+        .groupBy(user.id, user.name)
+        .orderBy(asc(user.name), asc(user.id)),
+      this.db
+        .select({ row: sheets })
+        .from(sheets)
+        .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+        .where(and(eq(sessionCoffee.sessionId, id), eq(sheets.memberId, member.id))),
+    ]);
+    const isHost = session.hostId === member.id;
+    // The one place that decides who may know the names.
+    const maySeeNames = isHost || session.status === 'revealed';
+    return {
+      id: session.id,
+      name: session.name,
+      status: session.status,
+      isHost,
+      protocol: protocolOf(session),
+      coffees: coffees.map(({ id: coffeeId, code, name, origin, process }) => ({
+        id: coffeeId,
+        code,
+        identity: maySeeNames ? { name, origin, process } : null,
+      })),
+      cuppers,
+      mySheets: cuppers.some((cupper) => cupper.id === member.id)
+        ? coffees.map((coffee) => {
+            const row = mine.find((m) => m.row.coffeeId === coffee.id)?.row;
+            return {
+              coffeeId: coffee.id,
+              sheet: row?.sheet ?? null,
+              notes: row?.notes ?? [],
+              revision: row?.revision ?? 0,
+              total: row?.total ?? null,
+            };
+          })
+        : null,
+    };
+  }
+
+  /** Saves an unfinished or finished sheet. Sending the same save twice is safe. */
+  async save(id: string, coffeeId: string, member: Member, input: SaveSheet): Promise<SavedSheet> {
+    return this.db.transaction(async (tx) => {
+      const { session, current } = await this.openSheet(tx, id, coffeeId, member);
+      const protocol = protocolOf(session);
+      check(protocol, input.sheet);
+      const content = { sheet: input.sheet, notes: input.notes };
+      if (!current) {
+        if (input.revision !== 0) throw stale();
+        const [added] = await tx
+          .insert(sheets)
+          .values({ id: randomUUID(), coffeeId, memberId: member.id, ...content, revision: 1 })
+          .onConflictDoNothing()
+          .returning({ revision: sheets.revision });
+        if (!added) throw stale();
+        return added;
+      }
+      if (current.revision !== input.revision) {
+        const isRepeat =
+          current.revision === input.revision + 1 &&
+          isDeepStrictEqual({ sheet: current.sheet, notes: current.notes }, content);
+        if (isRepeat) return { revision: current.revision };
+        throw stale();
+      }
+      const revision = current.revision + 1;
+      await tx
+        .update(sheets)
+        .set({ ...content, revision })
+        .where(eq(sheets.id, current.id));
+      return { revision };
+    });
+  }
+
+  /** Makes a sheet final. Locking it again gives the same answer. */
+  async lock(id: string, coffeeId: string, member: Member, revision: number): Promise<LockedSheet> {
+    return this.db.transaction(async (tx) => {
+      const { session, current } = await this.openSheet(tx, id, coffeeId, member, true);
+      if (current?.total != null) return { total: current.total };
+      if (!current || current.revision !== revision) throw stale();
+      const score = check(protocolOf(session), current.sheet);
+      if (score.status !== 'complete') {
+        throw new UnprocessableEntityException(`Not finished: ${score.missing.join(', ')}`);
+      }
+      await tx
+        .update(sheets)
+        .set({ total: score.total, lockedAt: new Date() })
+        .where(eq(sheets.id, current.id));
+      return { total: score.total };
+    });
+  }
+
+  /** Shows the names to everyone and closes the scoring. Open sheets are left out. */
+  async reveal(id: string, member: Member): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const session = await this.hosted(tx, id, member);
+      if (session.status === 'revealed') return;
+      const locked = await this.countLocked(tx, id);
+      if (locked === 0) throw new ConflictException('Nobody has locked a sheet yet');
+      await tx
+        .update(cuppingSession)
+        .set({ status: 'revealed', revealedAt: new Date() })
+        .where(eq(cuppingSession.id, id));
+    });
+  }
+
+  /** Only for a session made by mistake: scores that are locked are never thrown away. */
+  async remove(id: string, member: Member): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.hosted(tx, id, member);
+      if ((await this.countLocked(tx, id)) > 0) {
+        throw new ConflictException('This session already has locked scores');
+      }
+      await tx.delete(cuppingSession).where(eq(cuppingSession.id, id));
+    });
+  }
+
+  async results(id: string, member: Member): Promise<SessionResults> {
+    const session = await this.visible(id, member);
+    if (session.status !== 'revealed') {
+      throw new ConflictException('The coffees are not revealed yet');
+    }
+    const [coffees, cuppers, scores] = await Promise.all([
+      this.coffeesOf(id),
+      this.db
+        .select({ id: user.id, name: user.name })
+        .from(sessionCupper)
+        .innerJoin(user, eq(user.id, sessionCupper.memberId))
+        .where(eq(sessionCupper.sessionId, id))
+        .orderBy(asc(user.name), asc(user.id)),
+      this.db
+        .select({
+          coffeeId: sheets.coffeeId,
+          cupperId: sheets.memberId,
+          total: sheets.total,
+          notes: sheets.notes,
+        })
+        .from(sheets)
+        .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+        .where(and(eq(sessionCoffee.sessionId, id), isNotNull(sheets.lockedAt))),
+    ]);
+    return rankCoffees(
+      coffees,
+      cuppers.map((cupper) => ({ ...cupper, isBlind: cupper.id !== session.hostId })),
+      scores.map((score) => ({ ...score, total: score.total ?? 0 })),
+    );
+  }
+
+  private coffeesOf(id: string) {
+    return this.db
+      .select()
+      .from(sessionCoffee)
+      .where(eq(sessionCoffee.sessionId, id))
+      .orderBy(asc(sessionCoffee.position));
+  }
+
+  /** Someone who does not belong here learns nothing, not even that it exists. */
+  private async visible(id: string, member: Member): Promise<SessionRow> {
+    const [found] = await this.db
+      .select({ session: cuppingSession, cupperId: sessionCupper.memberId })
+      .from(cuppingSession)
+      .leftJoin(
+        sessionCupper,
+        and(eq(sessionCupper.sessionId, cuppingSession.id), eq(sessionCupper.memberId, member.id)),
+      )
+      .where(eq(cuppingSession.id, id));
+    const allowed =
+      found && (member.role === 'admin' || found.cupperId || found.session.hostId === member.id);
+    if (!allowed) throw notFound();
+    return found.session;
+  }
+
+  /** Holds the session until the change is done, so nobody saves during a reveal. */
+  private async hosted(tx: Tx, id: string, member: Member): Promise<SessionRow> {
+    const [session] = await tx
+      .select()
+      .from(cuppingSession)
+      .where(and(eq(cuppingSession.id, id), eq(cuppingSession.hostId, member.id)))
+      .for('update');
+    if (!session) throw notFound();
+    return session;
+  }
+
+  private async openSheet(
+    tx: Tx,
+    id: string,
+    coffeeId: string,
+    member: Member,
+    mayBeLocked = false,
+  ) {
+    const [session] = await tx
+      .select()
+      .from(cuppingSession)
+      .where(eq(cuppingSession.id, id))
+      .for('share');
+    const [place] = await tx
+      .select({ id: sessionCoffee.id })
+      .from(sessionCoffee)
+      .innerJoin(sessionCupper, eq(sessionCupper.sessionId, sessionCoffee.sessionId))
+      .where(
+        and(
+          eq(sessionCoffee.id, coffeeId),
+          eq(sessionCoffee.sessionId, id),
+          eq(sessionCupper.memberId, member.id),
+        ),
+      );
+    if (!session || !place) throw notFound();
+    const [current] = await tx
+      .select()
+      .from(sheets)
+      .where(and(eq(sheets.coffeeId, coffeeId), eq(sheets.memberId, member.id)))
+      .for('update');
+    const isLocked = current?.lockedAt != null;
+    if (isLocked && !mayBeLocked) throw closed('This sheet is locked');
+    if (session.status !== 'scoring' && !isLocked) throw closed('The scoring is closed');
+    return { session, current };
+  }
+
+  private async countLocked(tx: Tx, id: string): Promise<number> {
+    const [found] = await tx
+      .select({ total: count() })
+      .from(sheets)
+      .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+      .where(and(eq(sessionCoffee.sessionId, id), isNotNull(sheets.lockedAt)));
+    return found?.total ?? 0;
+  }
+}
+
+const stale = () => new ConflictException('This sheet was changed on another device');
+
+function before(cursor: string): SQL {
+  const [time = '', id = ''] = cursor.split('_');
+  const date = new Date(time);
+  if (Number.isNaN(date.getTime())) throw new BadRequestException('This page does not exist');
+  return sql`(${cuppingSession.createdAt}, ${cuppingSession.id}) < (${date.toISOString()}::timestamptz, ${id})`;
+}

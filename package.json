@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm build:packages && pnpm --parallel --filter @addis/api --filter @addis/web dev",
+    "dev": "node scripts/check-settings.mjs && pnpm build:packages && pnpm --parallel --filter @addis/api --filter @addis/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm build:packages && pnpm -r typecheck",
     "test": "pnpm build:packages && pnpm -r test",

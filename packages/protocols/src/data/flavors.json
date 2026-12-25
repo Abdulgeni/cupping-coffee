@@ -1,0 +1,284 @@
+[
+  {
+    "id": "floral",
+    "name": "Floral",
+    "color": "#b9a2f2",
+    "notes": [
+      {
+        "id": "jasmine",
+        "name": "Jasmine"
+      },
+      {
+        "id": "coffee-blossom",
+        "name": "Coffee blossom"
+      },
+      {
+        "id": "rose",
+        "name": "Rose"
+      },
+      {
+        "id": "honeysuckle",
+        "name": "Honeysuckle"
+      },
+      {
+        "id": "lavender",
+        "name": "Lavender"
+      },
+      {
+        "id": "hibiscus",
+        "name": "Hibiscus"
+      }
+    ]
+  },
+  {
+    "id": "citrus",
+    "name": "Citrus",
+    "color": "#ffc53d",
+    "notes": [
+      {
+        "id": "lemon",
+        "name": "Lemon"
+      },
+      {
+        "id": "bergamot",
+        "name": "Bergamot"
+      },
+      {
+        "id": "orange",
+        "name": "Orange"
+      },
+      {
+        "id": "mandarin",
+        "name": "Mandarin"
+      },
+      {
+        "id": "lime",
+        "name": "Lime"
+      },
+      {
+        "id": "grapefruit",
+        "name": "Grapefruit"
+      }
+    ]
+  },
+  {
+    "id": "berry",
+    "name": "Berry",
+    "color": "#d42a6b",
+    "notes": [
+      {
+        "id": "blueberry",
+        "name": "Blueberry"
+      },
+      {
+        "id": "strawberry",
+        "name": "Strawberry"
+      },
+      {
+        "id": "raspberry",
+        "name": "Raspberry"
+      },
+      {
+        "id": "blackcurrant",
+        "name": "Blackcurrant"
+      },
+      {
+        "id": "blackberry",
+        "name": "Blackberry"
+      }
+    ]
+  },
+  {
+    "id": "stone-fruit",
+    "name": "Stone fruit",
+    "color": "#ff8457",
+    "notes": [
+      {
+        "id": "peach",
+        "name": "Peach"
+      },
+      {
+        "id": "apricot",
+        "name": "Apricot"
+      },
+      {
+        "id": "plum",
+        "name": "Plum"
+      },
+      {
+        "id": "cherry",
+        "name": "Cherry"
+      },
+      {
+        "id": "nectarine",
+        "name": "Nectarine"
+      }
+    ]
+  },
+  {
+    "id": "tropical",
+    "name": "Tropical",
+    "color": "#ff7a8c",
+    "notes": [
+      {
+        "id": "mango",
+        "name": "Mango"
+      },
+      {
+        "id": "pineapple",
+        "name": "Pineapple"
+      },
+      {
+        "id": "passion-fruit",
+        "name": "Passion fruit"
+      },
+      {
+        "id": "papaya",
+        "name": "Papaya"
+      },
+      {
+        "id": "lychee",
+        "name": "Lychee"
+      }
+    ]
+  },
+  {
+    "id": "sweet",
+    "name": "Sweet",
+    "color": "#f2a03d",
+    "notes": [
+      {
+        "id": "honey",
+        "name": "Honey"
+      },
+      {
+        "id": "caramel",
+        "name": "Caramel"
+      },
+      {
+        "id": "vanilla",
+        "name": "Vanilla"
+      },
+      {
+        "id": "brown-sugar",
+        "name": "Brown sugar"
+      },
+      {
+        "id": "molasses",
+        "name": "Molasses"
+      }
+    ]
+  },
+  {
+    "id": "cocoa-and-nut",
+    "name": "Cocoa and nut",
+    "color": "#b0683f",
+    "notes": [
+      {
+        "id": "dark-chocolate",
+        "name": "Dark chocolate"
+      },
+      {
+        "id": "milk-chocolate",
+        "name": "Milk chocolate"
+      },
+      {
+        "id": "almond",
+        "name": "Almond"
+      },
+      {
+        "id": "hazelnut",
+        "name": "Hazelnut"
+      },
+      {
+        "id": "peanut",
+        "name": "Peanut"
+      }
+    ]
+  },
+  {
+    "id": "spice",
+    "name": "Spice",
+    "color": "#e5482d",
+    "notes": [
+      {
+        "id": "cinnamon",
+        "name": "Cinnamon"
+      },
+      {
+        "id": "cardamom",
+        "name": "Cardamom"
+      },
+      {
+        "id": "clove",
+        "name": "Clove"
+      },
+      {
+        "id": "ginger",
+        "name": "Ginger"
+      },
+      {
+        "id": "black-pepper",
+        "name": "Black pepper"
+      }
+    ]
+  },
+  {
+    "id": "tea-and-herb",
+    "name": "Tea and herb",
+    "color": "#5db89a",
+    "notes": [
+      {
+        "id": "black-tea",
+        "name": "Black tea"
+      },
+      {
+        "id": "green-tea",
+        "name": "Green tea"
+      },
+      {
+        "id": "lemongrass",
+        "name": "Lemongrass"
+      },
+      {
+        "id": "mint",
+        "name": "Mint"
+      },
+      {
+        "id": "basil",
+        "name": "Basil"
+      }
+    ]
+  },
+  {
+    "id": "off-notes",
+    "name": "Off notes",
+    "color": "#8c8a84",
+    "notes": [
+      {
+        "id": "winey",
+        "name": "Winey"
+      },
+      {
+        "id": "vinegar",
+        "name": "Vinegar"
+      },
+      {
+        "id": "earthy",
+        "name": "Earthy"
+      },
+      {
+        "id": "papery",
+        "name": "Papery"
+      },
+      {
+        "id": "smoky",
+        "name": "Smoky"
+      },
+      {
+        "id": "rubber",
+        "name": "Rubber"
+      }
+    ]
+  }
+]

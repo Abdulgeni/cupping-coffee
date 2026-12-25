@@ -8,6 +8,12 @@ import {
   type MemberPage,
   MemberPageSchema,
   MemberSchema,
+  type SessionDetail,
+  SessionDetailSchema,
+  type SessionPage,
+  SessionPageSchema,
+  type SessionResults,
+  SessionResultsSchema,
 } from '@addis/contracts';
 import { type Protocol, ProtocolPageSchema, ProtocolSchema } from '@addis/protocols';
 import { headers } from 'next/headers';
@@ -54,10 +60,21 @@ export const listInvites = (): Promise<InvitePage> =>
 export const listProtocols = async (): Promise<Protocol[]> =>
   (await read('/v1/protocols?limit=50', ProtocolPageSchema)).items;
 
-export async function getProtocol(id: string): Promise<Protocol | null> {
-  const path = `/v1/protocols/${encodeURIComponent(id)}`;
+async function find<T>(path: string, schema: { parse: (data: unknown) => T }): Promise<T | null> {
   const response = await get(path);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`The API answered ${response.status} for ${path}`);
-  return ProtocolSchema.parse(await response.json());
+  return schema.parse(await response.json());
 }
+
+export const getProtocol = (id: string): Promise<Protocol | null> =>
+  find(`/v1/protocols/${encodeURIComponent(id)}`, ProtocolSchema);
+export const getSession = (id: string): Promise<SessionDetail | null> =>
+  find(`/v1/sessions/${encodeURIComponent(id)}`, SessionDetailSchema);
+export const getResults = (id: string): Promise<SessionResults> =>
+  read(`/v1/sessions/${encodeURIComponent(id)}/results`, SessionResultsSchema);
+export const listSessions = (cursor?: string): Promise<SessionPage> =>
+  read(
+    `/v1/sessions?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+    SessionPageSchema,
+  );

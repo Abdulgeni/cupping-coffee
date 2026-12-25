@@ -2,7 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { invite, user } from '../src/db/schema.js';
+import {
+  cuppingSession,
+  invite,
+  scoreSheet,
+  sessionCoffee,
+  sessionCupper,
+  user,
+} from '../src/db/schema.js';
 import { migrationsFolder, testDb } from './helpers.js';
 
 let t: Awaited<ReturnType<typeof testDb>>;
@@ -20,6 +27,31 @@ const seed = async () => {
     tokenHash: 'hash',
     invitedBy: 'u1',
     expiresAt: new Date(),
+  });
+  await t.db.insert(cuppingSession).values({
+    id: 's1',
+    name: 'Morning table',
+    protocolId: 'cva-affective',
+    protocolVersion: 1,
+    hostId: 'u1',
+  });
+  await t.db.insert(sessionCoffee).values({
+    id: 'c1',
+    sessionId: 's1',
+    code: '417',
+    position: 0,
+    name: 'Kochere',
+    origin: 'Yirgacheffe',
+    process: 'washed',
+  });
+  await t.db.insert(sessionCupper).values({ sessionId: 's1', memberId: 'u1' });
+  await t.db.insert(scoreSheet).values({
+    id: 'x1',
+    coffeeId: 'c1',
+    memberId: 'u1',
+    sheet: { protocolId: 'cva-affective', protocolVersion: 1, ratings: {}, cups: [] },
+    notes: [],
+    revision: 1,
   });
 };
 
@@ -52,4 +84,9 @@ it('has a way back for every migration', () => {
 it('refuses a role that does not exist', async () => {
   const query = `insert into "user" (id, name, email, role) values ('x', 'X', 'x@lab.et', 'boss')`;
   await expect(t.client.query(query)).rejects.toThrow('user_role_check');
+});
+
+it('refuses a locked sheet without a score', async () => {
+  const query = `update score_sheet set locked_at = now()`;
+  await expect(t.client.query(query)).rejects.toThrow('score_sheet_lock_check');
 });

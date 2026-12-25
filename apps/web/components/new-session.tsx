@@ -1,0 +1,162 @@
+'use client';
+
+import { type CoffeeIdentity, type Member, type Process, ProcessSchema } from '@addis/contracts';
+import type { Protocol } from '@addis/protocols';
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useRef, useState } from 'react';
+import { problem, send } from '@/lib/send';
+import { PROCESSES } from '@/lib/words';
+import { Field } from './field';
+
+const MAX_COFFEES = 12;
+type Row = CoffeeIdentity & { key: number };
+const blank = (key: number): Row => ({ key, name: '', origin: '', process: 'washed' });
+
+type Props = { me: Member; members: Member[]; protocols: Protocol[]; suggestedName: string };
+
+export function NewSession({ me, members, protocols, suggestedName }: Props) {
+  const router = useRouter();
+  const nextKey = useRef(3);
+  const [coffees, setCoffees] = useState<Row[]>(() => [0, 1, 2].map(blank));
+  const [cuppers, setCuppers] = useState<string[]>([]);
+  const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
+
+  const edit = (key: number, change: Partial<CoffeeIdentity>) =>
+    setCoffees((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+  const toggle = (id: string) => {
+    setCuppers((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+    setState({ busy: false });
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    if (cuppers.length === 0) return setState({ busy: false, error: 'Choose who will cup.' });
+    setState({ busy: true });
+    const answer = await send('POST', '/v1/sessions', {
+      name: String(form.get('name')),
+      protocolId: form.get('protocol'),
+      coffees: coffees.map(({ name, origin, process }) => ({ name, origin, process })),
+      cupperIds: cuppers,
+    });
+    const id = answer.ok ? (answer.data as { id?: string } | null)?.id : undefined;
+    if (id) router.push(`/sessions/${id}`);
+    else setState({ busy: false, error: problem(answer.ok ? 0 : answer.status) });
+  };
+
+  return (
+    <form className="new-session" onSubmit={submit}>
+      <section>
+        <h2>Coffees</h2>
+        <p className="hint">Only you see these names until the reveal. Cuppers see codes.</p>
+        <ol className="coffee-rows">
+          {coffees.map((coffee, index) => (
+            <li key={coffee.key}>
+              <div className="field">
+                <label htmlFor={`name-${coffee.key}`}>Coffee {index + 1}</label>
+                <input
+                  id={`name-${coffee.key}`}
+                  value={coffee.name}
+                  placeholder="Lot or farm name"
+                  maxLength={80}
+                  required
+                  onChange={(e) => edit(coffee.key, { name: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`origin-${coffee.key}`}>Origin</label>
+                <input
+                  id={`origin-${coffee.key}`}
+                  value={coffee.origin}
+                  placeholder="Yirgacheffe"
+                  maxLength={80}
+                  onChange={(e) => edit(coffee.key, { origin: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`process-${coffee.key}`}>Process</label>
+                <select
+                  id={`process-${coffee.key}`}
+                  value={coffee.process}
+                  onChange={(e) => edit(coffee.key, { process: e.target.value as Process })}
+                >
+                  {ProcessSchema.options.map((process) => (
+                    <option key={process} value={process}>
+                      {PROCESSES[process]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                className="link"
+                disabled={coffees.length === 1}
+                onClick={() => setCoffees((rows) => rows.filter((r) => r.key !== coffee.key))}
+              >
+                Remove<span className="sr"> coffee {index + 1}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {coffees.length < MAX_COFFEES && (
+          <button
+            type="button"
+            className="button outline"
+            onClick={() => setCoffees((rows) => [...rows, blank(nextKey.current++)])}
+          >
+            Add a coffee
+          </button>
+        )}
+      </section>
+
+      <section className="form">
+        <Field
+          id="name"
+          label="Session name"
+          defaultValue={suggestedName}
+          maxLength={80}
+          required
+        />
+        <div className="field">
+          <label htmlFor="protocol">Form</label>
+          <select id="protocol" name="protocol">
+            {protocols.map((protocol) => (
+              <option key={protocol.id} value={protocol.id}>
+                {protocol.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <fieldset className="cuppers">
+          <legend>Who will cup?</legend>
+          {members.map((member) => (
+            <label key={member.id}>
+              <input
+                type="checkbox"
+                checked={cuppers.includes(member.id)}
+                onChange={() => toggle(member.id)}
+              />
+              <span>
+                {member.name}
+                {member.id === me.id && ' (you)'}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {cuppers.includes(me.id) && (
+          <p className="hint">
+            You know the names, so your own scores will be shown but not counted in the average.
+          </p>
+        )}
+        {state.error && (
+          <p className="problem" role="alert">
+            {state.error}
+          </p>
+        )}
+        <button type="submit" className="button" disabled={state.busy}>
+          {state.busy ? 'Setting the table\u2026' : 'Set the table'}
+        </button>
+      </section>
+    </form>
+  );
+}

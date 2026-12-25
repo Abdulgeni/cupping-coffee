@@ -1,0 +1,84 @@
+import {
+  type LockSheet,
+  LockSheetSchema,
+  type Member,
+  type NewSession,
+  NewSessionSchema,
+  type PageQuery,
+  PageQuerySchema,
+  type SaveSheet,
+  SaveSheetSchema,
+} from '@addis/contracts';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import { CurrentMember, Roles } from '../auth/guard.js';
+import { SessionsService } from './sessions.service.js';
+
+@Controller('v1/sessions')
+export class SessionsController {
+  constructor(@Inject(SessionsService) private readonly sessions: SessionsService) {}
+
+  @Get()
+  list(@CurrentMember() member: Member, @Query({ schema: PageQuerySchema }) query: PageQuery) {
+    return this.sessions.list(member, query);
+  }
+
+  @Post()
+  @Roles('admin', 'judge')
+  create(@CurrentMember() member: Member, @Body({ schema: NewSessionSchema }) body: NewSession) {
+    return this.sessions.create(body, member);
+  }
+
+  @Get(':id')
+  detail(@CurrentMember() member: Member, @Param('id') id: string) {
+    return this.sessions.detail(id, member);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@CurrentMember() member: Member, @Param('id') id: string) {
+    return this.sessions.remove(id, member);
+  }
+
+  @Get(':id/results')
+  results(@CurrentMember() member: Member, @Param('id') id: string) {
+    return this.sessions.results(id, member);
+  }
+
+  @Post(':id/reveal')
+  @HttpCode(204)
+  reveal(@CurrentMember() member: Member, @Param('id') id: string) {
+    return this.sessions.reveal(id, member);
+  }
+
+  @Put(':id/sheets/:coffeeId')
+  save(
+    @CurrentMember() member: Member,
+    @Param('id') id: string,
+    @Param('coffeeId') coffeeId: string,
+    @Body({ schema: SaveSheetSchema }) body: SaveSheet,
+  ) {
+    return this.sessions.save(id, coffeeId, member, body);
+  }
+
+  @Post(':id/sheets/:coffeeId/lock')
+  @HttpCode(200)
+  lock(
+    @CurrentMember() member: Member,
+    @Param('id') id: string,
+    @Param('coffeeId') coffeeId: string,
+    @Body({ schema: LockSheetSchema }) { revision }: LockSheet,
+  ) {
+    return this.sessions.lock(id, coffeeId, member, revision);
+  }
+}

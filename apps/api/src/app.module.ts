@@ -9,6 +9,8 @@ import { MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
 import { ScoresController } from './scores.controller.js';
+import { SessionsController } from './sessions/sessions.controller.js';
+import { SessionsService } from './sessions/sessions.service.js';
 import { AUTH, DB } from './tokens.js';
 
 export type AppParts = { db: Db; auth: Auth };
@@ -24,12 +26,14 @@ export class AppModule {
         MembersController,
         ProtocolsController,
         ScoresController,
+        SessionsController,
       ],
       providers: [
         { provide: DB, useValue: db },
         { provide: AUTH, useValue: auth },
         { provide: APP_GUARD, useClass: SessionGuard },
         MembersService,
+        SessionsService,
       ],
     };
   }

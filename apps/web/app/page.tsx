@@ -1,34 +1,42 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { Brand } from '@/components/brand';
 import { FormList, FormListSkeleton } from '@/components/form-list';
-import { SignOut } from '@/components/sign-out';
-import { CurveWide, Split } from '@/components/split';
+import { PhotoHeader } from '@/components/photo-header';
+import { SessionList, SessionListSkeleton } from '@/components/session-list';
+import { Split } from '@/components/split';
 import { currentMember } from '@/lib/api';
 import swirl from '@/photos/swirl.jpg';
 import table from '@/photos/table.jpg';
 
-export default async function Home() {
+type Props = { searchParams: Promise<{ before?: string | string[] }> };
+
+export default async function Home({ searchParams }: Props) {
   const member = await currentMember();
   if (!member) return <Welcome />;
+  const { before } = await searchParams;
+  const cursor = typeof before === 'string' ? before : undefined;
+  const mayStart = member.role !== 'cupper';
   return (
     <main>
-      <header className="photo-top">
-        <Image src={table} alt="" fill priority sizes="100vw" quality={85} placeholder="blur" />
-        <div className="photo-top-words">
-          <nav>
-            <Brand />
-            {member.role === 'admin' && <Link href="/team">Team</Link>}
-            <SignOut />
-          </nav>
-          <h1>Welcome, {member.name}</h1>
-        </div>
-        <CurveWide />
-      </header>
+      <PhotoHeader photo={table} title={`Welcome, ${member.name}`}>
+        {member.role === 'admin' && <Link href="/team">Team</Link>}
+      </PhotoHeader>
       <section className="page">
-        <h2>Choose a form</h2>
-        <p className="hint">Score a practice coffee. Nothing is saved yet.</p>
+        <div className="page-head">
+          <h2>Cupping sessions</h2>
+          {mayStart && (
+            <Link href="/sessions/new" className="button">
+              New session
+            </Link>
+          )}
+        </div>
+        <Suspense key={cursor} fallback={<SessionListSkeleton />}>
+          <SessionList cursor={cursor} mayStart={mayStart} />
+        </Suspense>
+        <div className="page-head">
+          <h2>Practice</h2>
+        </div>
+        <p className="hint">Try a form on your own. Practice scores are not saved.</p>
         <Suspense fallback={<FormListSkeleton />}>
           <FormList />
         </Suspense>

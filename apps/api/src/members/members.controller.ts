@@ -33,7 +33,7 @@ export class MembersController {
   }
 
   @Get('members')
-  @Roles('admin')
+  @Roles('admin', 'judge')
   list(@Query({ schema: PageQuerySchema }) query: PageQuery) {
     return this.members.listMembers(query);
   }

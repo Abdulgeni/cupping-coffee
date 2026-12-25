@@ -1,12 +1,16 @@
-import type { Role } from '@addis/contracts';
+import type { Process, Role } from '@addis/contracts';
+import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
   check,
+  doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -115,5 +119,89 @@ export const invite = pgTable(
     check('invite_role_check', sql`${t.role} in ('admin', 'judge', 'cupper')`),
     index('invite_invited_by_idx').on(t.invitedBy),
     uniqueIndex('invite_open_email_idx').on(t.email).where(sql`${t.acceptedAt} is null`),
+  ],
+);
+
+export const cuppingSession = pgTable(
+  'cupping_session',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    protocolId: text('protocol_id').notNull(),
+    // A session keeps the form version it started with, so old results never change.
+    protocolVersion: integer('protocol_version').notNull(),
+    status: text('status').$type<'scoring' | 'revealed'>().default('scoring').notNull(),
+    hostId: text('host_id')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    revealedAt: time('revealed_at'),
+  },
+  (t) => [
+    check('cupping_session_status_check', sql`${t.status} in ('scoring', 'revealed')`),
+    index('cupping_session_host_id_idx').on(t.hostId),
+    index('cupping_session_created_idx').on(t.createdAt, t.id),
+  ],
+);
+
+export const sessionCoffee = pgTable(
+  'session_coffee',
+  {
+    id: text('id').primaryKey(),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => cuppingSession.id, { onDelete: 'cascade' }),
+    code: text('code').notNull(),
+    // The order on the table. It is random, so it says nothing about the names.
+    position: integer('position').notNull(),
+    name: text('name').notNull(),
+    origin: text('origin').notNull(),
+    process: text('process').$type<Process>().notNull(),
+  },
+  (t) => [
+    uniqueIndex('session_coffee_code_idx').on(t.sessionId, t.code),
+    uniqueIndex('session_coffee_position_idx').on(t.sessionId, t.position),
+  ],
+);
+
+export const sessionCupper = pgTable(
+  'session_cupper',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => cuppingSession.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sessionId, t.memberId] }),
+    index('session_cupper_member_id_idx').on(t.memberId),
+  ],
+);
+
+export const scoreSheet = pgTable(
+  'score_sheet',
+  {
+    id: text('id').primaryKey(),
+    coffeeId: text('coffee_id')
+      .notNull()
+      .references(() => sessionCoffee.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => user.id),
+    sheet: jsonb('sheet').$type<Sheet>().notNull(),
+    notes: jsonb('notes').$type<string[]>().notNull(),
+    revision: integer('revision').notNull(),
+    total: doublePrecision('total'),
+    lockedAt: time('locked_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('score_sheet_coffee_member_idx').on(t.coffeeId, t.memberId),
+    index('score_sheet_member_id_idx').on(t.memberId),
+    // A locked sheet always has its score, and an open one never does.
+    check('score_sheet_lock_check', sql`(${t.total} is null) = (${t.lockedAt} is null)`),
   ],
 );

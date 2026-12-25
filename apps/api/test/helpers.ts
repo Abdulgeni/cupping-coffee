@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
+import type { Role } from '@addis/contracts';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -16,9 +17,11 @@ export const OWNER = { name: 'Owner', email: 'owner@lab.et', password: 'a long p
 /** A real Postgres that lives in memory, so tests need no server and no internet. */
 export async function testDb() {
   const client = new PGlite();
-  const pglite = drizzle(client, { schema });
+  const queries: string[] = [];
+  const logger = { logQuery: (query: string) => void queries.push(query) };
+  const pglite = drizzle(client, { schema, logger });
   await migrate(pglite, { migrationsFolder });
-  return { client, db: pglite as unknown as Db };
+  return { client, queries, db: pglite as unknown as Db };
 }
 
 /** Google says whoever the test wrote in the code, so no test calls Google. */
@@ -42,7 +45,7 @@ globalThis.fetch = async (input, init) => {
 };
 
 export async function testApp() {
-  const { client, db } = await testDb();
+  const { client, queries, db } = await testDb();
   const env = {
     WEB_URL: WEB,
     AUTH_SECRET: 'test-secret-that-is-longer-than-32-characters',
@@ -74,6 +77,8 @@ export async function testApp() {
       .join('; ');
   const signIn = (email: string, password: string, from?: string) =>
     call('POST', '/api/auth/sign-in/email', { email, password }, '', from);
+  const ownerCookie = cookieOf(await signIn(OWNER.email, OWNER.password));
+
   /** Goes to Google and comes back, like a browser. */
   const google = async (email: string, verified = true) => {
     const start = await call('POST', '/api/auth/sign-in/social', {
@@ -93,13 +98,25 @@ export async function testApp() {
     return { url: new URL(url), to: back.headers.get('location'), cookie: cookieOf(back) };
   };
 
+  /** Adds a person to the team and signs them in. */
+  const join = async (email: string, role: Role, name = email) => {
+    const password = 'a long password';
+    const invited = await call('POST', '/v1/invites', { email, role }, ownerCookie);
+    const { token } = (await invited.json()) as { token: string };
+    const accepted = await call('POST', '/v1/invites/accept', { token, name, password });
+    const { id } = (await accepted.json()) as { id: string };
+    return { id, name, cookie: cookieOf(await signIn(email, password, email)) };
+  };
+
   return {
     db,
+    queries,
+    join,
     call,
     cookieOf,
     signIn,
     google,
-    ownerCookie: cookieOf(await signIn(OWNER.email, OWNER.password)),
+    ownerCookie,
     close: async () => {
       await app.close();
       await client.close();
