@@ -234,6 +234,11 @@ class _Row extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(lot.about, style: quiet),
                     if (lot.stock.isNotEmpty) Text(lot.stock, style: quiet),
+                    if (item.isGreenWithin case final isWithin?)
+                      Text(
+                        isWithin ? 'Green beans within the limits' : 'Green beans over the limits',
+                        style: TextStyle(color: isWithin ? null : Palette.defect),
+                      ),
                     if (note case final note?) Text(note, style: bold),
                   ],
                 ),

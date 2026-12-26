@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentMember } from '../auth/guard.js';
+import { GradingsService } from '../lots/gradings.service.js';
 import { LotsService } from '../lots/lots.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { coffeeReport } from './coffee-report.js';
@@ -21,6 +22,7 @@ export class ReportsController {
   constructor(
     @Inject(SessionsService) private readonly sessions: SessionsService,
     @Inject(LotsService) private readonly lots: LotsService,
+    @Inject(GradingsService) private readonly gradings: GradingsService,
   ) {}
 
   @Get()
@@ -37,12 +39,15 @@ export class ReportsController {
     const { average, scores } = coffee;
     if (average === null) throw new ConflictException('Nobody scored this coffee blind');
     const blind = cuppers.filter((cupper) => cupper.isBlind).map((cupper) => cupper.id);
+    const { lotId } = coffee.identity;
+    const [grading] = lotId ? await this.gradings.of(lotId) : [];
     const pdf = await coffeeReport({
       coffee: { ...coffee, average },
-      facts: await this.factsOf(coffee.identity.lotId),
+      facts: await this.factsOf(lotId),
       cuppers: scores.filter((score) => blind.includes(score.cupperId)).length,
       protocol,
       recipe,
+      ...(grading ? { grading } : {}),
       revealedAt: new Date(revealedAt),
     });
     return sendPdf(response, pdf, `${coffee.identity.name} cupping report`);

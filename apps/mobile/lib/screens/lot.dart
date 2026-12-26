@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../core/api.dart';
+import '../core/gradings.dart';
+import '../core/green.dart';
 import '../core/lab.dart';
 import '../core/loader.dart';
 import '../core/lot.dart';
@@ -12,8 +14,10 @@ import '../theme.dart';
 import '../widgets/bowl.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
+import '../widgets/green_result.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
+import 'grade.dart';
 import 'lot_form.dart';
 import 'new_session.dart';
 import 'session.dart';
@@ -35,6 +39,7 @@ class _LotScreenState extends State<LotScreen> {
   String? _problem;
 
   Lots get _lots => widget.lab.lots;
+  Gradings get _gradings => widget.lab.gradings;
   bool get _isWaiting => _lots.isWaiting(widget.lotId);
 
   @override
@@ -61,6 +66,7 @@ class _LotScreenState extends State<LotScreen> {
   Future<void> _load() async {
     _wasWaiting = _isWaiting;
     if (_isWaiting) return _lots.send();
+    if (_gradings.hasWaiting) await _gradings.send();
     await _loader.load();
   }
 
@@ -89,6 +95,7 @@ class _LotScreenState extends State<LotScreen> {
       details: 'It is only on this phone. This cannot be undone.',
       action: 'Throw it away',
       run: () async {
+        _gradings.discardFor(widget.lotId);
         _lots.discard(widget.lotId);
         return null;
       },
@@ -101,7 +108,7 @@ class _LotScreenState extends State<LotScreen> {
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListenableBuilder(
-        listenable: Listenable.merge([_loader, _lots]),
+        listenable: Listenable.merge([_loader, _lots, _gradings]),
         builder: (context, _) {
           final detail = _loader.value;
           // The words on this phone are the newest ones until the server has them.
@@ -133,6 +140,72 @@ class _LotScreenState extends State<LotScreen> {
       ),
     ),
   );
+
+  void _grade(Lot lot, [Green? from]) => _show(GradeScreen(lab: widget.lab, lot: lot, from: from));
+
+  List<Widget> _green(Lot lot, LotDetail? detail) {
+    final waiting = _gradings.waitingFor(lot.id);
+    final known = _isWaiting ? const <Grading>[] : detail?.gradings;
+    final all = [
+      ...waiting,
+      for (final grading in known ?? const <Grading>[])
+        if (!waiting.any((one) => one.id == grading.id)) grading,
+    ];
+    final newest = all.firstOrNull;
+    return [
+      Semantics(header: true, child: Text('Green beans', style: title(34))),
+      const SizedBox(height: 12),
+      for (final grading in waiting)
+        if (_gradings.refusalOf(grading.id) case final refusal?) ...[
+          Notice(
+            'The server did not take a grading. $refusal',
+            isProblem: true,
+            action: 'Throw it away',
+            onAction: () => _gradings.discard(grading.id),
+          ),
+          const SizedBox(height: 16),
+        ],
+      if (newest == null) ...[
+        if (known == null && _loader.failure == null)
+          const Skeleton()
+        else if (known == null)
+          const Notice('Older gradings are not on your phone yet. They need internet once.')
+        else
+          const Text(
+            'Count the defects in $sampleGrams g before you roast a sample. '
+            'It takes about ten minutes, and works without internet.',
+            style: quiet,
+          ),
+        const SizedBox(height: 16),
+        OutlineButton('Grade the green beans', onPressed: () => _grade(lot)),
+      ] else ...[
+        _Newest(newest),
+        const SizedBox(height: 10),
+        Text(
+          waiting.contains(newest)
+              ? 'This grading is on your phone, and goes to the server when there is internet.'
+              : newest.whoAndWhen,
+          style: quiet,
+        ),
+        Wrap(
+          spacing: 28,
+          children: [
+            LinkButton('Grade again', onPressed: () => _grade(lot)),
+            LinkButton('Correct it', onPressed: () => _grade(lot, newest.green)),
+          ],
+        ),
+        for (final old in all.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${old.whoAndWhen} ${old.green.verdict}: ${old.green.category1} of category 1, '
+              '${old.green.category2} of category 2.',
+              style: quiet,
+            ),
+          ),
+      ],
+    ];
+  }
 
   List<Widget> _nothing() => [
     if (_loader.failure case final failure?)
@@ -211,6 +284,8 @@ class _LotScreenState extends State<LotScreen> {
       const SizedBox(height: 12),
       for (final (name, value) in lot.facts) _Fact(name, value),
       const SizedBox(height: 36),
+      ..._green(lot, detail),
+      const SizedBox(height: 36),
       Semantics(header: true, child: Text('Every cupping', style: title(34))),
       const SizedBox(height: 12),
       if (cuppings == null)
@@ -231,6 +306,105 @@ class _LotScreenState extends State<LotScreen> {
           ),
     ];
   }
+}
+
+class _Newest extends StatelessWidget {
+  const _Newest(this.grading);
+
+  final Grading grading;
+
+  @override
+  Widget build(BuildContext context) {
+    final green = grading.green;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Palette.espresso,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: GreenResult(green, words: green.verdict),
+        ),
+        const SizedBox(height: 10),
+        const Text('Full defects in $sampleGrams g', style: quiet),
+        for (final note in green.notes)
+          Padding(padding: const EdgeInsets.only(top: 10), child: Text(note)),
+        if (green.beans.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 22,
+            runSpacing: 8,
+            children: [
+              for (final defect in defects)
+                if (green.beans[defect.id] case final beans?)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DefectPicture(defect.id, size: 42),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: '$beans ', style: bold),
+                              TextSpan(text: defect.name),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        for (final (name, value) in green.facts) _Fact(name, value),
+        for (final (:screen, :share) in green.sieve)
+          if (share > 0) _Sieve(screenName(screen), share),
+      ],
+    );
+  }
+}
+
+class _Sieve extends StatelessWidget {
+  const _Sieve(this.name, this.share);
+
+  final String name;
+  final double share;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(flex: 3, child: Text(name)),
+          Expanded(
+            flex: 5,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: share,
+                child: Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: Palette.gold,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text('${(share * 100).round()}%', style: bold, textAlign: TextAlign.end),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 String _notesOf(BuildContext context, List<String> notes) {

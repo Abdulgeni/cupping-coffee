@@ -1,7 +1,7 @@
 name: addis_cupping
 description: Blind coffee cupping for the Addis Exporter lab, with or without internet.
 publish_to: none
-version: 0.7.0+7
+version: 0.8.0+8
 
 environment:
   sdk: ^3.13.0
@@ -30,6 +30,7 @@ flutter:
   assets:
     - assets/flavors.json
     - assets/photos/
+    - assets/defects/
   fonts:
     - family: Marcellus
       fonts:

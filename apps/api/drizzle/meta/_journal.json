@@ -43,6 +43,13 @@
       "when": 1798286706857,
       "tag": "0005_table_clock",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798300108934,
+      "tag": "0006_green_grading",
+      "breakpoints": true
     }
   ]
 }

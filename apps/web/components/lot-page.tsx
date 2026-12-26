@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { dateOf, lotFacts, noteNames, plural, seedOf } from '@/lib/words';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
+import { GreenBeans } from './green-beans';
 import { MoveLot } from './move-lot';
 
 const LABEL_PAGES = [1, 2, 3, 5];
@@ -67,6 +68,7 @@ export function LotPage({ lot }: { lot: LotDetail }) {
             </div>
           ))}
         </dl>
+        <GreenBeans lot={lot} />
         <h2>Every cupping</h2>
         <History cuppings={lot.cuppings} />
         <h2 className="labels-title">Labels for sample bags</h2>

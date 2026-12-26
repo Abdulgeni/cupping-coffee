@@ -6,6 +6,7 @@ import 'package:cupping_protocols/cupping_protocols.dart' show Json, Protocol;
 import 'api.dart';
 import 'draft.dart';
 import 'files.dart';
+import 'gradings.dart';
 import 'loader.dart';
 import 'lots.dart';
 import 'models.dart';
@@ -65,12 +66,16 @@ final class Lab {
   /// The times of the water that were tapped on this phone.
   late final pours = Pours(api: api, files: files, key: '${member.id}:pours', detail: detail);
 
+  /// What was found in green beans on this phone.
+  late final gradings = Gradings(api: api, files: files, prefix: member.id, lots: lots);
+
   String _key(String name) => '${member.id}:cache:$name';
   String _sheetKey(String coffeeId) => '${member.id}:sheet:$coffeeId';
 
   /// Loads the list, and then the sessions that wait for this person's scores.
   Future<void> refresh() async {
     if (pours.hasWaiting) unawaited(pours.send());
+    if (member.maySetTable && gradings.hasWaiting) unawaited(gradings.send());
     await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
     final open = sessions.value!.items.where((s) => !s.isRevealed && (s.mineLeft ?? 0) > 0);
@@ -345,6 +350,7 @@ final class Lab {
   /// True when sheets, lots or taps on this phone have not reached the server.
   bool get hasUnsent =>
       lots.hasWaiting ||
+      gradings.hasWaiting ||
       pours.hasWaiting ||
       files.names.any(
         (name) => name.startsWith(_sheetKey('')) && files.read(name)?['isSaved'] != true,
@@ -368,6 +374,7 @@ final class Lab {
 
   void retry() {
     if (lots.hasWaiting) lots.send();
+    if (gradings.hasWaiting) gradings.send();
     if (pours.hasWaiting) pours.send();
     for (final sheets in _savers.values) {
       sheets.retry();
@@ -381,6 +388,7 @@ final class Lab {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    gradings.dispose();
     lots.dispose();
     pours.dispose();
     for (final loader in [sessions, members, protocols, invites]) {

@@ -7,6 +7,7 @@ import { SessionGuard } from './auth/guard.js';
 import type { Db } from './db/client.js';
 import { HealthController } from './health.controller.js';
 import { LoginOptionsController } from './login-options.controller.js';
+import { GradingsService } from './lots/gradings.service.js';
 import { LotsController } from './lots/lots.controller.js';
 import { LotsService } from './lots/lots.service.js';
 import { MembersController } from './members/members.controller.js';
@@ -57,6 +58,7 @@ export class AppModule {
         AgreementService,
         ClockService,
         CorrectionsService,
+        GradingsService,
         LotsService,
         MembersService,
         SessionsService,

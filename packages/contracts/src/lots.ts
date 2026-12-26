@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PageQuerySchema, pageOf } from './accounts.js';
+import { GradingSchema } from './green.js';
 import { ProcessSchema } from './sessions.js';
 
 /** Coffee lots. Only judges and admins see them. */
@@ -70,9 +71,19 @@ export const LotSummarySchema = LotSchema.extend({
       notes: NoteCountsSchema,
     })
     .nullable(),
+  /** Full defects of the newest grading. Null when nobody graded the green beans. */
+  green: z
+    .object({
+      category1: z.number().int(),
+      category2: z.number().int(),
+      isWithin: z.boolean(),
+    })
+    .nullable(),
 });
 
 export const LotDetailSchema = LotSchema.extend({
+  /** Newest first, and at most the last 20. The first one counts. */
+  gradings: z.array(GradingSchema),
   /** Newest first, and at most the last 50. */
   cuppings: z.array(
     z.object({

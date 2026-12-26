@@ -23,6 +23,13 @@ export function LotList({ lots }: { lots: LotSummary[] }) {
               </h3>
               <p>{describeLot(lot)}</p>
               {notes.length > 0 && <p>{noteNames(notes)}</p>}
+              {lot.green && (
+                <p className="green-mark" data-over={!lot.green.isWithin}>
+                  {lot.green.isWithin
+                    ? 'Green beans within the limits'
+                    : 'Green beans over the limits'}
+                </p>
+              )}
             </div>
             <p className="stock">{stockOf(lot)}</p>
             <div className="latest">

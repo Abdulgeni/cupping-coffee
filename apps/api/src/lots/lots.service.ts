@@ -28,6 +28,7 @@ import { cursorOf, olderThan } from '../db/page.js';
 import { cuppingSession, lot, scoreSheet, sessionCoffee, sessionCupper } from '../db/schema.js';
 import { summarize } from '../sessions/results.js';
 import { DB } from '../tokens.js';
+import { GradingsService } from './gradings.service.js';
 
 const HISTORY = 50;
 
@@ -45,9 +46,12 @@ function toLot({ awayAt, createdBy, createdAt, updatedAt, ...fields }: typeof lo
 
 @Injectable()
 export class LotsService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(GradingsService) private readonly gradings: GradingsService,
+  ) {}
 
-  /** Always three queries, however many lots there are. */
+  /** Always four queries, however many lots there are. */
   async list({ limit, cursor, find, away }: LotQuery): Promise<LotPage> {
     const words = `%${find.replace(/[\\%_]/g, '\\$&')}%`;
     const rows = await this.db
@@ -100,12 +104,14 @@ export class LotsService {
       .as('cupped');
     const latest = await this.db.select().from(cupped).where(eq(cupped.place, 1));
     const sheets = await this.blindSheets(latest.map((row) => row.coffeeId));
+    const graded = await this.gradings.newest(items.map((item) => item.id));
 
     return {
       items: items.map((item) => {
         const found = latest.find((row) => row.lotId === item.id);
         return {
           ...toLot(item),
+          green: graded.get(item.id) ?? null,
           cuppings: Number(found?.total ?? 0),
           latest: found?.revealedAt
             ? {
@@ -164,6 +170,7 @@ export class LotsService {
     const sheets = await this.blindSheets(coffees.map((coffee) => coffee.id));
     return {
       ...toLot(found),
+      gradings: await this.gradings.of(id),
       cuppings: coffees.flatMap(({ id: coffeeId, session, cupperId }) => {
         if (!session.revealedAt) return [];
         const counted = sheets.filter((sheet) => sheet.coffeeId === coffeeId);

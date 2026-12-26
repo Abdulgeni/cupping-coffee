@@ -779,4 +779,80 @@ void main() {
       expect(find.text('Smell it dry'), findsNothing);
     });
   });
+
+  group('grading green beans', () {
+    Future<FakeServer> openLot(WidgetTester tester, {double textScale = 1}) async {
+      final server = FakeServer(role: 'judge');
+      await signedIn(tester, server, textScale: textScale);
+      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'Grade the green beans');
+      return server;
+    }
+
+    Future<void> more(WidgetTester tester, String defect, int times) async {
+      final button = find.byTooltip('One $defect more');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < times; i++) {
+        await tester.tap(button);
+        await tester.pump();
+      }
+    }
+
+    testWidgets('counts along, and the lot shows what was found', (tester) async {
+      final server = await openLot(tester);
+      expect(find.text('No defects yet'), findsOneWidget);
+      await more(tester, 'shell', 5);
+      expect(find.text('Within the SCA limits'), findsOneWidget);
+      expect(find.text('1 full, 5 make one'), findsOneWidget);
+      await more(tester, 'full black', 1);
+      expect(find.text('Over the SCA limits'), findsOneWidget);
+      await tap(tester, 'Bluish-green');
+      await tap(tester, 'Save the grading');
+      expect(find.text('1 full defect of category 1. Not one is allowed.'), findsOneWidget);
+      expect(find.textContaining('by Hanna.'), findsOneWidget);
+      final green = server.gradings.values.single.single['green'] as Json;
+      expect(green['defects'], {'fullBlack': 1, 'shell': 5});
+      expect(green['color'], 'bluishGreen');
+
+      await tap(tester, 'Correct it');
+      await tester.tap(find.byTooltip('One full black less'));
+      await tester.pumpAndSettle();
+      expect(find.text('Within the SCA limits'), findsOneWidget);
+      await tap(tester, 'Save the grading');
+      expect(server.gradings.values.single, hasLength(2));
+      expect(find.textContaining('Over the SCA limits: 1 of category 1'), findsOneWidget);
+      await goBack(tester);
+      expect(find.text('Green beans over the limits'), findsOneWidget);
+    });
+
+    testWidgets('keeps a count that is not finished', (tester) async {
+      await openLot(tester);
+      await more(tester, 'withered', 3);
+      await goBack(tester);
+      await tap(tester, 'Grade the green beans');
+      expect(find.text('3'), findsOneWidget);
+      await tap(tester, 'Start again');
+      expect(find.text('No defects yet'), findsOneWidget);
+      expect(find.text('3'), findsNothing);
+    });
+
+    testWidgets('works without internet', (tester) async {
+      final server = await openLot(tester);
+      server.isOnline = false;
+      await more(tester, 'floater', 2);
+      await tap(tester, 'Save the grading');
+      expect(find.textContaining('This grading is on your phone'), findsOneWidget);
+      expect(find.text('Within the SCA limits'), findsOneWidget);
+    });
+
+    testWidgets('fits with the largest letters', (tester) async {
+      await openLot(tester, textScale: 2);
+      await more(tester, 'broken, chipped or cut', 30);
+      await tap(tester, 'Save the grading');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Over the SCA limits'), findsOneWidget);
+    });
+  });
 }

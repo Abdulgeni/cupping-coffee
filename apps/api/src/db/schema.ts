@@ -1,4 +1,4 @@
-import type { Grade, Process, Recipe, Role } from '@addis/contracts';
+import type { Grade, Green, Process, Recipe, Role } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
@@ -161,6 +161,26 @@ export const lot = pgTable(
   (t) => [
     index('lot_created_idx').on(t.createdAt, t.id),
     index('lot_created_by_idx').on(t.createdBy),
+  ],
+);
+
+/** One look at the green beans of a lot. It is never changed, and the newest one counts. */
+export const greenGrading = pgTable(
+  'green_grading',
+  {
+    id: text('id').primaryKey(),
+    lotId: text('lot_id')
+      .notNull()
+      .references(() => lot.id, { onDelete: 'cascade' }),
+    green: jsonb('green').$type<Green>().notNull(),
+    gradedBy: text('graded_by').references(() => user.id, { onDelete: 'set null' }),
+    // The time at the table, which can be long before the server heard of it.
+    gradedAt: time('graded_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('green_grading_lot_idx').on(t.lotId, t.gradedAt),
+    index('green_grading_by_idx').on(t.gradedBy),
   ],
 );
 

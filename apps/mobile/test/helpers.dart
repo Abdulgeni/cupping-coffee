@@ -68,6 +68,25 @@ final class FakeServer {
   String? selamsRole = 'cupper';
   final List<String> calls = [];
 
+  /// The gradings of green beans, by lot, and the newest first.
+  final Map<String, List<Json>> gradings = {};
+  int? gradingRefusal;
+
+  http.Response _grade(String lotId, Json body) {
+    if (gradingRefusal case final status?) return _json({}, status);
+    final all = gradings[lotId] ??= [];
+    if (!all.any((grading) => grading['id'] == body['id'])) {
+      final at = clock.now().subtract(Duration(milliseconds: body['ago'] as int));
+      all.insert(0, {
+        'id': body['id'],
+        'gradedAt': at.toUtc().toIso8601String(),
+        'gradedBy': 'Hanna',
+        'green': body['green'],
+      });
+    }
+    return _json({'id': body['id']}, 201);
+  }
+
   /// The lots, by id. The first one was cupped once.
   final Map<String, Json> lots = {
     'a1b2c3': {..._kochere, 'isAway': false},
@@ -186,13 +205,16 @@ final class FakeServer {
               'id': id,
               'cuppings': id == 'a1b2c3' ? 1 : 0,
               'latest': id == 'a1b2c3' ? _cupping : null,
+              'green': gradings[id] == null ? null : {'isWithin': false},
             },
       ]),
-      ['v1', 'lots', final id] when !lots.containsKey(id) => _json({}, 404),
+      ['v1', 'lots', final id, ...] when !lots.containsKey(id) => _json({}, 404),
+      ['v1', 'lots', final id, 'gradings'] => _grade(id, body),
       ['v1', 'lots', final id] when request.method == 'GET' => _json({
         ...lots[id]!,
         'id': id,
         'cuppings': [if (id == 'a1b2c3') _cupping],
+        'gradings': gradings[id] ?? const <Json>[],
       }),
       ['v1', 'lots', final id] => _changeLot(id, body),
       ['v1', 'sessions', 's1', 'coffees', final id, 'pour'] => _pour(request.method, id, body),

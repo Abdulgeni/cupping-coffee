@@ -1,6 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { bowlPixels } from '@addis/brand';
-import { describeRecipe, type SessionDetail, type SessionResults } from '@addis/contracts';
+import {
+  describeRecipe,
+  type Grading,
+  judgeGreen,
+  SAMPLE_GRAMS,
+  type SessionDetail,
+  type SessionResults,
+} from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
 import PDFDocument from 'pdfkit';
 import { COLOR, drawBrand, PROCESS } from './brand.js';
@@ -16,6 +23,8 @@ export type ReportInput = {
   cuppers: number;
   protocol: SessionDetail['protocol'];
   recipe: SessionDetail['recipe'];
+  /** The newest look at the green beans of the lot. */
+  grading?: Grading;
   revealedAt: Date;
 };
 
@@ -58,6 +67,7 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
   score(doc, input);
   profile(doc, input);
   footer(doc, [
+    ...(input.grading ? [describeGrading(input.grading)] : []),
     `Code ${coffee.code}, cupped blind. Results of ${day.format(revealedAt)}. Form: ${protocol.name}.`,
     ...(input.recipe ? [`Each bowl: ${describeRecipe(input.recipe)}.`] : []),
     'An internal score by the Addis Exporter panel. It is not an SCA or Q certificate.',
@@ -182,9 +192,16 @@ function profile(doc: Doc, { coffee, protocol }: ReportInput) {
   line(doc, String(first.max), { ...small, x: track.x + track.width, align: 'right' });
 }
 
+function describeGrading({ green, gradedAt }: Grading) {
+  const { category1, category2 } = judgeGreen(green);
+  const on = day.format(new Date(gradedAt));
+  return `Green beans of ${on}, full defects in ${SAMPLE_GRAMS} g: ${category1} of category 1, ${category2} of category 2.`;
+}
+
 function footer(doc: Doc, lines: string[]) {
-  doc.rect(LEFT, 768, RIGHT - LEFT, 0.75).fill(COLOR.line);
+  const top = 824 - lines.length * 14;
+  doc.rect(LEFT, top - 18, RIGHT - LEFT, 0.75).fill(COLOR.line);
   lines.forEach((text, index) => {
-    line(doc, text, { x: LEFT, y: 786 + index * 14, font: 'text', size: 9.5, color: COLOR.muted });
+    line(doc, text, { x: LEFT, y: top + index * 14, font: 'text', size: 9.5, color: COLOR.muted });
   });
 }

@@ -50,6 +50,23 @@ pnpm build       # production build
   a session that has one cannot be deleted.
 - Opening a sheet raises its revision, so a phone that still has the locked copy drops it.
 
+## Grading green beans
+
+- Judges and admins count the defects in 350 g of a lot, on the website or in the app. The 16
+  defects, and how many beans make a full one, come from the SCA form for arabica (May 2025).
+- Within the limits means: no full defect of category 1, at most 5 of category 2, a blue-green
+  to green color, no strange smell and a water activity below 0.70. Things that nobody
+  measured do not count against a lot. Full defects are never rounded up.
+- The warning for moisture uses the limits of the International Coffee Organization for
+  export: 8 to 12.5 percent. It does not change the verdict.
+- The rules are in `packages/contracts/src/green.ts` and `apps/mobile/lib/core/green.dart`.
+  Change both. Both run the cases in `packages/contracts/test/green.json`.
+- A grading is never changed. A corrected one is a new one, and the newest counts. It also
+  sets the moisture of the lot, and stands in the PDF report of the coffee.
+- This is not the export grade of Ethiopia, which stays a field of the lot.
+- The drawings of the defects are ours: `apps/web/public/defects`. The app has them as
+  pictures of 176 pixels in `apps/mobile/assets/defects`.
+
 ## The recipe and the table clock
 
 - Every session has a recipe: what a bowl holds, the coffee and the water temperature, and

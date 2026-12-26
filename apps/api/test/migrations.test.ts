@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   correction,
   cuppingSession,
+  greenGrading,
   invite,
   lot,
   scoreSheet,
@@ -50,6 +51,21 @@ const seed = async () => {
     reference: '',
     remarks: '',
     createdBy: 'u1',
+  });
+  await t.db.insert(greenGrading).values({
+    id: 'g1',
+    lotId: 'l1',
+    green: {
+      defects: { shell: 3 },
+      screens: {},
+      moisture: null,
+      waterActivity: null,
+      color: null,
+      isOdorClean: null,
+      remarks: '',
+    },
+    gradedBy: 'u1',
+    gradedAt: new Date(),
   });
   await t.db.insert(sessionCoffee).values({
     id: 'c1',

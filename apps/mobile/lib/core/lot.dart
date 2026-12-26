@@ -1,5 +1,6 @@
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 
+import 'green.dart';
 import 'words.dart';
 
 double? _decimal(Object? value) => (value as num?)?.toDouble();
@@ -101,14 +102,18 @@ final class LotSummary {
     : lot = Lot.fromJson(json),
       cuppings = json['cuppings'] as int,
       average = _decimal((json['latest'] as Json?)?['average']),
+      isGreenWithin = (json['green'] as Json?)?['isWithin'] as bool?,
       notes = json['latest'] == null ? const [] : _noteIds((json['latest'] as Json)['notes']);
 
   /// A lot that nobody has cupped.
-  LotSummary.fresh(this.lot) : cuppings = 0, average = null, notes = const [];
+  LotSummary.fresh(this.lot) : cuppings = 0, average = null, isGreenWithin = null, notes = const [];
 
   final Lot lot;
   final int cuppings;
   final double? average;
+
+  /// Whether the green beans are within the limits. Null when nobody graded them.
+  final bool? isGreenWithin;
   final List<String> notes;
 }
 
@@ -150,12 +155,20 @@ final class LotDetail {
       cuppings = [
         for (final cupping in (json['cuppings'] as List<dynamic>).cast<Json>())
           LotCupping.fromJson(cupping),
+      ],
+      // A copy on the phone from before the gradings has none.
+      gradings = [
+        for (final grading in (json['gradings'] as List<dynamic>? ?? const []).cast<Json>())
+          Grading.fromJson(grading),
       ];
 
   final Lot lot;
 
   /// Newest first.
   final List<LotCupping> cuppings;
+
+  /// Newest first. The first one counts.
+  final List<Grading> gradings;
 }
 
 /// The words in the form, exactly as they were typed.

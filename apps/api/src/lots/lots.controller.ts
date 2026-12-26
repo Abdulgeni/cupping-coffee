@@ -6,6 +6,8 @@ import {
   type LotState,
   LotStateSchema,
   type Member,
+  type NewGrading,
+  NewGradingSchema,
   type NewLot,
   NewLotSchema,
 } from '@addis/contracts';
@@ -22,12 +24,16 @@ import {
   Query,
 } from '@nestjs/common';
 import { CurrentMember, Roles } from '../auth/guard.js';
+import { GradingsService } from './gradings.service.js';
 import { LotsService } from './lots.service.js';
 
 @Controller('v1/lots')
 @Roles('admin', 'judge')
 export class LotsController {
-  constructor(@Inject(LotsService) private readonly lots: LotsService) {}
+  constructor(
+    @Inject(LotsService) private readonly lots: LotsService,
+    @Inject(GradingsService) private readonly gradings: GradingsService,
+  ) {}
 
   @Get()
   list(@Query({ schema: LotQuerySchema }) query: LotQuery) {
@@ -42,6 +48,15 @@ export class LotsController {
   @Get(':id')
   detail(@Param('id') id: string, @CurrentMember() member: Member) {
     return this.lots.detail(id, member);
+  }
+
+  @Post(':id/gradings')
+  grade(
+    @Param('id') id: string,
+    @Body({ schema: NewGradingSchema }) body: NewGrading,
+    @CurrentMember() member: Member,
+  ) {
+    return this.gradings.add(id, body, member);
   }
 
   @Put(':id')

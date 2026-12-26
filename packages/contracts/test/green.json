@@ -1,0 +1,182 @@
+{
+  "verdicts": [
+    {
+      "name": "no defects",
+      "green": {
+        "defects": {},
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 0,
+      "category2": 0,
+      "reasons": []
+    },
+    {
+      "name": "one full defect of every kind",
+      "green": {
+        "defects": {
+          "fullBlack": 1,
+          "fullSour": 1,
+          "driedCherry": 1,
+          "fungus": 1,
+          "foreign": 1,
+          "severeInsect": 5,
+          "partialBlack": 3,
+          "partialSour": 3,
+          "parchment": 5,
+          "floater": 5,
+          "immature": 5,
+          "withered": 5,
+          "shell": 5,
+          "broken": 5,
+          "husk": 5,
+          "slightInsect": 10
+        },
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 6,
+      "category2": 10,
+      "reasons": ["category1", "category2"]
+    },
+    {
+      "name": "one bean less than a full defect of every kind that needs more",
+      "green": {
+        "defects": {
+          "severeInsect": 4,
+          "partialBlack": 2,
+          "partialSour": 2,
+          "parchment": 4,
+          "floater": 4,
+          "immature": 4,
+          "withered": 4,
+          "shell": 4,
+          "broken": 4,
+          "husk": 4,
+          "slightInsect": 9
+        },
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 0,
+      "category2": 0,
+      "reasons": []
+    },
+    {
+      "name": "five full defects of category 2",
+      "green": {
+        "defects": {
+          "broken": 29
+        },
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 0,
+      "category2": 5,
+      "reasons": []
+    },
+    {
+      "name": "six full defects of category 2",
+      "green": {
+        "defects": {
+          "broken": 30
+        },
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 0,
+      "category2": 6,
+      "reasons": ["category2"]
+    },
+    {
+      "name": "four insect holes do not make one of category 1",
+      "green": {
+        "defects": {
+          "severeInsect": 4,
+          "partialBlack": 8
+        },
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 0,
+      "category2": 2,
+      "reasons": []
+    },
+    {
+      "name": "one black bean",
+      "green": {
+        "defects": {
+          "fullBlack": 1
+        },
+        "waterActivity": null,
+        "color": null,
+        "isOdorClean": null
+      },
+      "category1": 1,
+      "category2": 0,
+      "reasons": ["category1"]
+    },
+    {
+      "name": "everything measured and good",
+      "green": {
+        "defects": {
+          "shell": 5
+        },
+        "waterActivity": 0.55,
+        "color": "bluishGreen",
+        "isOdorClean": true
+      },
+      "category1": 0,
+      "category2": 1,
+      "reasons": []
+    },
+    {
+      "name": "old beans with a strange smell",
+      "green": {
+        "defects": {},
+        "waterActivity": 0.7,
+        "color": "greenish",
+        "isOdorClean": false
+      },
+      "category1": 0,
+      "category2": 0,
+      "reasons": ["color", "odor", "waterActivity"]
+    }
+  ],
+  "sieves": [
+    {
+      "screens": {},
+      "even": null
+    },
+    {
+      "screens": {
+        "17": 100,
+        "16": 150,
+        "15": 85,
+        "14": 15
+      },
+      "even": "15"
+    },
+    {
+      "screens": {
+        "18": 332.5,
+        "below": 17.5
+      },
+      "even": "18"
+    },
+    {
+      "screens": {
+        "16": 200,
+        "14": 120,
+        "below": 30
+      },
+      "even": null
+    }
+  ]
+}
