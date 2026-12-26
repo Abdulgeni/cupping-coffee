@@ -88,16 +88,19 @@ class _Pill extends StatelessWidget {
 
 /// Text that can be pressed, for the less important things.
 class LinkButton extends StatelessWidget {
-  const LinkButton(this.text, {super.key, required this.onPressed});
+  const LinkButton(this.text, {super.key, required this.onPressed, this.isDanger = false});
 
   final String text;
   final VoidCallback? onPressed;
+
+  /// For something that takes a thing away.
+  final bool isDanger;
 
   @override
   Widget build(BuildContext context) => TextButton(
     onPressed: onPressed,
     style: TextButton.styleFrom(
-      foregroundColor: Palette.espresso,
+      foregroundColor: isDanger ? Palette.defect : Palette.espresso,
       minimumSize: const Size(48, 48),
       padding: const EdgeInsets.symmetric(horizontal: 4),
     ),

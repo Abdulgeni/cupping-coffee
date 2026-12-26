@@ -42,7 +42,7 @@ export class SessionGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<SignedInRequest>();
     const found = await this.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!found) throw new UnauthorizedException('Sign in first');
+    if (!found || found.user.leftAt) throw new UnauthorizedException('Sign in first');
 
     const member = MemberSchema.parse(found.user);
     request.member = member;

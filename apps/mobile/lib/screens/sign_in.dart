@@ -179,7 +179,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           ],
                           const SizedBox(height: 16),
                           const Text(
-                            'New here? Ask your lab admin for an invite link.',
+                            'New here, or forgot your password? Ask your lab admin for a link.',
                             style: quiet,
                           ),
                         ],

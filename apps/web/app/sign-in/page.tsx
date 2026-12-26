@@ -10,7 +10,7 @@ import session from '@/photos/session.jpg';
 export const metadata: Metadata = { title: 'Sign in' };
 
 const GOOGLE_ERRORS: Record<string, string> = {
-  not_invited: 'This Google account has no invite. Ask your lab admin for one.',
+  not_invited: 'This Google account is not in the team. Ask your lab admin for an invite.',
   account_not_linked: 'Google has not confirmed this email. Sign in with your password.',
   access_denied: 'You stopped the Google sign-in.',
 };
@@ -41,7 +41,7 @@ export default async function SignInPage({ searchParams }: Props) {
           <GoogleButton next={target} />
         </div>
       )}
-      <p className="hint">New here? Ask your lab admin for an invite link.</p>
+      <p className="hint">New here, or forgot your password? Ask your lab admin for a link.</p>
     </Split>
   );
 }

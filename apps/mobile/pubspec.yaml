@@ -1,7 +1,7 @@
 name: addis_cupping
 description: Blind coffee cupping for the Addis Exporter lab, with or without internet.
 publish_to: none
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.13.0

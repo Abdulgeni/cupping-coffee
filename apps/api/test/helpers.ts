@@ -100,14 +100,17 @@ export async function testApp() {
     return { url: new URL(url), to: back.headers.get('location'), cookie: cookieOf(back) };
   };
 
+  let joined = 0;
   /** Adds a person to the team and signs them in. */
   const join = async (email: string, role: Role, name = email) => {
     const password = 'a long password';
+    // Everybody has their own address, so nobody uses up the tries of the others.
+    const address = `203.0.113.${++joined}`;
     const invited = await call('POST', '/v1/invites', { email, role }, ownerCookie);
     const { token } = (await invited.json()) as { token: string };
     const accepted = await call('POST', '/v1/invites/accept', { token, name, password });
     const { id } = (await accepted.json()) as { id: string };
-    return { id, name, cookie: cookieOf(await signIn(email, password, email)) };
+    return { id, name, cookie: cookieOf(await signIn(email, password, address)) };
   };
 
   return {

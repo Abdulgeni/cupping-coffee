@@ -64,22 +64,26 @@ void main() {
   }
 
   double? flavorOf(SheetSaver saver) => saver['c1'].content.sheet.ratings['flavor'];
-  Future<void> wait([int ms = 40]) => Future<void>.delayed(Duration(milliseconds: ms));
 
-  test('sends quick changes once, and only the last one', () async {
+  /// Moves the clock of the test, so a slow computer makes no difference.
+  Future<void> wait(WidgetTester tester, [int ms = 40]) => tester.pump(Duration(milliseconds: ms));
+
+  testWidgets('sends quick changes once, and only the last one', (tester) async {
     final saver = open()
       ..change('c1', _rated(6))
       ..change('c1', _rated(7));
-    await wait();
+    await wait(tester);
     expect(sent, hasLength(1));
     expect(saver['c1'].status, SaveStatus.saved);
     expect(saver['c1'].revision, 1);
   });
 
-  test('keeps the work without internet, tries again, and survives a restart', () async {
+  testWidgets('keeps the work without internet, tries again, and survives a restart', (
+    tester,
+  ) async {
     answer = (_) async => const Answer(0);
     final saver = open()..change('c1', _rated(8));
-    await wait();
+    await wait(tester);
     expect(saver['c1'].status, SaveStatus.waiting);
     expect(sent.length, greaterThan(1));
     close(saver);
@@ -87,19 +91,21 @@ void main() {
     answer = (body) async => Answer(200, {'revision': (body['revision'] as int) + 1});
     final again = open();
     expect(flavorOf(again), 8);
-    await wait();
+    await wait(tester);
     expect(again['c1'].status, SaveStatus.saved);
   });
 
-  test('sends the same thing again after a lost answer, before anything newer', () async {
+  testWidgets('sends the same thing again after a lost answer, before anything newer', (
+    tester,
+  ) async {
     final first = Completer<Answer>();
     answer = (_) => first.future;
     final saver = open()..change('c1', _rated(6));
-    await wait(15);
+    await wait(tester, 15);
     saver.change('c1', _rated(9));
     answer = (body) async => Answer(200, {'revision': (body['revision'] as int) + 1});
     first.complete(const Answer(0));
-    await wait(80);
+    await wait(tester, 80);
     final ratings = [
       for (final body in sent) ((body['sheet'] as Json)['ratings'] as Json)['flavor'],
     ];
@@ -126,7 +132,7 @@ void main() {
     expect(store.records, isEmpty);
   });
 
-  test('stops and says why when the server refuses', () async {
+  testWidgets('stops and says why when the server refuses', (tester) async {
     for (final (status, expected) in [
       (409, SaveStatus.stale),
       (423, SaveStatus.closed),
@@ -136,7 +142,7 @@ void main() {
       sent.clear();
       answer = (_) async => Answer(status);
       final saver = open()..change('c1', _rated(8));
-      await wait(60);
+      await wait(tester, 60);
       expect(saver['c1'].status, expected);
       expect(sent, hasLength(1));
     }

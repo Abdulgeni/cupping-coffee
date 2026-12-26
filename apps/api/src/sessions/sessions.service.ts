@@ -27,7 +27,19 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import {
   cuppingSession,
@@ -97,7 +109,7 @@ export class SessionsService {
       const [known] = await tx
         .select({ total: count() })
         .from(user)
-        .where(inArray(user.id, input.cupperIds));
+        .where(and(inArray(user.id, input.cupperIds), isNull(user.leftAt)));
       if (known?.total !== input.cupperIds.length) {
         throw new BadRequestException('One of the cuppers is not in the team');
       }

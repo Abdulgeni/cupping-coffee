@@ -1,4 +1,4 @@
-import type { Process } from '@addis/contracts';
+import type { Process, Role } from '@addis/contracts';
 import { findNote } from '@addis/protocols';
 
 export const PROCESSES: Record<Process, string> = {
@@ -24,3 +24,9 @@ const day = new Intl.DateTimeFormat('en-GB', {
 export const dayOf = (iso: string) => day.format(new Date(iso));
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+export const ROLES: Record<Role, string> = {
+  cupper: 'Cupper: scores coffees',
+  judge: 'Judge: runs sessions',
+  admin: 'Admin: also manages the team',
+};

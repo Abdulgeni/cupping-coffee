@@ -226,6 +226,34 @@ final class Lab {
     return null;
   }
 
+  static const _teamProblems = {
+    403: 'Only an admin can do this, and you are not one any more.',
+    404: 'This person is not in the team any more.',
+  };
+
+  Future<String?> changeRole(String memberId, String role) async {
+    final answer = await api.send('PATCH', '/v1/members/$memberId', body: {'role': role});
+    if (!answer.ok) return problem(answer.status, _teamProblems);
+    await members.load();
+    return null;
+  }
+
+  Future<String?> removeMember(String memberId) async {
+    final answer = await api.send('DELETE', '/v1/members/$memberId');
+    if (!answer.ok && answer.status != 404) return problem(answer.status, _teamProblems);
+    await members.load();
+    return null;
+  }
+
+  /// A link that lets somebody choose a new password. It is shown only this once.
+  Future<({String? link, String? problem})> passwordLink(String memberId) async {
+    final answer = await api.send('POST', '/v1/members/$memberId/password-link');
+    if (answer.data case final Json data when answer.ok) {
+      return (link: '${api.base}/new-password#${data['token']}', problem: null);
+    }
+    return (link: null, problem: problem(answer.status, _teamProblems));
+  }
+
   /// The report for a buyer, drawn by the server.
   Future<({Uint8List? pdf, String? problem})> report(String sessionId, String coffeeId) async {
     final answer = await api.pdf('/v1/sessions/$sessionId/coffees/$coffeeId/report');

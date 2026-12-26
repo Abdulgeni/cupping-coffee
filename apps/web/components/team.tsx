@@ -5,22 +5,21 @@ import {
   CreatedInviteSchema,
   type Invite,
   type Member,
-  type Role,
   RoleSchema,
 } from '@addis/contracts';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { problem, send } from '@/lib/send';
+import { ROLES } from '@/lib/words';
 import { Field } from './field';
+import { SecretLink } from './secret-link';
+import { TeamMember } from './team-member';
 
-const ROLES: Record<Role, string> = {
-  cupper: 'Cupper: scores coffees',
-  judge: 'Judge: runs sessions',
-  admin: 'Admin: also manages the team',
-};
 const date = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-export function Team({ members, invites }: { members: Member[]; invites: Invite[] }) {
+type Props = { members: Member[]; invites: Invite[]; myId: string };
+
+export function Team({ members, invites, myId }: Props) {
   const router = useRouter();
   const [made, setMade] = useState<CreatedInvite>();
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
@@ -64,13 +63,7 @@ export function Team({ members, invites }: { members: Member[]; invites: Invite[
         <h2>In the lab</h2>
         <ul className="people">
           {members.map((member) => (
-            <li key={member.id}>
-              <span>
-                <strong>{member.name}</strong>
-                {member.email}
-              </span>
-              <em>{member.role}</em>
-            </li>
+            <TeamMember key={member.id} member={member} isMe={member.id === myId} />
           ))}
         </ul>
         <h2>Waiting to join</h2>
@@ -116,31 +109,13 @@ export function Team({ members, invites }: { members: Member[]; invites: Invite[
             {state.busy ? 'Making the link\u2026' : 'Make an invite link'}
           </button>
         </form>
-        {made && <InviteLink key={made.id} invite={made} />}
+        {made && (
+          <SecretLink key={made.id} path="/invite" token={made.token} label="Invite link">
+            Send this link only to <strong>{made.email}</strong>. It works once, for 7 days, and is
+            not shown again.
+          </SecretLink>
+        )}
       </section>
-    </div>
-  );
-}
-
-function InviteLink({ invite }: { invite: CreatedInvite }) {
-  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
-  const link = `${window.location.origin}/invite#${invite.token}`;
-  const copy = () =>
-    navigator.clipboard.writeText(link).then(
-      () => setCopied('yes'),
-      () => setCopied('failed'),
-    );
-  return (
-    <div className="invite-link" role="status">
-      <p>
-        Send this link only to <strong>{invite.email}</strong>. It works once, for 7 days, and is
-        not shown again.
-      </p>
-      <input aria-label="Invite link" readOnly value={link} onFocus={(e) => e.target.select()} />
-      <button type="button" className="button" onClick={copy}>
-        {copied === 'yes' ? 'Copied' : 'Copy the link'}
-      </button>
-      {copied === 'failed' && <p>Copying is blocked here. Select the link and copy it yourself.</p>}
     </div>
   );
 }

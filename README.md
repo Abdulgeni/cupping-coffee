@@ -90,7 +90,14 @@ cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
 - Roles are `admin`, `judge` and `cupper`. Every API route needs a login unless it is
   marked `@Public()`.
 - Google login works only for an email that is in the team or has an open invite.
-- Forgot the admin password? Run `bash scripts/create-owner.sh` again with the same email.
+- On the Team page, or in the app, an admin can give somebody a new role, make a link for a
+  new password, or remove them. The password link works once, for 24 hours. A new password
+  ends every login of that person.
+- Somebody who is removed is signed out at once. Their scores stay in the old results, their
+  open sessions go to the admin who removed them, and an invite lets them back in.
+- Admins cannot change or remove themselves, so there is always at least one. When an admin
+  loses that role, the links they made stop working.
+- Is the only admin locked out? Run `bash scripts/create-owner.sh` again with the same email.
 
 ## Changing the database
 

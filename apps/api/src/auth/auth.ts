@@ -1,6 +1,6 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { APIError, betterAuth } from 'better-auth';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import * as schema from '../db/schema.js';
 import type { Env } from '../env.js';
@@ -32,7 +32,12 @@ export function createAuth(db: Db, env: AuthEnv, testGoogle: Partial<Google> = {
     secret: env.AUTH_SECRET,
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     // Not required here, because the invite sets it below. The database still refuses no role.
-    user: { additionalFields: { role: { type: 'string', required: false, input: false } } },
+    user: {
+      additionalFields: {
+        role: { type: 'string', required: false, input: false },
+        leftAt: { type: 'date', required: false, input: false },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -89,6 +94,32 @@ export function createAuth(db: Db, env: AuthEnv, testGoogle: Partial<Google> = {
               .update(schema.invite)
               .set({ acceptedAt: new Date() })
               .where(openInvite(user.email));
+          },
+        },
+      },
+      session: {
+        create: {
+          // Every login ends here, so this is what keeps people out who left the team.
+          before: async ({ userId }) => {
+            await db.transaction(async (tx) => {
+              const [gone] = await tx
+                .select({ email: schema.user.email })
+                .from(schema.user)
+                .where(and(eq(schema.user.id, userId), isNotNull(schema.user.leftAt)));
+              if (!gone) return;
+              const [invited] = await tx
+                .update(schema.invite)
+                .set({ acceptedAt: new Date() })
+                .where(openInvite(gone.email))
+                .returning({ role: schema.invite.role });
+              if (!invited) {
+                throw new APIError('FORBIDDEN', { code: 'not_invited', message: 'Not invited' });
+              }
+              await tx
+                .update(schema.user)
+                .set({ leftAt: null, role: invited.role })
+                .where(eq(schema.user.id, userId));
+            });
           },
         },
       },

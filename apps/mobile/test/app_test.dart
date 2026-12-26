@@ -272,6 +272,55 @@ void main() {
     expect(find.text('Send the link'), findsNothing);
   });
 
+  testWidgets('an admin gives a new role and a password link, and removes somebody', (
+    tester,
+  ) async {
+    final server = FakeServer(role: 'admin');
+    final phone = await signedIn(tester, server);
+    await tap(tester, 'Team');
+    // Nobody can change themselves.
+    await tap(tester, 'Admin, you');
+    expect(find.text('Your team'), findsOneWidget);
+    await tap(tester, 'Selam');
+
+    await tap(tester, 'Save the role');
+    expect(server.selamsRole, 'cupper');
+    await tap(tester, 'Judge: runs sessions');
+    server.isOnline = false;
+    await tap(tester, 'Save the role');
+    expect(find.textContaining('The server did not answer'), findsOneWidget);
+    server.isOnline = true;
+    await tap(tester, 'Save the role');
+    expect(server.selamsRole, 'judge');
+    expect(find.text('Selam is a judge now.'), findsOneWidget);
+
+    await tap(tester, 'Make a new password link');
+    await tap(tester, 'Send the link');
+    expect(
+      phone.sharing.shared.single,
+      contains('https://lab.test/new-password#new-password-token'),
+    );
+
+    await tap(tester, 'Remove from the team');
+    await tap(tester, 'Go back');
+    expect(server.selamsRole, 'judge');
+    await tap(tester, 'Remove from the team');
+    await tap(tester, 'Remove');
+    expect(server.selamsRole, isNull);
+    expect(find.text('Your team'), findsOneWidget);
+    expect(find.text('Selam'), findsNothing);
+  });
+
+  testWidgets('says so when somebody else already removed the person', (tester) async {
+    final server = FakeServer(role: 'admin');
+    await signedIn(tester, server);
+    await tap(tester, 'Team');
+    await tap(tester, 'Selam');
+    server.selamsRole = null;
+    await tap(tester, 'Make a new password link');
+    expect(find.text('This person is not in the team any more.'), findsOneWidget);
+  });
+
   testWidgets('shares the report of a coffee', (tester) async {
     final server = FakeServer()..isRevealed = true;
     final phone = await signedIn(tester, server);
@@ -323,6 +372,10 @@ void main() {
     await tap(tester, 'Copy the link');
     expect(find.text('Copied'), findsOneWidget);
     expect(copied, 'https://lab.test/invite#secret-token');
+    await tap(tester, 'Selam');
+    await tap(tester, 'Make a new password link');
+    await tap(tester, 'Remove from the team');
+    await tap(tester, 'Go back');
   });
 
   for (final form in ['cva', 'sca']) {

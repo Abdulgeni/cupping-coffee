@@ -1,11 +1,15 @@
 import {
   type AcceptInvite,
   AcceptInviteSchema,
-  type InviteToken,
-  InviteTokenSchema,
+  type ChangeRole,
+  ChangeRoleSchema,
+  type LinkToken,
+  LinkTokenSchema,
   type Member,
   type NewInvite,
   NewInviteSchema,
+  type NewPassword,
+  NewPasswordSchema,
   type PageQuery,
   PageQuerySchema,
 } from '@addis/contracts';
@@ -17,6 +21,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -36,6 +41,44 @@ export class MembersController {
   @Roles('admin', 'judge')
   list(@Query({ schema: PageQuerySchema }) query: PageQuery) {
     return this.members.listMembers(query);
+  }
+
+  @Patch('members/:id')
+  @Roles('admin')
+  @HttpCode(204)
+  changeRole(
+    @Param('id') id: string,
+    @Body({ schema: ChangeRoleSchema }) { role }: ChangeRole,
+    @CurrentMember() member: Member,
+  ) {
+    return this.members.changeRole(id, role, member);
+  }
+
+  @Delete('members/:id')
+  @Roles('admin')
+  @HttpCode(204)
+  remove(@Param('id') id: string, @CurrentMember() member: Member) {
+    return this.members.removeMember(id, member);
+  }
+
+  @Post('members/:id/password-link')
+  @Roles('admin')
+  passwordLink(@Param('id') id: string, @CurrentMember() member: Member) {
+    return this.members.createPasswordLink(id, member);
+  }
+
+  @Post('passwords/find')
+  @Public()
+  @HttpCode(200)
+  findPasswordLink(@Body({ schema: LinkTokenSchema }) { token }: LinkToken) {
+    return this.members.findPasswordLink(token);
+  }
+
+  @Post('passwords')
+  @Public()
+  @HttpCode(204)
+  setPassword(@Body({ schema: NewPasswordSchema }) body: NewPassword) {
+    return this.members.setPassword(body);
   }
 
   @Get('invites')
@@ -60,7 +103,7 @@ export class MembersController {
   @Post('invites/find')
   @Public()
   @HttpCode(200)
-  find(@Body({ schema: InviteTokenSchema }) { token }: InviteToken) {
+  find(@Body({ schema: LinkTokenSchema }) { token }: LinkToken) {
     return this.members.findInvite(token);
   }
 

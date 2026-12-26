@@ -8,6 +8,9 @@ import { rateLimit } from '../db/schema.js';
 const WINDOW_MS = 10 * 60_000;
 const MAX_TRIES = 20;
 
+export const guessKey = (email: string) =>
+  `account:${createHash('sha256').update(email.toLowerCase()).digest('hex')}`;
+
 /**
  * Counts password tries for each account. Better Auth also counts them for each address,
  * but a visitor can lie about the address and cannot lie about the account they attack.
@@ -15,14 +18,13 @@ const MAX_TRIES = 20;
 export const limitGuesses = (db: Db) =>
   createAuthMiddleware(async (context) => {
     if (context.path !== '/sign-in/email') return;
-    const email = String(context.body?.email ?? '').toLowerCase();
     const now = Date.now();
     const isOver = sql`${rateLimit.lastRequest} < ${now - WINDOW_MS}`;
     const [row] = await db
       .insert(rateLimit)
       .values({
         id: randomUUID(),
-        key: `account:${createHash('sha256').update(email).digest('hex')}`,
+        key: guessKey(String(context.body?.email ?? '')),
         count: 1,
         lastRequest: now,
       })

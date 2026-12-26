@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
-import '../app.dart';
 import '../core/api.dart';
 import '../core/lab.dart';
 import '../core/models.dart';
@@ -11,6 +9,8 @@ import '../widgets/choices.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import '../widgets/secret_link.dart';
+import 'member.dart';
 
 /// The people of the lab. Only for admins.
 class TeamScreen extends StatefulWidget {
@@ -72,6 +72,13 @@ class _TeamScreenState extends State<TeamScreen> {
       if (problem == null && _made?.invite.id == invite.id) _made = null;
     });
   }
+
+  Future<void> _open(Member member) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => MemberScreen(lab: _lab, member: member),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -144,7 +151,15 @@ class _TeamScreenState extends State<TeamScreen> {
     ),
     if (_made case final made?) ...[
       const SizedBox(height: 20),
-      _InviteLink(key: ValueKey(made.invite.id), email: made.invite.email, link: made.link),
+      SecretLink(
+        key: ValueKey(made.invite.id),
+        link: made.link,
+        to: made.invite.email,
+        rules: 'It works once, for 7 days, and is not shown again.',
+        message:
+            'You are invited to the Addis Exporter cupping lab. '
+            'Open this link to join: ${made.link}\nIt works once, for 7 days.',
+      ),
     ],
   ];
 
@@ -161,7 +176,11 @@ class _TeamScreenState extends State<TeamScreen> {
         _Line(
           title: member.name,
           text: member.email,
-          end: Text(capital(member.role), style: bold),
+          end: Text(
+            member.id == _lab.member.id ? '${capital(member.role)}, you' : capital(member.role),
+            style: bold,
+          ),
+          onTap: member.id == _lab.member.id ? null : () => _open(member),
         ),
     ];
   }
@@ -188,14 +207,26 @@ class _TeamScreenState extends State<TeamScreen> {
 }
 
 class _Line extends StatelessWidget {
-  const _Line({required this.title, required this.text, required this.end});
+  const _Line({required this.title, required this.text, required this.end, this.onTap});
 
   final String title;
   final String text;
   final Widget end;
 
+  /// Opens the line. Null when there is nothing behind it.
+  final VoidCallback? onTap;
+
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final line = _line();
+    if (onTap == null) return line;
+    return Semantics(
+      button: true,
+      child: InkWell(onTap: onTap, child: line),
+    );
+  }
+
+  Widget _line() => Container(
     padding: const EdgeInsets.symmetric(vertical: 14),
     decoration: const BoxDecoration(
       border: Border(top: BorderSide(color: Palette.line)),
@@ -213,58 +244,8 @@ class _Line extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         end,
+        if (onTap != null) const Icon(Icons.chevron_right_rounded, color: Palette.muted),
       ],
-    ),
-  );
-}
-
-class _InviteLink extends StatefulWidget {
-  const _InviteLink({super.key, required this.email, required this.link});
-
-  final String email;
-  final String link;
-
-  @override
-  State<_InviteLink> createState() => _InviteLinkState();
-}
-
-class _InviteLinkState extends State<_InviteLink> {
-  bool _isCopied = false;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.link));
-    if (mounted) setState(() => _isCopied = true);
-  }
-
-  Future<void> _share() => AppScope.of(context).sharing.text(
-    'You are invited to the Addis Exporter cupping lab. Open this link to join: ${widget.link}\n'
-    'It works once, for 7 days.',
-  );
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Palette.crema, borderRadius: BorderRadius.circular(12)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text.rich(
-            TextSpan(
-              text: 'Send this link only to ',
-              children: [
-                TextSpan(text: widget.email, style: bold),
-                const TextSpan(text: '. It works once, for 7 days, and is not shown again.'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          GoldButton('Send the link', onPressed: _share),
-          const SizedBox(height: 4),
-          LinkButton(_isCopied ? 'Copied' : 'Copy the link', onPressed: _copy),
-        ],
-      ),
     ),
   );
 }

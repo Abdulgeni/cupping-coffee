@@ -33,12 +33,20 @@ export const InviteSchema = z.object({
 export const CreatedInviteSchema = InviteSchema.extend({ token: z.string() });
 
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-export const InviteTokenSchema = z.strictObject({ token });
+/** Every secret link carries one of these after the # sign. */
+export const LinkTokenSchema = z.strictObject({ token });
 export const AcceptInviteSchema = z.strictObject({
   token,
   name: NameSchema,
   password: PasswordSchema,
 });
+
+export const ChangeRoleSchema = z.strictObject({ role: RoleSchema });
+
+/** An admin makes this link for somebody who forgot their password. It is shown once. */
+export const PasswordLinkSchema = z.object({ token: z.string(), expiresAt: z.iso.datetime() });
+export const PasswordOwnerSchema = MemberSchema.pick({ name: true, email: true });
+export const NewPasswordSchema = z.strictObject({ token, password: PasswordSchema });
 
 export const PageQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -56,8 +64,12 @@ export type LoginOptions = z.infer<typeof LoginOptionsSchema>;
 export type NewInvite = z.infer<typeof NewInviteSchema>;
 export type Invite = z.infer<typeof InviteSchema>;
 export type CreatedInvite = z.infer<typeof CreatedInviteSchema>;
-export type InviteToken = z.infer<typeof InviteTokenSchema>;
+export type LinkToken = z.infer<typeof LinkTokenSchema>;
 export type AcceptInvite = z.infer<typeof AcceptInviteSchema>;
+export type ChangeRole = z.infer<typeof ChangeRoleSchema>;
+export type PasswordLink = z.infer<typeof PasswordLinkSchema>;
+export type PasswordOwner = z.infer<typeof PasswordOwnerSchema>;
+export type NewPassword = z.infer<typeof NewPasswordSchema>;
 export type PageQuery = z.infer<typeof PageQuerySchema>;
 export type MemberPage = z.infer<typeof MemberPageSchema>;
 export type InvitePage = z.infer<typeof InvitePageSchema>;

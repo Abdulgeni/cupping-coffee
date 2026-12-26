@@ -11,3 +11,18 @@ export function Field({ id, label, hint, ...input }: Props) {
     </div>
   );
 }
+
+export function NewPasswordField() {
+  return (
+    <Field
+      id="password"
+      label="New password"
+      type="password"
+      autoComplete="new-password"
+      minLength={10}
+      maxLength={128}
+      hint="10 or more characters"
+      required
+    />
+  );
+}

@@ -59,6 +59,9 @@ final class FakeServer {
   /// Tables that were set from the app, by id.
   final Map<String, Json> made = {};
   final List<Json> invites = [];
+
+  /// Null after Selam was removed from the team.
+  String? selamsRole = 'cupper';
   final List<String> calls = [];
   final Map<String, Json> sheets = {
     for (final id in ['c1', 'c2'])
@@ -107,8 +110,15 @@ final class FakeServer {
       }),
       ['v1', 'members'] => _page([
         {'id': 'hanna', 'name': 'Hanna', 'email': 'hanna@lab.et', 'role': role},
-        {'id': 'selam', 'name': 'Selam', 'email': 'selam@lab.et', 'role': 'cupper'},
+        if (selamsRole case final selamsRole?)
+          {'id': 'selam', 'name': 'Selam', 'email': 'selam@lab.et', 'role': selamsRole},
       ]),
+      ['v1', 'members', 'selam', ...] when selamsRole == null => _json({}, 404),
+      ['v1', 'members', 'selam', 'password-link'] => _json({
+        'token': 'new-password-token',
+        'expiresAt': '2026-12-27T06:00:00.000Z',
+      }, 201),
+      ['v1', 'members', 'selam'] => _changeSelam(request.method, body),
       ['v1', 'protocols'] => _page([cva, sca]),
       ['v1', 'invites'] when request.method == 'POST' => _invite(body),
       ['v1', 'invites'] => _page(invites),
@@ -140,6 +150,11 @@ final class FakeServer {
 
   http.Response _delete() {
     isDeleted = true;
+    return http.Response('', 204);
+  }
+
+  http.Response _changeSelam(String method, Json body) {
+    selamsRole = method == 'PATCH' ? body['role'] as String : null;
     return http.Response('', 204);
   }
 

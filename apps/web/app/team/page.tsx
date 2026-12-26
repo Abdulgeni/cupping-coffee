@@ -18,7 +18,7 @@ export default async function TeamPage() {
         <Link href="/">Sessions</Link>
       </PhotoHeader>
       <div className="page">
-        <Team members={members.items} invites={invites.items} />
+        <Team members={members.items} invites={invites.items} myId={member.id} />
         {(members.nextCursor || invites.nextCursor) && (
           <p className="hint">Only the first 100 are shown.</p>
         )}

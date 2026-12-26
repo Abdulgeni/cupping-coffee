@@ -34,6 +34,8 @@ export const user = pgTable(
     emailVerified: boolean('email_verified').default(false).notNull(),
     image: text('image'),
     role: text('role').$type<Role>().notNull(),
+    // Somebody who left keeps this row, because their old scores need a name.
+    leftAt: time('left_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -121,6 +123,15 @@ export const invite = pgTable(
     uniqueIndex('invite_open_email_idx').on(t.email).where(sql`${t.acceptedAt} is null`),
   ],
 );
+
+/** A way back in for somebody who forgot their password. One for each person at a time. */
+export const passwordLink = pgTable('password_link', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: time('expires_at').notNull(),
+});
 
 export const cuppingSession = pgTable(
   'cupping_session',
