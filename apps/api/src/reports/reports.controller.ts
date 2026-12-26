@@ -7,13 +7,14 @@ import {
   NotFoundException,
   Param,
   Res,
-  StreamableFile,
+  type StreamableFile,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentMember } from '../auth/guard.js';
 import { LotsService } from '../lots/lots.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { coffeeReport } from './coffee-report.js';
+import { sendPdf } from './send-pdf.js';
 
 @Controller('v1/sessions/:id/coffees/:coffeeId/report')
 export class ReportsController {
@@ -43,10 +44,7 @@ export class ReportsController {
       protocol,
       revealedAt: new Date(revealedAt),
     });
-    // Signs that a file name cannot have, such as the slash in "Lot 1/2".
-    const name = coffee.identity.name.replace(/[/\\:*?"<>|]+/g, '-');
-    response.attachment(`${name} cupping report.pdf`);
-    return new StreamableFile(pdf, { type: 'application/pdf' });
+    return sendPdf(response, pdf, `${coffee.identity.name} cupping report`);
   }
 
   /** What a buyer may know about the lot. The stock and the remarks stay in the lab. */

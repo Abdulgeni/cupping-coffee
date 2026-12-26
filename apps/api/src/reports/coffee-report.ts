@@ -3,6 +3,7 @@ import { bowlPixels } from '@addis/brand';
 import type { SessionDetail, SessionResults } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
 import PDFDocument from 'pdfkit';
+import { COLOR, drawBrand, PROCESS } from './brand.js';
 import { toPng } from './png.js';
 import { type Doc, FONTS, fitText, LINE_HEIGHT, line } from './type.js';
 
@@ -17,15 +18,6 @@ export type ReportInput = {
   revealedAt: Date;
 };
 
-const COLOR = {
-  espresso: '#1b100a',
-  gold: '#d9a257',
-  goldDark: '#b9772f',
-  line: '#e6d6bf',
-  muted: '#6b5443',
-  onDark: '#e9d9c3',
-  white: '#ffffff',
-};
 const PAGE = { width: 595.28, height: 841.89, margin: 48 };
 const HEADER = 292;
 const PHOTO = fileURLToPath(new URL('../../assets/report-header.jpg', import.meta.url));
@@ -33,13 +25,6 @@ const BOWL = { x: 468, y: 214, radius: 148, pixels: 600 };
 const LEFT = PAGE.margin;
 const RIGHT = PAGE.width - PAGE.margin;
 
-const PROCESS = {
-  washed: 'Washed',
-  natural: 'Natural',
-  honey: 'Honey',
-  anaerobic: 'Anaerobic',
-  other: 'Other process',
-};
 const day = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'long',
@@ -94,7 +79,7 @@ function header(doc: Doc, { coffee, facts }: ReportInput) {
       `M0 ${y - 4}C200 ${y + 10} 317 ${y - 50} ${width} ${y - 60}V${y - 53}C323 ${y - 40} 201 ${y + 16} 0 ${y + 1}Z`,
     )
     .fill(COLOR.gold);
-  brand(doc);
+  drawBrand(doc, { x: LEFT, y: 34, size: 40, color: COLOR.white });
 
   const about = fitText(doc, facts.join(', '), 'text', { width: 250, height: 42, from: 11, to: 7 });
   const name = fitText(doc, identity.name, 'title', {
@@ -142,29 +127,6 @@ function header(doc: Doc, { coffee, facts }: ReportInput) {
   doc.image(toPng(pixels, BOWL.pixels), BOWL.x - BOWL.radius, BOWL.y - BOWL.radius, {
     width: BOWL.radius * 2,
   });
-}
-
-function brand(doc: Doc) {
-  const size = 40;
-  doc
-    .save()
-    .translate(LEFT, 34)
-    .scale(size / 100);
-  const gold = doc.linearGradient(0, 0, 100, 100);
-  gold.stop(0, '#f8e2b4').stop(0.5, '#dda95e').stop(1, '#a8692a');
-  doc
-    .path('M52 2C50 24 40 46 17 62C31 60 51 42 52 2Z')
-    .path('M52 2C48 30 58 52 85 62C64 60 41 38 52 2Z')
-    .path('M33 47C42 40 53 52 65 45C57 57 45 46 33 47Z')
-    .fill(gold);
-  doc
-    .path(
-      'M6 67H94C92 84 78 95 63 97H37C22 95 8 84 6 67ZM13 71C16 82 25 90 37 93C27 87 21 79 19 71Z',
-    )
-    .fill(gold, 'even-odd');
-  doc.restore();
-  const at = { x: LEFT + size + 10, y: 62, font: 'title', size: 17, color: COLOR.white } as const;
-  line(doc, 'Addis Exporter', at);
 }
 
 function score(doc: Doc, { coffee, cuppers }: ReportInput) {

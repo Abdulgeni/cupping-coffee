@@ -916,6 +916,26 @@ a.form-card:hover {
   text-align: right;
 }
 
+.labels-title {
+  margin-top: 56px;
+}
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.labels .field {
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+.print {
+  margin-top: 28px;
+}
+.print .hint {
+  margin: 12px 0 0;
+}
+
 /* One coffee, and the agreement of the panel */
 .coffee {
   display: grid;

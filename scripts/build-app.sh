@@ -37,6 +37,28 @@ echo "The app:    apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-releas
 echo "For Google: package name com.addisexporter.cupping"
 KEY_PASSWORD=$(sed -n 's/^password=//p' "$settings" | tr -d '\r')
 export KEY_PASSWORD
-"$keytool" -list -v -keystore "$key" -alias addis -storepass:env KEY_PASSWORD 2> /dev/null |
-  sed -n 's/^[[:space:]]*SHA1: /For Google: SHA-1 /p'
+prints=$("$keytool" -list -v -keystore "$key" -alias addis -storepass:env KEY_PASSWORD 2> /dev/null |
+  tr -d '\r' | sed -nE 's/^[[:space:]]*(SHA1|SHA256): /\1 /p')
+[[ $prints == *SHA256* ]] || { echo "The key could not be read."; exit 1; }
+echo "For Google: SHA-1 $(sed -n 's/^SHA1 //p' <<< "$prints")"
+
+# With this file on the website, Android opens a scanned code in the app that has this key.
+# The fingerprint is public: every copy of the app shows it.
+links=../web/public/.well-known/assetlinks.json
+mkdir -p "$(dirname "$links")"
+cat > "$links" << END
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.addisexporter.cupping",
+      "sha256_cert_fingerprints": [
+        "$(sed -n 's/^SHA256 //p' <<< "$prints")"
+      ]
+    }
+  }
+]
+END
+echo "For scanning: apps/web/public/.well-known/assetlinks.json"
 echo "APP READY"

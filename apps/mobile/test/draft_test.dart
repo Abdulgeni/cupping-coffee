@@ -1,6 +1,5 @@
 import 'package:addis_cupping/core/draft.dart';
 import 'package:addis_cupping/core/lot.dart';
-import 'package:addis_cupping/core/models.dart';
 import 'package:addis_cupping/core/words.dart';
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 import 'package:flutter_test/flutter_test.dart';
@@ -82,8 +81,7 @@ void main() {
     expect(draft.coffees, hasLength(3));
   });
 
-  test('gives a report a name that every phone accepts', () {
-    final coffee = Identity.fromJson({'name': 'Lot 1/2: "A"', 'origin': '', 'process': 'washed'});
-    expect(reportName(coffee), 'Lot 1-2- -A- cupping report.pdf');
+  test('gives a PDF a name that every phone accepts', () {
+    expect(pdfName('Lot 1/2: "A"', 'cupping report'), 'Lot 1-2- -A- cupping report.pdf');
   });
 }

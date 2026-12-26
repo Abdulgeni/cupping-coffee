@@ -33,8 +33,8 @@ String describeCoffee(Identity coffee) => [
 ].where((part) => part.isNotEmpty).join(', ');
 
 /// Without the signs that a file name cannot have, such as the slash in "Lot 1/2".
-String reportName(Identity coffee) =>
-    '${coffee.name.replaceAll(RegExp(r'[/\\:*?"<>|]+'), '-')} cupping report.pdf';
+String pdfName(String name, String what) =>
+    '${name.replaceAll(RegExp(r'[/\\:*?"<>|]+'), '-')} $what.pdf';
 
 /// The time in Addis Ababa, which has no summer time.
 DateTime _inAddis(DateTime time) => time.toUtc().add(const Duration(hours: 3));

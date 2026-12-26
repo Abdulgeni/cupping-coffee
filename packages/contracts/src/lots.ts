@@ -94,6 +94,11 @@ export const LotQuerySchema = PageQuerySchema.extend({
   find: text(80).default(''),
   away: z.enum(['yes', 'no']).default('no'),
 });
+/** One A4 page has room for ten labels. */
+export const LABELS_ON_PAGE = 10;
+export const LabelQuerySchema = z.object({
+  count: z.coerce.number().int().min(1).max(100).default(LABELS_ON_PAGE),
+});
 export const LotPageSchema = pageOf(LotSummarySchema);
 
 const meters = new Intl.NumberFormat('en');
@@ -114,4 +119,5 @@ export type Lot = z.infer<typeof LotSchema>;
 export type LotSummary = z.infer<typeof LotSummarySchema>;
 export type LotDetail = z.infer<typeof LotDetailSchema>;
 export type LotQuery = z.infer<typeof LotQuerySchema>;
+export type LabelQuery = z.infer<typeof LabelQuerySchema>;
 export type LotPage = z.infer<typeof LotPageSchema>;

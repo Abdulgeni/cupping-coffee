@@ -1,10 +1,12 @@
-import type { LotDetail } from '@addis/contracts';
+import { LABELS_ON_PAGE, type LotDetail } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
 import Link from 'next/link';
 import { dateOf, lotFacts, noteNames, plural, seedOf } from '@/lib/words';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
 import { MoveLot } from './move-lot';
+
+const LABEL_PAGES = [1, 2, 3, 5];
 
 type Cupping = LotDetail['cuppings'][number];
 const isScored = (cupping: Cupping): cupping is Cupping & { average: number } =>
@@ -67,6 +69,26 @@ export function LotPage({ lot }: { lot: LotDetail }) {
         </dl>
         <h2>Every cupping</h2>
         <History cuppings={lot.cuppings} />
+        <h2 className="labels-title">Labels for sample bags</h2>
+        <p className="hint">
+          A PDF for A4 paper or sticker paper. Each label shows the name of the coffee, so keep the
+          bags away from a blind table.
+        </p>
+        <form className="labels" action={`/api/v1/lots/${lot.id}/labels`}>
+          <div className="field">
+            <label htmlFor="count">How many?</label>
+            <select id="count" name="count" defaultValue={LABELS_ON_PAGE}>
+              {LABEL_PAGES.map((pages) => (
+                <option key={pages} value={pages * LABELS_ON_PAGE}>
+                  {pages * LABELS_ON_PAGE} labels, {plural(pages, 'A4 page')}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button type="submit" className="button outline">
+            Download the labels
+          </button>
+        </form>
       </section>
     </div>
   );

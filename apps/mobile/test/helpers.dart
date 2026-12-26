@@ -41,6 +41,9 @@ final class FakeServer {
   FakeServer({Json? protocol, this.isHost = false, this.role = 'cupper'})
     : protocol = protocol ?? cva;
 
+  /// Other names for the session and the first lot, as they stand in printed codes.
+  static const sessionUuid = '11111111-1111-4111-8111-111111111111';
+  static const lotUuid = '22222222-2222-4222-8222-222222222222';
   static const cookie = '__Secure-addis.session_token=abc.def';
   final Json protocol;
   final bool isHost;
@@ -96,7 +99,10 @@ final class FakeServer {
   late final client = MockClient(_answer);
 
   Future<http.Response> _answer(http.Request request) async {
-    final path = request.url.path.replaceFirst('/api', '');
+    final path = request.url.path
+        .replaceFirst('/api', '')
+        .replaceFirst(sessionUuid, 's1')
+        .replaceFirst(lotUuid, 'a1b2c3');
     calls.add('${request.method} $path');
     if (!isOnline) throw const SocketException('No internet');
     final body = request.body.isEmpty
@@ -149,6 +155,11 @@ final class FakeServer {
       ['v1', 'invites'] => _page(invites),
       ['v1', 'invites', final id] => _cancel(id),
       ['v1', 'lots', ...] when role == 'cupper' => _json({}, 403),
+      ['v1', 'sessions', 's1', 'cards'] || ['v1', 'lots', 'a1b2c3', 'labels'] => http.Response(
+        '%PDF',
+        200,
+        headers: {'content-type': 'application/pdf'},
+      ),
       ['v1', 'lots'] when request.method == 'POST' => _makeLot(body),
       ['v1', 'lots'] => _page([
         for (final MapEntry(key: id, value: lot) in lots.entries)

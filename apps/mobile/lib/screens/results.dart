@@ -11,14 +11,14 @@ import '../widgets/bowl.dart';
 import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/photo_header.dart';
+import '../widgets/share_pdf.dart';
 
 const _numbers = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
 String _notes(CoffeeResult coffee, Flavors flavors) =>
     [for (final id in coffee.notes.take(Flavors.maxNotes)) flavors.find(id)?.name ?? id].join(', ');
 
-/// Gets the PDF about one coffee, or says what went wrong.
-typedef LoadReport = Future<({Uint8List? pdf, String? problem})> Function(CoffeeResult coffee);
+typedef LoadReport = Future<({Uint8List? pdf, String? problem})> Function(String coffeeId);
 
 class ResultsView extends StatelessWidget {
   const ResultsView(this.results, {super.key, required this.onReport, this.onLot});
@@ -201,7 +201,13 @@ class _Row extends StatelessWidget {
           Wrap(
             spacing: 24,
             children: [
-              if (coffee.average != null) _ShareReport(coffee, onReport: onReport),
+              if (coffee.average != null)
+                SharePdf(
+                  'Share the PDF report',
+                  busy: 'Drawing the report\u2026',
+                  name: pdfName(coffee.identity.name, 'cupping report'),
+                  load: () => onReport(coffee.id),
+                ),
               if ((onLot, coffee.identity.lotId) case (final open?, final lotId?))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -213,41 +219,4 @@ class _Row extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ShareReport extends StatefulWidget {
-  const _ShareReport(this.coffee, {required this.onReport});
-
-  final CoffeeResult coffee;
-  final LoadReport onReport;
-
-  @override
-  State<_ShareReport> createState() => _ShareReportState();
-}
-
-class _ShareReportState extends State<_ShareReport> {
-  bool _isBusy = false;
-
-  Future<void> _share() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final sharing = AppScope.of(context).sharing;
-    setState(() => _isBusy = true);
-    final (:pdf, :problem) = await widget.onReport(widget.coffee);
-    if (!mounted) return;
-    setState(() => _isBusy = false);
-    if (pdf == null) {
-      messenger.showSnackBar(SnackBar(content: Text(problem ?? '')));
-      return;
-    }
-    await sharing.pdf(pdf, reportName(widget.coffee.identity));
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: LinkButton(
-      _isBusy ? 'Drawing the report\u2026' : 'Share the PDF report',
-      onPressed: _isBusy ? null : _share,
-    ),
-  );
 }

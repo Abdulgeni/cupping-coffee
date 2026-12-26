@@ -33,9 +33,14 @@ const SAVE_WORDS: Record<SaveStatus, string> = {
   refused: 'This sheet could not be saved. Load the page again.',
 };
 
-type Props = { session: SessionDetail; memberId: string };
+type Props = {
+  session: SessionDetail;
+  memberId: string;
+  /** Opens the scoring at this coffee. */
+  firstCoffeeId?: string;
+};
 
-export function SessionScore({ session, memberId }: Props) {
+export function SessionScore({ session, memberId, firstCoffeeId }: Props) {
   const router = useRouter();
   const { protocol, coffees, mySheets } = session;
   // Made once: this object owns the sheets from now on, not the page's props.
@@ -54,7 +59,11 @@ export function SessionScore({ session, memberId }: Props) {
   );
   const entries = useSyncExternalStore(saver.subscribe, saver.snapshot, saver.snapshot);
   const [current, setCurrent] = useState(
-    () => mySheets?.find((s) => s.total === null)?.coffeeId ?? coffees[0]?.id ?? '',
+    () =>
+      coffees.find((coffee) => coffee.id === firstCoffeeId)?.id ??
+      mySheets?.find((s) => s.total === null)?.coffeeId ??
+      coffees[0]?.id ??
+      '',
   );
   const [active, setActive] = useState<Record<string, string>>({});
   const [isHidden, setHidden] = useState(false);

@@ -67,9 +67,6 @@ final class Lots extends ChangeNotifier {
   String _waitingKey(String id) => '$_prefix:lot:$id';
   String _draftKey(String? id) => '$_prefix:lot-draft:${id ?? 'new'}';
 
-  /// A screen may start this while it is being built, when no other screen can change yet.
-  Future<void> get _later => Future<void>.value();
-
   bool get hasWaiting => _waiting.isNotEmpty;
   bool isWaiting(String id) => _waiting.containsKey(id);
 
@@ -101,7 +98,6 @@ final class Lots extends ChangeNotifier {
 
   /// Sends what waits, and brings the list up to date.
   Future<void> load() async {
-    await _later;
     if (hasWaiting) await send();
     await inStore.load();
   }
@@ -143,7 +139,8 @@ final class Lots extends ChangeNotifier {
   Future<void> send() => _busy ??= _send().whenComplete(() => _busy = null);
 
   Future<void> _send() async {
-    await _later;
+    // Not at once, for the same reason as in the loader.
+    await Future<void>.value();
     // Lots that were added or changed while others were on their way go in the next round.
     while (!_isDisposed && _waiting.values.any((lot) => lot.refusal == null)) {
       final sent = <String, Json>{};

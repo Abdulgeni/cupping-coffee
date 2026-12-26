@@ -56,7 +56,7 @@ export async function testApp() {
   };
   const auth = createAuth(db, env, fakeGoogle);
   await new MembersService(db, auth).setOwner(OWNER);
-  const app = await createApp({ db, auth }, { quiet: true });
+  const app = await createApp({ db, auth, webUrl: WEB }, { quiet: true });
   await app.listen(0, '127.0.0.1');
   const base = await app.getUrl();
 

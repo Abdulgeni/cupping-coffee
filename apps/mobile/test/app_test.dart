@@ -332,6 +332,79 @@ void main() {
     expect(find.text('Cup this lot'), findsOneWidget);
   });
 
+  const site = 'https://lab.test';
+  const card = '$site/sessions/${FakeServer.sessionUuid}/score?coffee=c2';
+  const label = '$site/lots/${FakeServer.lotUuid}';
+
+  /// The camera of the phone gives a link to the app that is open already.
+  Future<void> scan(WidgetTester tester, String link) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/navigation',
+      const JSONMethodCodec().encodeMethodCall(
+        MethodCall('pushRouteInformation', {'location': link, 'state': null}),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a table card opens that coffee, also when it starts the app', (tester) async {
+    final server = FakeServer();
+    tester.platformDispatcher.defaultRouteNameTestValue = card;
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    await signedIn(tester, server);
+    expect(find.text('8 left to rate'), findsOneWidget);
+    await rateAll(tester, '7');
+    expect(server.sheets['c2']!['revision'], isPositive);
+    expect(server.sheets['c1']!['revision'], 0);
+
+    // The next card, in the middle of scoring.
+    await scan(tester, card.replaceFirst('c2', 'c1'));
+    await rateAll(tester, '5');
+    expect(server.sheets['c1']!['revision'], isPositive);
+    await goBack(tester);
+    expect(find.text('On the table'), findsOneWidget);
+    await goBack(tester);
+    expect(find.text('Welcome, Hanna'), findsOneWidget);
+  });
+
+  testWidgets('a scan waits until somebody signs in', (tester) async {
+    final server = FakeServer(role: 'judge');
+    await open(tester, Phone(server));
+    await scan(tester, label);
+    expect(find.text('Sign in'), findsWidgets);
+    await tester.enterText(find.byType(TextField).first, 'hanna@lab.et');
+    await tester.enterText(find.byType(TextField).last, 'right password');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Hafursa washing station'), findsOneWidget);
+  });
+
+  testWidgets('a bag label tells cuppers nothing, and other links do no harm', (tester) async {
+    final server = FakeServer();
+    await signedIn(tester, server);
+    await scan(tester, label);
+    expect(find.text('Only judges and admins can open a lot.'), findsOneWidget);
+    expect(find.textContaining('Kochere'), findsNothing);
+    for (final link in ['$site/lots/new', '$site/team', '$site/sessions/../x', '/']) {
+      await scan(tester, link);
+      expect(find.text('Welcome, Hanna'), findsOneWidget);
+    }
+    expect(server.calls.where((call) => call.contains('/v1/lots')), isEmpty);
+  });
+
+  testWidgets('shares the cards of a table and the labels of a lot', (tester) async {
+    final phone = await signedIn(tester, FakeServer(isHost: true, role: 'judge'));
+    await tap(tester, 'Friday 25 December table');
+    await tap(tester, 'Share the table cards');
+    await scan(tester, label);
+    await tap(tester, 'Share labels for the bags');
+    expect(phone.sharing.shared, [
+      'Friday 25 December table cards.pdf %PDF',
+      'Kochere Hafursa labels.pdf %PDF',
+    ]);
+  });
+
   testWidgets('cuppers do not see the lots', (tester) async {
     final server = FakeServer()..isRevealed = true;
     await signedIn(tester, server);

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.addisexporter.cupping",
+      "sha256_cert_fingerprints": [
+        "9E:DD:E3:AB:CD:AE:A8:94:13:CA:33:F5:BB:A9:2D:9B:18:00:3D:5C:83:B8:12:81:56:21:C8:9B:E9:3D:8B:2B"
+      ]
+    }
+  }
+]

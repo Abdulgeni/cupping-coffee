@@ -51,6 +51,9 @@ final class Loader<T> extends ChangeNotifier {
   Future<void> load() => _busy ??= _load().whenComplete(() => _busy = null);
 
   Future<void> _load() async {
+    // A screen may start this while it is being built, when no other screen can change yet.
+    await Future<void>.value();
+    if (_isDisposed) return;
     isLoading = true;
     _tell();
     final slow = Timer(const Duration(seconds: 5), () {

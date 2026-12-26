@@ -55,6 +55,18 @@ pnpm build       # production build
 - The PDF report shows the station, altitude, variety, harvest and grade. The stock, the
   moisture, the lot number and the remarks stay in the lab.
 
+## Labels and table cards
+
+- `GET /v1/lots/:id/labels?count=10` draws labels for sample bags, ten on an A4 page.
+  `GET /v1/sessions/:id/cards` draws one card for each code on a table, for the host only.
+- The cards hold only the code and the name of the session. A lot must never appear on them.
+- The printed codes are links to the website (`WEB_URL`), so any phone camera can read them.
+  A label opens the lot, for judges and admins. A card opens the scoring at that coffee.
+- Android opens these links in the app when the website has
+  `apps/web/public/.well-known/assetlinks.json`. `build-app.sh` writes that file from the
+  key of the app. Put it online before you install the app, because Android asks then.
+- Do not rename the pages `/lots/...` and `/sessions/...`: labels are already printed.
+
 ## Reports and agreement
 
 - `GET /v1/sessions/:id/coffees/:coffeeId/report` draws the one-page PDF. The API makes it,

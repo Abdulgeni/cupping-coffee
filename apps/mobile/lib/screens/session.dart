@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import '../widgets/share_pdf.dart';
 import 'lot.dart';
 import 'results.dart';
 import 'score.dart';
@@ -45,7 +46,11 @@ class _SessionScreenState extends State<SessionScreen> {
     _timer = Timer.periodic(_every, (_) => _look());
     _follow();
     if (widget.scoreCoffeeId case final coffeeId?) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _score(coffeeId));
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        // After a scan this phone may see the session for the first time.
+        if (_loader.value == null) await _loader.load();
+        await _score(coffeeId);
+      });
     }
   }
 
@@ -148,7 +153,7 @@ class _SessionScreenState extends State<SessionScreen> {
         final results? => [
           ResultsView(
             results,
-            onReport: (coffee) => widget.lab.report(session.id, coffee.id),
+            onReport: (coffeeId) => widget.lab.report(session.id, coffeeId),
             onLot: widget.lab.member.maySetTable ? _openLot : null,
           ),
         ],
@@ -165,7 +170,13 @@ class _SessionScreenState extends State<SessionScreen> {
     return [
       padded([
         Freshness(loader: _loader, onRetry: _retry),
-        _Table(session, onScore: _score, onReveal: _reveal, onDelete: _delete),
+        _Table(
+          session,
+          onScore: _score,
+          onReveal: _reveal,
+          onDelete: _delete,
+          onCards: () => widget.lab.cards(session.id),
+        ),
       ]),
     ];
   }
@@ -214,12 +225,14 @@ class _Table extends StatelessWidget {
     required this.onScore,
     required this.onReveal,
     required this.onDelete,
+    required this.onCards,
   });
 
   final SessionDetail session;
   final VoidCallback onScore;
   final VoidCallback onReveal;
   final VoidCallback onDelete;
+  final LoadPdf onCards;
 
   @override
   Widget build(BuildContext context) {
@@ -233,12 +246,22 @@ class _Table extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           session.isHost
-              ? 'Write each code on its bowls. Only you can see the names.'
+              ? 'Put each code beside its bowls. Only you can see the names.'
               : 'The names stay hidden until the reveal.',
           style: quiet,
         ),
         const SizedBox(height: 20),
         _Codes(session.coffees),
+        if (session.isHost)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SharePdf(
+              'Share the table cards',
+              busy: 'Drawing the cards\u2026',
+              name: pdfName(session.name, 'cards'),
+              load: onCards,
+            ),
+          ),
         const SizedBox(height: 36),
         Semantics(header: true, child: Text('The panel', style: title(34))),
         const SizedBox(height: 12),

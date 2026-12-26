@@ -265,11 +265,23 @@ final class Lab {
   }
 
   /// The report for a buyer, drawn by the server.
-  Future<({Uint8List? pdf, String? problem})> report(String sessionId, String coffeeId) async {
-    final answer = await api.pdf('/v1/sessions/$sessionId/coffees/$coffeeId/report');
+  Future<({Uint8List? pdf, String? problem})> report(String sessionId, String coffeeId) => _pdf(
+    '/v1/sessions/$sessionId/coffees/$coffeeId/report',
+    'There is no report for this coffee.',
+  );
+
+  /// The codes to print and put beside the bowls.
+  Future<({Uint8List? pdf, String? problem})> cards(String sessionId) =>
+      _pdf('/v1/sessions/$sessionId/cards', 'There are no cards for this table.');
+
+  /// One page of labels for the sample bags.
+  Future<({Uint8List? pdf, String? problem})> labels(String lotId) =>
+      _pdf('/v1/lots/$lotId/labels', 'There are no labels for this lot.');
+
+  Future<({Uint8List? pdf, String? problem})> _pdf(String path, String none) async {
+    final answer = await api.pdf(path);
     if (answer.data case final Uint8List pdf when answer.ok) return (pdf: pdf, problem: null);
-    const none = 'There is no report for this coffee.';
-    return (pdf: null, problem: problem(answer.status, const {404: none, 409: none}));
+    return (pdf: null, problem: problem(answer.status, {404: none, 409: none}));
   }
 
   bool _hasUnsent(SessionDetail session) => session.coffees.any((coffee) {

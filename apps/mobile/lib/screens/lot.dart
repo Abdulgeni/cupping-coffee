@@ -13,6 +13,7 @@ import '../widgets/bowl.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import '../widgets/share_pdf.dart';
 import 'lot_form.dart';
 import 'new_session.dart';
 import 'session.dart';
@@ -196,6 +197,15 @@ class _LotScreenState extends State<LotScreen> {
             ),
         ],
       ),
+      if (!_isWaiting)
+        Center(
+          child: SharePdf(
+            'Share labels for the bags',
+            busy: 'Drawing the labels\u2026',
+            name: pdfName(lot.name, 'labels'),
+            load: () => widget.lab.labels(lot.id),
+          ),
+        ),
       const SizedBox(height: 32),
       Semantics(header: true, child: Text('About this lot', style: title(34))),
       const SizedBox(height: 12),

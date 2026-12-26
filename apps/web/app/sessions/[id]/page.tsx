@@ -50,7 +50,7 @@ function Table({ session }: { session: SessionDetail }) {
         <h2>On the table</h2>
         <p className="hint">
           {session.isHost
-            ? 'Write each code on its bowls. Only you can see the names.'
+            ? 'Put each code beside its bowls. Only you can see the names.'
             : 'The names stay hidden until the reveal.'}
         </p>
         <ul className="code-cards">
@@ -66,6 +66,17 @@ function Table({ session }: { session: SessionDetail }) {
             </li>
           ))}
         </ul>
+        {session.isHost && (
+          <div className="print">
+            <a href={`/api/v1/sessions/${session.id}/cards`} className="button outline" download>
+              Download the table cards
+            </a>
+            <p className="hint">
+              A PDF with one card for each code, without names. Cuppers scan it and start scoring
+              that coffee.
+            </p>
+          </div>
+        )}
       </section>
       <section>
         <h2>The panel</h2>

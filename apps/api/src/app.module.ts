@@ -12,22 +12,29 @@ import { LotsService } from './lots/lots.service.js';
 import { MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
+import { LabelsController } from './reports/labels.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ScoresController } from './scores.controller.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
-import { AUTH, DB } from './tokens.js';
+import { AUTH, DB, WEB_URL } from './tokens.js';
 
-export type AppParts = { db: Db; auth: Auth };
+export type AppParts = {
+  db: Db;
+  auth: Auth;
+  /** The address that people open, for the links in printed codes. */
+  webUrl: string;
+};
 
 @Module({})
 export class AppModule {
-  static with({ db, auth }: AppParts): DynamicModule {
+  static with({ db, auth, webUrl }: AppParts): DynamicModule {
     return {
       module: AppModule,
       controllers: [
         AgreementController,
         HealthController,
+        LabelsController,
         LoginOptionsController,
         LotsController,
         MembersController,
@@ -39,6 +46,7 @@ export class AppModule {
       providers: [
         { provide: DB, useValue: db },
         { provide: AUTH, useValue: auth },
+        { provide: WEB_URL, useValue: webUrl },
         { provide: APP_GUARD, useClass: SessionGuard },
         AgreementService,
         LotsService,
