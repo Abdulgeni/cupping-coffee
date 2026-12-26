@@ -14,7 +14,7 @@ type Props = { params: Promise<{ id: string; coffeeId: string }> };
 export default async function CoffeePage({ params }: Props) {
   const { id, coffeeId } = await params;
   const home = `/sessions/${encodeURIComponent(id)}`;
-  await requireMember(`${home}/coffees/${encodeURIComponent(coffeeId)}`);
+  const member = await requireMember(`${home}/coffees/${encodeURIComponent(coffeeId)}`);
   const session = await getSession(id);
   if (!session) notFound();
   if (session.status !== 'revealed') redirect(home);
@@ -35,6 +35,7 @@ export default async function CoffeePage({ params }: Props) {
         coffee={coffee}
         cuppers={cuppers}
         protocol={session.protocol}
+        lotId={member.role === 'cupper' ? null : coffee.identity.lotId}
         report={`/api/v1${home}/coffees/${encodeURIComponent(coffeeId)}/report`}
       />
     </main>

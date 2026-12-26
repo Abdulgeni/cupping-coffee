@@ -9,6 +9,8 @@ import { type Doc, FONTS, fitText, LINE_HEIGHT, line } from './type.js';
 type Coffee = SessionResults['coffees'][number] & { average: number };
 export type ReportInput = {
   coffee: Coffee;
+  /** Short facts about the lot, such as the altitude. */
+  facts: string[];
   /** People whose scores count in the average. */
   cuppers: number;
   protocol: SessionDetail['protocol'];
@@ -66,7 +68,7 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
     doc.on('error', reject);
   });
 
-  header(doc, coffee);
+  header(doc, input);
   score(doc, input);
   profile(doc, input);
   footer(doc, `Code ${coffee.code}, cupped blind. Results of ${day.format(revealedAt)}.`, protocol);
@@ -74,7 +76,8 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
   return done;
 }
 
-function header(doc: Doc, { identity, code, notes }: Coffee) {
+function header(doc: Doc, { coffee, facts }: ReportInput) {
+  const { identity, code, notes } = coffee;
   const y = HEADER;
   const { width } = PAGE;
   doc.save().rect(0, 0, width, y).clip();
@@ -93,7 +96,13 @@ function header(doc: Doc, { identity, code, notes }: Coffee) {
     .fill(COLOR.gold);
   brand(doc);
 
-  const name = fitText(doc, identity.name, 'title', { width: 250, height: 122, from: 50, to: 12 });
+  const about = fitText(doc, facts.join(', '), 'text', { width: 250, height: 42, from: 11, to: 7 });
+  const name = fitText(doc, identity.name, 'title', {
+    width: 250,
+    height: facts.length > 0 ? 84 : 122,
+    from: 50,
+    to: 12,
+  });
   const place = fitText(
     doc,
     [PROCESS[identity.process], identity.origin].filter(Boolean).join(', '),
@@ -102,6 +111,19 @@ function header(doc: Doc, { identity, code, notes }: Coffee) {
   );
   // Written from the bottom up, so that a long name grows towards the logo.
   let baseline = 240;
+  if (facts.length > 0) {
+    for (const text of about.lines.toReversed()) {
+      line(doc, text, {
+        x: LEFT,
+        y: baseline,
+        font: 'text',
+        size: about.size,
+        color: COLOR.onDark,
+      });
+      baseline -= about.size * 1.3;
+    }
+    baseline -= 3;
+  }
   for (const text of place.lines.toReversed()) {
     line(doc, text, { x: LEFT, y: baseline, font: 'text', size: place.size, color: COLOR.onDark });
     baseline -= place.size * 1.25;

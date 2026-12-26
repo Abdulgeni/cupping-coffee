@@ -184,6 +184,7 @@ button:disabled {
 }
 .field {
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 .field label {
@@ -195,6 +196,8 @@ button:disabled {
 }
 .field input,
 .field select,
+.field textarea,
+.find input,
 .secret-link input {
   width: 100%;
   height: 56px;
@@ -204,6 +207,11 @@ button:disabled {
   background: #fff;
   color: var(--espresso);
   font: inherit;
+}
+.field textarea {
+  height: auto;
+  padding: 14px 16px;
+  resize: vertical;
 }
 .problem {
   margin: 0;
@@ -538,6 +546,16 @@ a.form-card:hover {
 .coffee-rows .link {
   min-height: 56px;
 }
+/* With lots, the choice has its own line and the typed words come under it. */
+.coffee-rows li[data-lots="true"] > :first-child {
+  grid-column: 1 / -2;
+}
+.coffee-rows li[data-lots="true"] > .link {
+  grid-area: 1 / -2;
+}
+.coffee-rows li[data-lots="true"]:not([data-lot="true"]) {
+  padding-bottom: 24px;
+}
 .link:disabled {
   visibility: hidden;
 }
@@ -782,6 +800,122 @@ a.form-card:hover {
   font-weight: 400;
 }
 
+/* Coffee lots */
+.tabs {
+  display: flex;
+  gap: 24px;
+}
+.tabs a {
+  padding: 10px 0 6px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tabs a[aria-current] {
+  border-color: var(--gold);
+  color: var(--espresso);
+}
+.find {
+  display: flex;
+  flex: 1 1 280px;
+  gap: 8px;
+  max-width: 460px;
+  margin-left: auto;
+}
+.find .button {
+  padding: 0 22px;
+}
+.ranking.lots li {
+  grid-template-columns: 88px minmax(0, 1fr) 200px 170px;
+}
+.ranking .latest {
+  text-align: right;
+}
+.lot-form {
+  display: grid;
+  justify-items: start;
+  gap: 48px;
+  max-width: 960px;
+}
+.lot-form section {
+  width: 100%;
+}
+.lot-form h2 {
+  margin-bottom: 20px;
+}
+.lot-form > .hint {
+  margin: 0 0 -12px;
+}
+.lot-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+  align-items: start;
+}
+.lot-fields .pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.lot-fields .wide {
+  grid-column: 1 / -1;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 0 28px;
+  margin: 0 0 56px;
+}
+.facts div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 110px;
+  gap: 8px 28px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.history h3 {
+  margin: 0 0 2px;
+  font: 600 1.125rem / 1.3 var(--sans);
+  overflow-wrap: anywhere;
+}
+.history a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.history p {
+  margin: 0;
+  color: var(--muted);
+}
+.history .spread-line {
+  margin: 0 9px;
+}
+.history strong {
+  font: 400 2.25rem / 1 var(--serif);
+  text-align: right;
+}
+
 /* One coffee, and the agreement of the panel */
 .coffee {
   display: grid;
@@ -836,6 +970,24 @@ a.form-card:hover {
 .coffee-score .button {
   width: 100%;
   margin-top: 32px;
+}
+.coffee-score .no-score {
+  margin-top: 28px;
+  color: var(--espresso);
+  font: 400 2rem / 1.1 var(--serif);
+}
+.move-lot,
+.to-lot {
+  margin-top: 16px;
+}
+.to-lot {
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.move-lot .problem {
+  margin-top: 12px;
 }
 .coffee-score .wait {
   margin-top: 10px;
@@ -1428,6 +1580,10 @@ a.form-card:hover {
   .photo-top nav {
     column-gap: 18px;
   }
+  /* With three links the logo gets its own line, or one link would drop alone. */
+  .photo-top nav:has(> :nth-child(4)) .brand {
+    flex-basis: 100%;
+  }
   .sheet-top > img {
     opacity: 0.42;
   }
@@ -1458,6 +1614,12 @@ a.form-card:hover {
     min-height: 44px;
     justify-self: start;
   }
+  .coffee-rows li[data-lots="true"] > :first-child {
+    grid-column: 1 / -1;
+  }
+  .coffee-rows li[data-lots="true"] > .link {
+    grid-area: auto;
+  }
   .code-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1479,6 +1641,29 @@ a.form-card:hover {
   }
   .spread {
     grid-column: 1 / -1;
+  }
+  .ranking.lots li {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+  }
+  .ranking.lots .stock {
+    grid-area: 2 / 2 / auto / -1;
+  }
+  .ranking.lots .latest {
+    grid-area: 1 / 3;
+  }
+  .find {
+    max-width: none;
+    order: 3;
+  }
+  .lot-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .history li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .history .spread-line,
+  .history li > span {
+    grid-area: 2 / 1 / auto / -1;
   }
   .to-panel {
     margin-left: 0;

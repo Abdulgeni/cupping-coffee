@@ -13,14 +13,22 @@ export const CoffeeIdentitySchema = z.object({
   name: text(80).min(1),
   origin: text(80),
   process: ProcessSchema,
+  /** The lot it came from, when it was chosen from the list of lots. */
+  lotId: id.nullable(),
 });
+
+/** Either one of the lots, or a coffee that is typed in for this table only. */
+export const NewCoffeeSchema = z.union([
+  z.strictObject({ lotId: id }),
+  CoffeeIdentitySchema.omit({ lotId: true }).strict(),
+]);
 
 export const NewSessionSchema = z.strictObject({
   /** Chosen by the sender. Sending it again after a lost answer makes no second session. */
   id: z.uuid().optional(),
   name: text(80).min(1),
   protocolId: id,
-  coffees: z.array(CoffeeIdentitySchema.strict()).min(1).max(12),
+  coffees: z.array(NewCoffeeSchema).min(1).max(12),
   cupperIds: z
     .array(id)
     .min(1)
@@ -101,6 +109,7 @@ export const SessionPageSchema = pageOf(SessionSummarySchema);
 
 export type Process = z.infer<typeof ProcessSchema>;
 export type CoffeeIdentity = z.infer<typeof CoffeeIdentitySchema>;
+export type NewCoffee = z.infer<typeof NewCoffeeSchema>;
 export type NewSession = z.infer<typeof NewSessionSchema>;
 export type SessionSummary = z.infer<typeof SessionSummarySchema>;
 export type SessionDetail = z.infer<typeof SessionDetailSchema>;

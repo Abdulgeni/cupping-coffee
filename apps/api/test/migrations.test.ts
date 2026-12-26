@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
   cuppingSession,
   invite,
+  lot,
   scoreSheet,
   sessionCoffee,
   sessionCupper,
@@ -35,8 +36,22 @@ const seed = async () => {
     protocolVersion: 1,
     hostId: 'u1',
   });
+  await t.db.insert(lot).values({
+    id: 'l1',
+    name: 'Kochere',
+    region: 'Yirgacheffe',
+    place: '',
+    station: '',
+    process: 'washed',
+    variety: '',
+    bagKg: 60,
+    reference: '',
+    remarks: '',
+    createdBy: 'u1',
+  });
   await t.db.insert(sessionCoffee).values({
     id: 'c1',
+    lotId: 'l1',
     sessionId: 's1',
     code: '417',
     position: 0,

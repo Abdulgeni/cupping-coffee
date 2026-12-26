@@ -1,4 +1,4 @@
-import type { Process, Role } from '@addis/contracts';
+import type { Grade, Process, Role } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
@@ -133,6 +133,37 @@ export const passwordLink = pgTable('password_link', {
   expiresAt: time('expires_at').notNull(),
 });
 
+/** Green coffee in the store. It keeps its history over every table it was on. */
+export const lot = pgTable(
+  'lot',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    region: text('region').notNull(),
+    place: text('place').notNull(),
+    station: text('station').notNull(),
+    process: text('process').$type<Process>().notNull(),
+    variety: text('variety').notNull(),
+    altitudeFrom: integer('altitude_from'),
+    altitudeTo: integer('altitude_to'),
+    harvest: integer('harvest'),
+    grade: text('grade').$type<Grade>(),
+    bags: integer('bags'),
+    bagKg: doublePrecision('bag_kg').notNull(),
+    moisture: doublePrecision('moisture'),
+    reference: text('reference').notNull(),
+    remarks: text('remarks').notNull(),
+    awayAt: time('away_at'),
+    createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('lot_created_idx').on(t.createdAt, t.id),
+    index('lot_created_by_idx').on(t.createdBy),
+  ],
+);
+
 export const cuppingSession = pgTable(
   'cupping_session',
   {
@@ -168,8 +199,11 @@ export const sessionCoffee = pgTable(
     name: text('name').notNull(),
     origin: text('origin').notNull(),
     process: text('process').$type<Process>().notNull(),
+    // The words above are a copy, so a lot can change without changing old results.
+    lotId: text('lot_id').references(() => lot.id),
   },
   (t) => [
+    index('session_coffee_lot_id_idx').on(t.lotId),
     uniqueIndex('session_coffee_code_idx').on(t.sessionId, t.code),
     uniqueIndex('session_coffee_position_idx').on(t.sessionId, t.position),
   ],

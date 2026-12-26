@@ -6,6 +6,10 @@ import {
   InvitePageSchema,
   type LoginOptions,
   LoginOptionsSchema,
+  type LotDetail,
+  LotDetailSchema,
+  type LotPage,
+  LotPageSchema,
   type Member,
   type MemberPage,
   MemberPageSchema,
@@ -76,6 +80,10 @@ export const getSession = (id: string): Promise<SessionDetail | null> =>
   find(`/v1/sessions/${encodeURIComponent(id)}`, SessionDetailSchema);
 export const getResults = (id: string): Promise<SessionResults> =>
   read(`/v1/sessions/${encodeURIComponent(id)}/results`, SessionResultsSchema);
+export const getLot = (id: string): Promise<LotDetail | null> =>
+  find(`/v1/lots/${encodeURIComponent(id)}`, LotDetailSchema);
+export const listLots = (query: Record<string, string>): Promise<LotPage> =>
+  read(`/v1/lots?${new URLSearchParams(query)}`, LotPageSchema);
 export const listSessions = (cursor?: string): Promise<SessionPage> =>
   read(
     `/v1/sessions?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,

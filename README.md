@@ -43,6 +43,18 @@ pnpm build       # production build
   sent when the connection returns.
 - A locked sheet cannot change. The reveal closes the scoring for everyone.
 
+## Coffee lots
+
+- Judges and admins keep green coffee as lots: region, station, altitude, harvest, grade,
+  bags. Only the name is needed. Cuppers do not see the lots.
+- A coffee on a table can come from a lot. The table keeps a copy of its name, origin and
+  process, so changing the lot never changes an old result.
+- A lot shows every cupping after its reveal. Before that, nothing on a lot page may tell
+  that the lot is on a table, because a judge can be a blind cupper there.
+- Lots are put away, not deleted, so their history stays.
+- The PDF report shows the station, altitude, variety, harvest and grade. The stock, the
+  moisture, the lot number and the remarks stay in the lab.
+
 ## Reports and agreement
 
 - `GET /v1/sessions/:id/coffees/:coffeeId/report` draws the one-page PDF. The API makes it,

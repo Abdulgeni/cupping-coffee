@@ -1,0 +1,208 @@
+import type {
+  Lot,
+  LotDetail,
+  LotFields,
+  LotPage,
+  LotQuery,
+  Member,
+  NewLot,
+} from '@addis/contracts';
+import { findProtocol } from '@addis/protocols';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  and,
+  asc,
+  avg,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
+import type { Db } from '../db/client.js';
+import { cursorOf, olderThan } from '../db/page.js';
+import { cuppingSession, lot, scoreSheet, sessionCoffee, sessionCupper } from '../db/schema.js';
+import { summarize } from '../sessions/results.js';
+import { DB } from '../tokens.js';
+
+const HISTORY = 50;
+
+/** A lot page must never tell that the lot is on a table that is still blind. */
+const isRevealed = eq(cuppingSession.status, 'revealed');
+/** Whoever set the table knew the names. */
+const isBlindScore = and(
+  isNotNull(scoreSheet.lockedAt),
+  ne(scoreSheet.memberId, cuppingSession.hostId),
+);
+
+function toLot({ awayAt, createdBy, createdAt, updatedAt, ...fields }: typeof lot.$inferSelect) {
+  return { ...fields, createdAt: createdAt.toISOString(), isAway: awayAt !== null } satisfies Lot;
+}
+
+@Injectable()
+export class LotsService {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  /** Always three queries, however many lots there are. */
+  async list({ limit, cursor, find, away }: LotQuery): Promise<LotPage> {
+    const words = `%${find.replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = await this.db
+      .select()
+      .from(lot)
+      .where(
+        and(
+          away === 'yes' ? isNotNull(lot.awayAt) : isNull(lot.awayAt),
+          find
+            ? or(
+                ...[lot.name, lot.region, lot.place, lot.station, lot.reference].map((column) =>
+                  ilike(column, words),
+                ),
+              )
+            : undefined,
+          cursor ? olderThan(lot, cursor) : undefined,
+        ),
+      )
+      .orderBy(desc(lot.createdAt), desc(lot.id))
+      .limit(limit + 1);
+    const items = rows.slice(0, limit);
+    const last = items.at(-1);
+
+    const cupped = this.db
+      .select({
+        lotId: sessionCoffee.lotId,
+        coffeeId: sql<string>`${sessionCoffee.id}`.as('coffee_id'),
+        revealedAt: cuppingSession.revealedAt,
+        average: avg(scoreSheet.total).mapWith(Number).as('average'),
+        place:
+          sql<number>`row_number() over (partition by ${sessionCoffee.lotId} order by ${cuppingSession.revealedAt} desc, ${sessionCoffee.id})`.as(
+            'place',
+          ),
+        total: sql<number>`count(*) over (partition by ${sessionCoffee.lotId})`.as('total'),
+      })
+      .from(sessionCoffee)
+      .innerJoin(cuppingSession, eq(cuppingSession.id, sessionCoffee.sessionId))
+      .innerJoin(scoreSheet, eq(scoreSheet.coffeeId, sessionCoffee.id))
+      .where(
+        and(
+          inArray(
+            sessionCoffee.lotId,
+            items.map((item) => item.id),
+          ),
+          isRevealed,
+          isBlindScore,
+        ),
+      )
+      .groupBy(sessionCoffee.id, cuppingSession.id)
+      .as('cupped');
+    const latest = await this.db.select().from(cupped).where(eq(cupped.place, 1));
+    const sheets = await this.blindSheets(latest.map((row) => row.coffeeId));
+
+    return {
+      items: items.map((item) => {
+        const found = latest.find((row) => row.lotId === item.id);
+        return {
+          ...toLot(item),
+          cuppings: Number(found?.total ?? 0),
+          latest: found?.revealedAt
+            ? {
+                coffeeId: found.coffeeId,
+                average: found.average,
+                revealedAt: found.revealedAt.toISOString(),
+                notes: summarize(sheets.filter((s) => s.coffeeId === found.coffeeId)).notes,
+              }
+            : null,
+        };
+      }),
+      nextCursor: last && rows.length > limit ? cursorOf(last) : null,
+    };
+  }
+
+  async create({ id, lot: fields }: NewLot, by: Member): Promise<{ id: string }> {
+    const [made] = await this.db
+      .insert(lot)
+      // The time is set here because the page cursor needs whole milliseconds.
+      .values({ ...fields, id, createdBy: by.id, createdAt: new Date() })
+      .onConflictDoNothing()
+      .returning({ id: lot.id });
+    if (made) return made;
+    const [known] = await this.db.select({ by: lot.createdBy }).from(lot).where(eq(lot.id, id));
+    // The same person sent it again because the first answer got lost.
+    if (known?.by !== by.id) throw new ConflictException('This lot already exists');
+    return { id };
+  }
+
+  async update(id: string, change: LotFields | { awayAt: Date | null }): Promise<void> {
+    const changed = await this.db
+      .update(lot)
+      .set(change)
+      .where(eq(lot.id, id))
+      .returning({ id: lot.id });
+    if (changed.length === 0) throw notFound();
+  }
+
+  async detail(id: string, member: Member): Promise<LotDetail> {
+    const found = await this.find(id);
+    const coffees = await this.db
+      .select({
+        id: sessionCoffee.id,
+        session: cuppingSession,
+        cupperId: sessionCupper.memberId,
+      })
+      .from(sessionCoffee)
+      .innerJoin(cuppingSession, eq(cuppingSession.id, sessionCoffee.sessionId))
+      .leftJoin(
+        sessionCupper,
+        and(eq(sessionCupper.sessionId, cuppingSession.id), eq(sessionCupper.memberId, member.id)),
+      )
+      .where(and(eq(sessionCoffee.lotId, id), isRevealed))
+      .orderBy(desc(cuppingSession.revealedAt), asc(sessionCoffee.id))
+      .limit(HISTORY);
+    const sheets = await this.blindSheets(coffees.map((coffee) => coffee.id));
+    return {
+      ...toLot(found),
+      cuppings: coffees.flatMap(({ id: coffeeId, session, cupperId }) => {
+        if (!session.revealedAt) return [];
+        const counted = sheets.filter((sheet) => sheet.coffeeId === coffeeId);
+        const mayOpen =
+          member.role === 'admin' || session.hostId === member.id || cupperId !== null;
+        const form = findProtocol(session.protocolId, session.protocolVersion);
+        return {
+          coffeeId,
+          sessionId: mayOpen ? session.id : null,
+          sessionName: session.name,
+          revealedAt: session.revealedAt.toISOString(),
+          form: { id: session.protocolId, name: form?.name ?? session.protocolId },
+          cuppers: counted.length,
+          ...summarize(counted),
+        };
+      }),
+    };
+  }
+
+  async find(id: string) {
+    const [found] = await this.db.select().from(lot).where(eq(lot.id, id));
+    if (!found) throw notFound();
+    return found;
+  }
+
+  /** The scores that count, of coffees that are already known to be revealed. */
+  private async blindSheets(coffeeIds: string[]) {
+    const rows = await this.db
+      .select({
+        coffeeId: scoreSheet.coffeeId,
+        total: scoreSheet.total,
+        notes: scoreSheet.notes,
+      })
+      .from(scoreSheet)
+      .innerJoin(sessionCoffee, eq(sessionCoffee.id, scoreSheet.coffeeId))
+      .innerJoin(cuppingSession, eq(cuppingSession.id, sessionCoffee.sessionId))
+      .where(and(inArray(scoreSheet.coffeeId, coffeeIds), isRevealed, isBlindScore));
+    return rows.map((row) => ({ ...row, total: row.total ?? 0 }));
+  }
+}
+
+const notFound = () => new NotFoundException('This lot does not exist');

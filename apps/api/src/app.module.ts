@@ -7,6 +7,8 @@ import { SessionGuard } from './auth/guard.js';
 import type { Db } from './db/client.js';
 import { HealthController } from './health.controller.js';
 import { LoginOptionsController } from './login-options.controller.js';
+import { LotsController } from './lots/lots.controller.js';
+import { LotsService } from './lots/lots.service.js';
 import { MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
@@ -27,6 +29,7 @@ export class AppModule {
         AgreementController,
         HealthController,
         LoginOptionsController,
+        LotsController,
         MembersController,
         ProtocolsController,
         ReportsController,
@@ -38,6 +41,7 @@ export class AppModule {
         { provide: AUTH, useValue: auth },
         { provide: APP_GUARD, useClass: SessionGuard },
         AgreementService,
+        LotsService,
         MembersService,
         SessionsService,
       ],

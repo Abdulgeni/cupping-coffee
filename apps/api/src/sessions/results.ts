@@ -3,13 +3,8 @@ import type { Sheet } from '@addis/protocols';
 
 type Coffee = CoffeeIdentity & { id: string; code: string };
 type Cupper = SessionResults['cuppers'][number];
-type LockedScore = {
-  coffeeId: string;
-  cupperId: string;
-  total: number;
-  notes: string[];
-  sheet: Sheet;
-};
+type Score = { total: number; notes: string[] };
+type LockedScore = Score & { coffeeId: string; cupperId: string; sheet: Sheet };
 
 const mean = (values: number[]) =>
   values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -30,6 +25,20 @@ function countCups(sheets: Sheet[]) {
   return { clean: clean.length, total: cups.length };
 }
 
+/** What a panel found in one coffee. */
+export function summarize(scores: Score[]) {
+  const counts = new Map<string, number>();
+  for (const note of scores.flatMap((score) => score.notes)) {
+    counts.set(note, (counts.get(note) ?? 0) + 1);
+  }
+  return {
+    average: mean(scores.map((score) => score.total)),
+    notes: [...counts]
+      .map(([note, count]) => ({ id: note, count }))
+      .toSorted((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
+  };
+}
+
 /** Best coffee first. Only blind scores count, and unscored coffees go last. */
 export function rankCoffees(
   coffees: Coffee[],
@@ -37,24 +46,17 @@ export function rankCoffees(
   scores: LockedScore[],
 ): SessionResults {
   const blind = new Set(cuppers.filter((cupper) => cupper.isBlind).map((cupper) => cupper.id));
-  const ranked = coffees.map(({ id, code, name, origin, process }) => {
+  const ranked = coffees.map(({ id, code, name, origin, process, lotId }) => {
     const own = cuppers.flatMap((cupper) =>
       scores.filter((score) => score.coffeeId === id && score.cupperId === cupper.id),
     );
     const counted = own.filter((score) => blind.has(score.cupperId));
     const sheets = counted.map((score) => score.sheet);
-    const counts = new Map<string, number>();
-    for (const note of counted.flatMap((score) => score.notes)) {
-      counts.set(note, (counts.get(note) ?? 0) + 1);
-    }
     return {
       id,
       code,
-      identity: { name, origin, process },
-      average: mean(counted.map((score) => score.total)),
-      notes: [...counts]
-        .map(([note, count]) => ({ id: note, count }))
-        .toSorted((a, b) => b.count - a.count || a.id.localeCompare(b.id)),
+      identity: { name, origin, process, lotId },
+      ...summarize(counted),
       profile: profileOf(sheets),
       cups: countCups(sheets),
       scores: own.map(({ cupperId, total, sheet }) => ({

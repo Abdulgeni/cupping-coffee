@@ -1,29 +1,48 @@
 'use client';
 
-import { type CoffeeIdentity, type Member, type Process, ProcessSchema } from '@addis/contracts';
+import {
+  type LotSummary,
+  type Member,
+  type NewSession as NewTable,
+  type Process,
+  ProcessSchema,
+} from '@addis/contracts';
 import type { Protocol } from '@addis/protocols';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useRef, useState } from 'react';
 import { problem, send } from '@/lib/send';
-import { PROCESSES } from '@/lib/words';
+import { describeLot, PROCESSES } from '@/lib/words';
 import { Field } from './field';
 
 const MAX_COFFEES = 12;
-type Row = CoffeeIdentity & { key: number };
-const blank = (key: number): Row => ({ key, name: '', origin: '', process: 'washed' });
+/** The lot is empty when the coffee is typed in. */
+type Row = { key: number; lotId: string; name: string; origin: string; process: Process };
+const blank = (key: number): Row => ({ key, lotId: '', name: '', origin: '', process: 'washed' });
 
-type Props = { me: Member; members: Member[]; protocols: Protocol[]; suggestedName: string };
+type Props = {
+  me: Member;
+  members: Member[];
+  protocols: Protocol[];
+  lots: LotSummary[];
+  /** The lot that somebody wants to cup now. */
+  firstLotId?: string;
+  suggestedName: string;
+};
 
-export function NewSession({ me, members, protocols, suggestedName }: Props) {
+export function NewSession({ me, members, protocols, lots, firstLotId, suggestedName }: Props) {
   const router = useRouter();
   const nextKey = useRef(3);
   // The same table keeps its id when it is sent again after a lost answer.
   const sent = useRef({ id: '', table: '' });
-  const [coffees, setCoffees] = useState<Row[]>(() => [0, 1, 2].map(blank));
+  const [coffees, setCoffees] = useState<Row[]>(() => {
+    const lotId = lots.find((lot) => lot.id === firstLotId)?.id ?? '';
+    return [{ ...blank(0), lotId }, blank(1), blank(2)];
+  });
   const [cuppers, setCuppers] = useState<string[]>([]);
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
 
-  const edit = (key: number, change: Partial<CoffeeIdentity>) =>
+  const edit = (key: number, change: Partial<Row>) =>
     setCoffees((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
   const toggle = (id: string) => {
     setCuppers((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -37,10 +56,12 @@ export function NewSession({ me, members, protocols, suggestedName }: Props) {
     setState({ busy: true });
     const table = {
       name: String(form.get('name')),
-      protocolId: form.get('protocol'),
-      coffees: coffees.map(({ name, origin, process }) => ({ name, origin, process })),
+      protocolId: String(form.get('protocol')),
+      coffees: coffees.map(({ lotId, name, origin, process }) =>
+        lotId ? { lotId } : { name, origin, process },
+      ),
       cupperIds: cuppers,
-    };
+    } satisfies NewTable;
     const content = JSON.stringify(table);
     if (sent.current.table !== content) {
       sent.current = { id: crypto.randomUUID(), table: content };
@@ -56,44 +77,73 @@ export function NewSession({ me, members, protocols, suggestedName }: Props) {
       <section>
         <h2>Coffees</h2>
         <p className="hint">Only you see these names until the reveal. Cuppers see codes.</p>
+        {lots.length === 0 && (
+          <p className="hint">
+            Tip: <Link href="/lots/new">save a coffee as a lot</Link>, and every table adds to its
+            history.
+          </p>
+        )}
         <ol className="coffee-rows">
           {coffees.map((coffee, index) => (
-            <li key={coffee.key}>
-              <div className="field">
-                <label htmlFor={`name-${coffee.key}`}>Coffee {index + 1}</label>
-                <input
-                  id={`name-${coffee.key}`}
-                  value={coffee.name}
-                  placeholder="Lot or farm name"
-                  maxLength={80}
-                  required
-                  onChange={(e) => edit(coffee.key, { name: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor={`origin-${coffee.key}`}>Origin</label>
-                <input
-                  id={`origin-${coffee.key}`}
-                  value={coffee.origin}
-                  placeholder="Yirgacheffe"
-                  maxLength={80}
-                  onChange={(e) => edit(coffee.key, { origin: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor={`process-${coffee.key}`}>Process</label>
-                <select
-                  id={`process-${coffee.key}`}
-                  value={coffee.process}
-                  onChange={(e) => edit(coffee.key, { process: e.target.value as Process })}
-                >
-                  {ProcessSchema.options.map((process) => (
-                    <option key={process} value={process}>
-                      {PROCESSES[process]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <li key={coffee.key} data-lots={lots.length > 0} data-lot={coffee.lotId !== ''}>
+              {lots.length > 0 && (
+                <div className="field">
+                  <label htmlFor={`lot-${coffee.key}`}>Coffee {index + 1}</label>
+                  <select
+                    id={`lot-${coffee.key}`}
+                    value={coffee.lotId}
+                    onChange={(e) => edit(coffee.key, { lotId: e.target.value })}
+                  >
+                    <option value="">Type it in</option>
+                    {lots.map((lot) => (
+                      <option key={lot.id} value={lot.id}>
+                        {[lot.name, describeLot(lot)].filter(Boolean).join(', ')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {coffee.lotId === '' && (
+                <>
+                  <div className="field">
+                    <label htmlFor={`name-${coffee.key}`}>
+                      {lots.length > 0 ? 'Name' : `Coffee ${index + 1}`}
+                    </label>
+                    <input
+                      id={`name-${coffee.key}`}
+                      value={coffee.name}
+                      placeholder="Lot or farm name"
+                      maxLength={80}
+                      required
+                      onChange={(e) => edit(coffee.key, { name: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`origin-${coffee.key}`}>Origin</label>
+                    <input
+                      id={`origin-${coffee.key}`}
+                      value={coffee.origin}
+                      placeholder="Yirgacheffe"
+                      maxLength={80}
+                      onChange={(e) => edit(coffee.key, { origin: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`process-${coffee.key}`}>Process</label>
+                    <select
+                      id={`process-${coffee.key}`}
+                      value={coffee.process}
+                      onChange={(e) => edit(coffee.key, { process: e.target.value as Process })}
+                    >
+                      {ProcessSchema.options.map((process) => (
+                        <option key={process} value={process}>
+                          {PROCESSES[process]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
               <button
                 type="button"
                 className="link"

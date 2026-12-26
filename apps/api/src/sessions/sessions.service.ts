@@ -1,8 +1,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type {
+  CoffeeIdentity,
   LockedSheet,
   Member,
+  NewCoffee,
   NewSession,
   PageQuery,
   SavedSheet,
@@ -27,22 +29,12 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-  type SQL,
-  sql,
-} from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
+import { cursorOf, olderThan } from '../db/page.js';
 import {
   cuppingSession,
+  lot,
   sessionCoffee,
   sessionCupper,
   scoreSheet as sheets,
@@ -136,7 +128,7 @@ export class SessionsService {
         throw new ConflictException('This session already exists');
       }
       await tx.insert(sessionCoffee).values(
-        shuffled(input.coffees).map((coffee, position) => ({
+        shuffled(await this.identify(tx, input.coffees)).map((coffee, position) => ({
           ...coffee,
           id: randomUUID(),
           sessionId: id,
@@ -165,7 +157,7 @@ export class SessionsService {
           member.role === 'admin'
             ? undefined
             : or(eq(cuppingSession.hostId, member.id), isNotNull(sessionCupper.memberId)),
-          cursor ? before(cursor) : undefined,
+          cursor ? olderThan(cuppingSession, cursor) : undefined,
         ),
       )
       .orderBy(desc(cuppingSession.createdAt), desc(cuppingSession.id))
@@ -214,7 +206,7 @@ export class SessionsService {
           mineLeft: cupperId ? coffeeCount - (of(locked)?.mine ?? 0) : null,
         };
       }),
-      nextCursor: last && rows.length > limit ? `${last.createdAt.toISOString()}_${last.id}` : null,
+      nextCursor: last && rows.length > limit ? cursorOf(last) : null,
     };
   }
 
@@ -250,10 +242,10 @@ export class SessionsService {
       revealedAt: session.revealedAt?.toISOString() ?? null,
       isHost,
       protocol: protocolOf(session),
-      coffees: coffees.map(({ id: coffeeId, code, name, origin, process }) => ({
+      coffees: coffees.map(({ id: coffeeId, code, name, origin, process, lotId }) => ({
         id: coffeeId,
         code,
-        identity: maySeeNames ? { name, origin, process } : null,
+        identity: maySeeNames ? { name, origin, process, lotId } : null,
       })),
       cuppers,
       mySheets: cuppers.some((cupper) => cupper.id === member.id)
@@ -379,6 +371,19 @@ export class SessionsService {
     );
   }
 
+  /** Looks up the coffees that come from the list of lots. */
+  private async identify(tx: Tx, coffees: NewCoffee[]): Promise<CoffeeIdentity[]> {
+    const ids = coffees.flatMap((coffee) => ('lotId' in coffee ? coffee.lotId : []));
+    const lots = await tx.select().from(lot).where(inArray(lot.id, ids));
+    return coffees.map((coffee) => {
+      if (!('lotId' in coffee)) return { ...coffee, lotId: null };
+      const found = lots.find(({ id }) => id === coffee.lotId);
+      if (!found) throw new BadRequestException('One of the lots does not exist');
+      const { id: lotId, name, region, place, process } = found;
+      return { name, origin: region || place, process, lotId };
+    });
+  }
+
   private coffeesOf(id: string) {
     return this.db
       .select()
@@ -460,10 +465,3 @@ export class SessionsService {
 }
 
 const stale = () => new ConflictException('This sheet was changed on another device');
-
-function before(cursor: string): SQL {
-  const [time = '', id = ''] = cursor.split('_');
-  const date = new Date(time);
-  if (Number.isNaN(date.getTime())) throw new BadRequestException('This page does not exist');
-  return sql`(${cuppingSession.createdAt}, ${cuppingSession.id}) < (${date.toISOString()}::timestamptz, ${id})`;
-}

@@ -1,5 +1,6 @@
 import type { SessionResults } from '@addis/contracts';
 import { findNote, noteColors, type Protocol } from '@addis/protocols';
+import Link from 'next/link';
 import { plural } from '@/lib/words';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
@@ -8,11 +9,13 @@ type Props = {
   coffee: SessionResults['coffees'][number];
   cuppers: SessionResults['cuppers'];
   protocol: Protocol;
+  /** Null for people who do not see the lots, or when it is not from a lot. */
+  lotId: string | null;
   /** Where the PDF is. */
   report: string;
 };
 
-export function CoffeeProfile({ coffee, cuppers, protocol, report }: Props) {
+export function CoffeeProfile({ coffee, cuppers, protocol, lotId, report }: Props) {
   const isBlind = (id: string) => cuppers.some((cupper) => cupper.id === id && cupper.isBlind);
   const nameOf = (id: string) => cuppers.find((cupper) => cupper.id === id)?.name ?? '';
   const counted = coffee.scores.filter((score) => isBlind(score.cupperId)).length;
@@ -48,6 +51,11 @@ export function CoffeeProfile({ coffee, cuppers, protocol, report }: Props) {
             </a>
             <p className="wait">It takes a few seconds to draw.</p>
           </>
+        )}
+        {lotId && (
+          <Link href={`/lots/${lotId}`} className="to-lot">
+            See the whole history of this lot
+          </Link>
         )}
       </section>
       <section>

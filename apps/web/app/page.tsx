@@ -19,6 +19,7 @@ export default async function Home({ searchParams }: Props) {
   return (
     <main>
       <PhotoHeader photo={table} title={`Welcome, ${member.name}`}>
+        {mayStart && <Link href="/lots">Lots</Link>}
         {member.role === 'admin' && <Link href="/team">Team</Link>}
       </PhotoHeader>
       <section className="page">
