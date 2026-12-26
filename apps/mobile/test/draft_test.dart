@@ -1,4 +1,5 @@
 import 'package:addis_cupping/core/draft.dart';
+import 'package:addis_cupping/core/lot.dart';
 import 'package:addis_cupping/core/models.dart';
 import 'package:addis_cupping/core/words.dart';
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
@@ -31,6 +32,49 @@ void main() {
     expect(draft.missing, 'Choose who will cup.');
     draft.toggleCupper('hanna');
     expect(draft.missing, isNull);
+  });
+
+  test('a lot takes the first empty place, once, and only its id is sent', () {
+    late Json kept;
+    final draft = SessionDraft(name: 'Table', keep: (json) => kept = json);
+    draft.coffees.first.name = 'Typed';
+    final lot = Lot.fromJson({
+      ...LotDraft.fresh(DateTime(2026, 12)).check().fields ?? const {},
+      'name': 'Kochere',
+      for (final key in ['region', 'place', 'station', 'variety', 'reference', 'remarks']) key: '',
+      'process': 'washed',
+      'bagKg': 60,
+      'id': 'l1',
+      'isAway': false,
+    });
+    draft
+      ..addLot(lot)
+      ..addLot(lot);
+    expect([for (final coffee in draft.coffees) coffee.name], ['Typed', 'Kochere', '']);
+    final again = SessionDraft(name: '', keep: (_) {}, saved: kept);
+    expect((again.toRequest('form')['coffees'] as List<dynamic>).take(2), [
+      {'name': 'Typed', 'origin': '', 'process': 'washed'},
+      {'lotId': 'l1'},
+    ]);
+  });
+
+  test('still reads a table that was kept before there were lots', () {
+    final draft = SessionDraft(
+      name: '',
+      keep: (_) {},
+      saved: {
+        'name': 'Old table',
+        'protocolId': null,
+        'coffees': [
+          {'name': 'Uraga', 'origin': 'Guji', 'process': 'natural'},
+        ],
+        'cupperIds': ['hanna'],
+        'sentId': null,
+        'sentTable': null,
+      },
+    );
+    expect(draft.name, 'Old table');
+    expect(draft.coffees.single.lotId, isNull);
   });
 
   test('starts empty when the saved table cannot be read', () {

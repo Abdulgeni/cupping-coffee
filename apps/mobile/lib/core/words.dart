@@ -44,11 +44,51 @@ String dayOf(DateTime time) {
   return '${_days[t.weekday - 1]} ${t.day} ${_months[t.month - 1]}';
 }
 
+/// 26 December 2026
+String dateOf(DateTime time) {
+  final t = _inAddis(time);
+  return '${t.day} ${_months[t.month - 1]} ${t.year}';
+}
+
 String timeOf(DateTime time) {
   final t = _inAddis(time);
   String two(int n) => '$n'.padLeft(2, '0');
   return '${two(t.hour)}:${two(t.minute)}';
 }
+
+/// 7,200 and 10.8, the way buyers write them.
+String amount(num value) {
+  final whole = value.truncate();
+  final tenths = ((value - whole) * 10).round();
+  if (tenths == 10) return amount(whole + 1);
+  final thousands = '$whole'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+  return tenths == 0 ? thousands : '$thousands.$tenths';
+}
+
+const grades = ['1', '2', '3', '4', '5', 'UG'];
+String gradeName(String grade) => grade == 'UG' ? 'Under grade' : 'Grade $grade';
+
+/// The harvest runs from one year into the next.
+String harvestName(int year) => '$year/${'${(year + 1) % 100}'.padLeft(2, '0')}';
+
+/// The picking starts around October, so in March it is still the harvest of last year.
+int harvestOf(DateTime time) => time.month < 10 ? time.year - 1 : time.year;
+
+String altitudeName(int from, int? to) =>
+    '${amount(from)}${to == null || to == from ? '' : ' to ${amount(to)}'} m';
+
+const regions = [
+  'Yirgacheffe',
+  'Sidama',
+  'Guji',
+  'Limu',
+  'Jimma',
+  'Nekemte',
+  'Harar',
+  'Kaffa',
+  'Bench Maji',
+  'West Arsi',
+];
 
 const roles = {
   'cupper': 'Cupper: scores coffees',

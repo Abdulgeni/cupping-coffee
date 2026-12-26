@@ -10,6 +10,7 @@ import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import 'lots.dart';
 import 'new_session.dart';
 import 'session.dart';
 import 'team.dart';
@@ -83,7 +84,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
     await confirm(
       context,
       question: 'Sign out?',
-      details: 'Some scores on this phone have not reached the server yet. They will be lost.',
+      details:
+          'Some scores or lots on this phone have not reached the server yet. They will be lost.',
       action: 'Sign out and lose them',
       run: () async {
         await account.signOut();
@@ -128,6 +130,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
                         _lab.hasDraft ? 'Go on setting the table' : 'New session',
                         onPressed: () => _show(NewSessionScreen(lab: _lab)),
                       ),
+                      const SizedBox(height: 12),
+                      OutlineButton('Coffee lots', onPressed: () => _show(LotsScreen(lab: _lab))),
                       const SizedBox(height: 20),
                     ],
                     Freshness(loader: loader, onRetry: _reload),

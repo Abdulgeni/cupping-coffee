@@ -3,19 +3,24 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/draft.dart';
 import '../core/lab.dart';
+import '../core/lot.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/choices.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import 'lots.dart';
 import 'session.dart';
 
 /// Setting the table: the coffees, the form and who will cup.
 class NewSessionScreen extends StatefulWidget {
-  const NewSessionScreen({super.key, required this.lab});
+  const NewSessionScreen({super.key, required this.lab, this.lot});
 
   final Lab lab;
+
+  /// Goes on the table straight away, next to what is there already.
+  final Lot? lot;
 
   @override
   State<NewSessionScreen> createState() => _NewSessionScreenState();
@@ -30,6 +35,7 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.lot case final lot?) _draft.addLot(lot);
     _load();
   }
 
@@ -48,6 +54,16 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
       context,
       MaterialPageRoute<void>(builder: (_) => NewSessionScreen(lab: widget.lab)),
     );
+  }
+
+  Future<void> _choose(int place) async {
+    FocusScope.of(context).unfocus();
+    final lot = await Navigator.push(
+      context,
+      MaterialPageRoute<Lot>(builder: (_) => LotsScreen(lab: widget.lab, isChoosing: true)),
+    );
+    if (lot == null || !mounted) return;
+    _draft.change(() => _draft.coffees[place] = DraftCoffee.of(lot));
   }
 
   Future<void> _set() async {
@@ -139,6 +155,7 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
         number: i + 1,
         coffee: coffee,
         onChange: _draft.change,
+        onChoose: () => _choose(i),
         onRemove: _draft.coffees.length == 1
             ? null
             : () => _draft.change(() => _draft.coffees.remove(coffee)),
@@ -202,12 +219,14 @@ class _CoffeeFields extends StatefulWidget {
     required this.number,
     required this.coffee,
     required this.onChange,
+    required this.onChoose,
     required this.onRemove,
   });
 
   final int number;
   final DraftCoffee coffee;
   final void Function(VoidCallback edit) onChange;
+  final VoidCallback onChoose;
   final VoidCallback? onRemove;
 
   @override
@@ -215,8 +234,11 @@ class _CoffeeFields extends StatefulWidget {
 }
 
 class _CoffeeFieldsState extends State<_CoffeeFields> {
-  late final _name = TextEditingController(text: widget.coffee.name);
-  late final _origin = TextEditingController(text: widget.coffee.origin);
+  // With a lot, these start empty: its words are not typed words.
+  late final _name = TextEditingController(text: _isTyped ? widget.coffee.name : '');
+  late final _origin = TextEditingController(text: _isTyped ? widget.coffee.origin : '');
+
+  bool get _isTyped => widget.coffee.lotId == null;
 
   @override
   void dispose() {
@@ -242,48 +264,89 @@ class _CoffeeFieldsState extends State<_CoffeeFields> {
               if (widget.onRemove != null) LinkButton('Remove', onPressed: widget.onRemove),
             ],
           ),
-          const SizedBox(height: 8),
-          Labelled(
-            'Lot or farm name',
-            child: TextField(
-              controller: _name,
-              maxLength: 80,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(counterText: ''),
-              onChanged: (text) => widget.onChange(() => coffee.name = text),
+          if (coffee.lotId != null)
+            ..._chosenLot(coffee)
+          else ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LinkButton('Choose from your lots', onPressed: widget.onChoose),
             ),
-          ),
-          const SizedBox(height: 14),
-          Labelled(
-            'Origin',
-            child: TextField(
-              controller: _origin,
-              maxLength: 80,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(counterText: '', hintText: 'Yirgacheffe'),
-              onChanged: (text) => widget.onChange(() => coffee.origin = text),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final MapEntry(key: id, value: name) in processes.entries)
-                Choice(
-                  isChosen: coffee.process == id,
-                  onTap: () => widget.onChange(() => coffee.process = id),
-                  color: coffee.process == id ? Palette.chosen : Palette.crema,
-                  radius: 24,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                  child: Text(name, style: coffee.process == id ? bold : null),
-                ),
-            ],
-          ),
+            ..._typed(coffee),
+          ],
         ],
       ),
     );
   }
+
+  List<Widget> _chosenLot(DraftCoffee coffee) => [
+    const SizedBox(height: 8),
+    Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+      decoration: BoxDecoration(color: Palette.crema, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(coffee.name, style: bold),
+          Text(coffee.origin, style: quiet),
+          Wrap(
+            spacing: 24,
+            children: [
+              LinkButton('Choose another', onPressed: widget.onChoose),
+              LinkButton(
+                'Type it in',
+                onPressed: () => widget.onChange(() {
+                  coffee
+                    ..lotId = null
+                    ..name = _name.text
+                    ..origin = _origin.text;
+                }),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  ];
+
+  List<Widget> _typed(DraftCoffee coffee) => [
+    Labelled(
+      'Lot or farm name',
+      child: TextField(
+        controller: _name,
+        maxLength: 80,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(counterText: ''),
+        onChanged: (text) => widget.onChange(() => coffee.name = text),
+      ),
+    ),
+    const SizedBox(height: 14),
+    Labelled(
+      'Origin',
+      child: TextField(
+        controller: _origin,
+        maxLength: 80,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        decoration: const InputDecoration(counterText: '', hintText: 'Yirgacheffe'),
+        onChanged: (text) => widget.onChange(() => coffee.origin = text),
+      ),
+    ),
+    const SizedBox(height: 14),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final MapEntry(key: id, value: name) in processes.entries)
+          Choice(
+            isChosen: coffee.process == id,
+            onTap: () => widget.onChange(() => coffee.process = id),
+            color: coffee.process == id ? Palette.chosen : Palette.crema,
+            radius: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            child: Text(name, style: coffee.process == id ? bold : null),
+          ),
+      ],
+    ),
+  ];
 }

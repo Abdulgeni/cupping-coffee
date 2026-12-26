@@ -1,0 +1,349 @@
+import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../core/api.dart';
+import '../core/lab.dart';
+import '../core/loader.dart';
+import '../core/lot.dart';
+import '../core/lots.dart';
+import '../core/words.dart';
+import '../theme.dart';
+import '../widgets/bowl.dart';
+import '../widgets/controls.dart';
+import '../widgets/freshness.dart';
+import '../widgets/photo_header.dart';
+import 'lot_form.dart';
+import 'new_session.dart';
+import 'session.dart';
+
+/// One lot: what is known about it, and every cupping after its reveal.
+class LotScreen extends StatefulWidget {
+  const LotScreen({super.key, required this.lab, required this.lotId});
+
+  final Lab lab;
+  final String lotId;
+
+  @override
+  State<LotScreen> createState() => _LotScreenState();
+}
+
+class _LotScreenState extends State<LotScreen> {
+  late final Loader<LotDetail> _loader = _lots.detail(widget.lotId);
+  bool _isMoving = false;
+  String? _problem;
+
+  Lots get _lots => widget.lab.lots;
+  bool get _isWaiting => _lots.isWaiting(widget.lotId);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _lots.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    _lots.removeListener(_follow);
+    super.dispose();
+  }
+
+  bool _wasWaiting = false;
+
+  /// As soon as the server has the lot, its own version is shown.
+  void _follow() {
+    if (_wasWaiting && !_isWaiting) _loader.load();
+    _wasWaiting = _isWaiting;
+  }
+
+  Future<void> _load() async {
+    _wasWaiting = _isWaiting;
+    if (_isWaiting) return _lots.send();
+    await _loader.load();
+  }
+
+  Future<void> _show(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) await _load();
+  }
+
+  Future<void> _move(Lot lot) async {
+    setState(() {
+      _isMoving = true;
+      _problem = null;
+    });
+    final problem = await _lots.move(lot.id, isAway: !lot.isAway);
+    if (!mounted) return;
+    setState(() {
+      _isMoving = false;
+      _problem = problem;
+    });
+  }
+
+  Future<void> _discard() async {
+    final isDone = await confirm(
+      context,
+      question: 'Throw this lot away?',
+      details: 'It is only on this phone. This cannot be undone.',
+      action: 'Throw it away',
+      run: () async {
+        _lots.discard(widget.lotId);
+        return null;
+      },
+    );
+    if (isDone && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: RefreshIndicator(
+      onRefresh: _load,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_loader, _lots]),
+        builder: (context, _) {
+          final detail = _loader.value;
+          // The words on this phone are the newest ones until the server has them.
+          final lot = _isWaiting || detail == null ? _lots.find(widget.lotId) : detail.lot;
+          return ListView(
+            padding: EdgeInsets.zero,
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              PhotoHeader(
+                photo: 'lots',
+                focus: const Alignment(0, 0.3),
+                title: lot?.name ?? (_loader.isMissing ? 'Not here' : 'Loading\u2026'),
+                lead: lot?.about,
+                leading: const HeaderBack(),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(gap, 8, gap, 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: lot == null ? _nothing() : _all(lot, detail),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+
+  List<Widget> _nothing() => [
+    if (_loader.failure case final failure?)
+      Notice(
+        failure == 404
+            ? 'This lot does not exist any more.'
+            : 'This lot is not on your phone yet. ${problem(failure)}',
+        isProblem: true,
+        action: 'Try again',
+        onAction: _load,
+      )
+    else ...const [Skeleton(height: 220), Skeleton()],
+  ];
+
+  List<Widget> _all(Lot lot, LotDetail? detail) {
+    final cuppings = _isWaiting ? const <LotCupping>[] : detail?.cuppings;
+    final scored = cuppings?.where((cupping) => cupping.average != null).firstOrNull;
+    return [
+      if (_lots.refusalOf(lot.id) case final refusal?) ...[
+        Notice(
+          'The server did not take this lot. $refusal',
+          isProblem: true,
+          action: 'Throw it away',
+          onAction: _discard,
+        ),
+        const SizedBox(height: 24),
+      ] else if (_isWaiting) ...[
+        Notice(
+          'This lot is kept on your phone, and goes to the server when there is internet.',
+          action: 'Send now',
+          onAction: _load,
+        ),
+        const SizedBox(height: 24),
+      ] else
+        Freshness(loader: _loader, onRetry: _load),
+      _Score(lot, scored, isLoading: cuppings == null && _loader.failure == null),
+      const SizedBox(height: 28),
+      if (_problem case final problem?) ...[
+        Notice(problem, isProblem: true),
+        const SizedBox(height: 16),
+      ],
+      if (lot.isAway)
+        const Notice('This lot is put away, so it is not offered for new tables.')
+      else
+        GoldButton(
+          'Cup this lot',
+          onPressed: () => _show(NewSessionScreen(lab: widget.lab, lot: lot)),
+        ),
+      const SizedBox(height: 4),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 28,
+        children: [
+          LinkButton(
+            'Change the details',
+            onPressed: () => _show(LotFormScreen(lab: widget.lab, lot: lot)),
+          ),
+          if (!_isWaiting)
+            LinkButton(
+              lot.isAway ? 'Bring it back' : 'Put it away',
+              onPressed: _isMoving ? null : () => _move(lot),
+            ),
+        ],
+      ),
+      const SizedBox(height: 32),
+      Semantics(header: true, child: Text('About this lot', style: title(34))),
+      const SizedBox(height: 12),
+      for (final (name, value) in lot.facts) _Fact(name, value),
+      const SizedBox(height: 36),
+      Semantics(header: true, child: Text('Every cupping', style: title(34))),
+      const SizedBox(height: 12),
+      if (cuppings == null)
+        if (_loader.failure == null)
+          const Skeleton()
+        else
+          const Notice('The history is not on your phone yet. It needs internet once.')
+      else if (cuppings.isEmpty)
+        const Text('Tables appear here after their reveal.', style: quiet)
+      else
+        for (final cupping in cuppings)
+          _Cupping(
+            cupping,
+            onTap: switch (cupping.sessionId) {
+              final id? => () => _show(SessionScreen(lab: widget.lab, sessionId: id)),
+              null => null,
+            },
+          ),
+    ];
+  }
+}
+
+String _notesOf(BuildContext context, List<String> notes) {
+  final flavors = AppScope.of(context).flavors;
+  return [for (final id in notes.take(Flavors.maxNotes)) flavors.find(id)?.name ?? id].join(', ');
+}
+
+class _Score extends StatelessWidget {
+  const _Score(this.lot, this.latest, {required this.isLoading});
+
+  final Lot lot;
+  final LotCupping? latest;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = this.latest;
+    final notes = latest?.notes ?? const <String>[];
+    return Column(
+      children: [
+        Bowl(
+          code: lot.bowlCode,
+          colors: AppScope.of(context).flavors.colorsOf(notes.take(Flavors.maxNotes)),
+          size: 200,
+        ),
+        const SizedBox(height: 24),
+        if (latest == null)
+          Text(isLoading ? 'Loading\u2026' : 'Not cupped yet', style: title(30))
+        else ...[
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(latest.average!.toStringAsFixed(2), style: title(80)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Latest score, from ${plural(latest.cuppers, 'blind cupper')} '
+            'on ${dateOf(latest.revealedAt)}',
+            style: quiet,
+            textAlign: TextAlign.center,
+          ),
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(_notesOf(context, notes), style: bold, textAlign: TextAlign.center),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact(this.name, this.value);
+
+  final String name;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Palette.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(name, style: quiet.copyWith(fontSize: 15)),
+          Text(value, style: bold.copyWith(fontSize: 17)),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Cupping extends StatelessWidget {
+  const _Cupping(this.cupping, {required this.onTap});
+
+  final LotCupping cupping;
+
+  /// Null when this person cannot open the session.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = _notesOf(context, cupping.notes);
+    return Semantics(
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Palette.line)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(cupping.sessionName, style: bold.copyWith(fontSize: 17)),
+                    Text(
+                      '${dateOf(cupping.revealedAt)}, '
+                      '${plural(cupping.cuppers, 'blind cupper')}, ${cupping.form}',
+                      style: quiet,
+                    ),
+                    if (notes.isNotEmpty) Text(notes, style: quiet),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 96),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(cupping.average?.toStringAsFixed(2) ?? '\u2013', style: title(32)),
+                ),
+              ),
+              if (onTap != null) const Icon(Icons.chevron_right_rounded, color: Palette.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

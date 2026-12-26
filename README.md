@@ -93,6 +93,9 @@ cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
   again until the server has it.
 - Judges can set a table in the app, and admins can invite people. A table that is not
   ready stays on the phone.
+- Judges and admins can add lots without internet. `lib/core/lots.dart` keeps each new lot
+  on the phone until the server has it. The phone picks the id, so a lot that is sent twice
+  is made once. Changing a lot that the server already has needs internet.
 - For every new version, raise the number after the `+` in `apps/mobile/pubspec.yaml`.
 
 ## Accounts

@@ -63,6 +63,31 @@ final class FakeServer {
   /// Null after Selam was removed from the team.
   String? selamsRole = 'cupper';
   final List<String> calls = [];
+
+  /// The lots, by id. The first one was cupped once.
+  final Map<String, Json> lots = {
+    'a1b2c3': {..._kochere, 'isAway': false},
+  };
+  static const Json _kochere = {
+    'name': 'Kochere Hafursa',
+    'region': 'Yirgacheffe',
+    'place': 'Kochere, Hafursa',
+    'station': 'Hafursa washing station',
+    'process': 'washed',
+    'variety': '',
+    'altitudeFrom': 1950,
+    'altitudeTo': 2200,
+    'harvest': 2026,
+    'grade': '1',
+    'bags': 120,
+    'bagKg': 60,
+    'moisture': 10.8,
+    'reference': 'AE-0126',
+    'remarks': '',
+  };
+
+  /// What the server says to every new lot. Null to accept them.
+  int? lotRefusal;
   final Map<String, Json> sheets = {
     for (final id in ['c1', 'c2'])
       id: {'coffeeId': id, 'sheet': null, 'notes': <String>[], 'revision': 0, 'total': null},
@@ -123,6 +148,25 @@ final class FakeServer {
       ['v1', 'invites'] when request.method == 'POST' => _invite(body),
       ['v1', 'invites'] => _page(invites),
       ['v1', 'invites', final id] => _cancel(id),
+      ['v1', 'lots', ...] when role == 'cupper' => _json({}, 403),
+      ['v1', 'lots'] when request.method == 'POST' => _makeLot(body),
+      ['v1', 'lots'] => _page([
+        for (final MapEntry(key: id, value: lot) in lots.entries)
+          if (lot['isAway'] == (request.url.queryParameters['away'] == 'yes'))
+            {
+              ...lot,
+              'id': id,
+              'cuppings': id == 'a1b2c3' ? 1 : 0,
+              'latest': id == 'a1b2c3' ? _cupping : null,
+            },
+      ]),
+      ['v1', 'lots', final id] when !lots.containsKey(id) => _json({}, 404),
+      ['v1', 'lots', final id] when request.method == 'GET' => _json({
+        ...lots[id]!,
+        'id': id,
+        'cuppings': [if (id == 'a1b2c3') _cupping],
+      }),
+      ['v1', 'lots', final id] => _changeLot(id, body),
       ['v1', 'sessions'] when request.method == 'POST' => _make(body),
       ['v1', 'sessions'] => _page([if (!isDeleted) _summary]),
       ['v1', 'sessions', 's1'] when request.method == 'DELETE' => _delete(),
@@ -141,6 +185,32 @@ final class FakeServer {
   }
 
   http.Response _page(List<Json> items) => _json({'items': items, 'nextCursor': null});
+
+  static const Json _cupping = {
+    'coffeeId': 'c2',
+    'sessionId': 's1',
+    'sessionName': 'Arrival sample',
+    'revealedAt': '2026-12-25T06:00:00.000Z',
+    'form': {'id': 'cva-affective', 'name': 'CVA affective'},
+    'average': 88.25,
+    'cuppers': 2,
+    'notes': [
+      {'id': 'jasmine', 'count': 2},
+    ],
+  };
+
+  http.Response _makeLot(Json body) {
+    if (lotRefusal case final status?) return _json({}, status);
+    final id = body['id'] as String;
+    // Like the real server: the second time changes nothing.
+    lots.putIfAbsent(id, () => {...body['lot'] as Json, 'isAway': false});
+    return _json({'id': id}, 201);
+  }
+
+  http.Response _changeLot(String id, Json body) {
+    lots[id] = {...lots[id]!, ...body};
+    return http.Response('', 204);
+  }
 
   http.Response _make(Json body) {
     made[body['id'] as String] = body;
@@ -218,7 +288,7 @@ final class FakeServer {
 
   static const _identities = {
     'c1': {'name': 'Uraga', 'origin': 'Guji', 'process': 'natural'},
-    'c2': {'name': 'Kochere', 'origin': 'Yirgacheffe', 'process': 'washed'},
+    'c2': {'name': 'Kochere', 'origin': 'Yirgacheffe', 'process': 'washed', 'lotId': 'a1b2c3'},
   };
 
   Json get detail => {

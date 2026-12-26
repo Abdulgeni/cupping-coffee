@@ -21,10 +21,13 @@ String _notes(CoffeeResult coffee, Flavors flavors) =>
 typedef LoadReport = Future<({Uint8List? pdf, String? problem})> Function(CoffeeResult coffee);
 
 class ResultsView extends StatelessWidget {
-  const ResultsView(this.results, {super.key, required this.onReport});
+  const ResultsView(this.results, {super.key, required this.onReport, this.onLot});
 
   final Results results;
   final LoadReport onReport;
+
+  /// Opens a lot. Null for people who do not see the lots.
+  final void Function(String lotId)? onLot;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +49,8 @@ class ResultsView extends StatelessWidget {
               const SizedBox(height: 6),
               const Text('The big number is the average of the blind cuppers.', style: quiet),
               const SizedBox(height: 16),
-              for (final coffee in coffees) _Row(coffee, results.cuppers, onReport: onReport),
+              for (final coffee in coffees)
+                _Row(coffee, results.cuppers, onReport: onReport, onLot: onLot),
               if (notBlind.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -126,10 +130,11 @@ class _Winner extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.coffee, this.cuppers, {required this.onReport});
+  const _Row(this.coffee, this.cuppers, {required this.onReport, required this.onLot});
 
   final CoffeeResult coffee;
   final LoadReport onReport;
+  final void Function(String lotId)? onLot;
   final List<({String id, String name, bool isBlind})> cuppers;
 
   @override
@@ -193,7 +198,17 @@ class _Row extends StatelessWidget {
                 ),
             ],
           ),
-          if (coffee.average != null) _ShareReport(coffee, onReport: onReport),
+          Wrap(
+            spacing: 24,
+            children: [
+              if (coffee.average != null) _ShareReport(coffee, onReport: onReport),
+              if ((onLot, coffee.identity.lotId) case (final open?, final lotId?))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: LinkButton('See this lot', onPressed: () => open(lotId)),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -228,14 +243,11 @@ class _ShareReportState extends State<_ShareReport> {
   }
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: LinkButton(
-        _isBusy ? 'Drawing the report\u2026' : 'Share the PDF report',
-        onPressed: _isBusy ? null : _share,
-      ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: LinkButton(
+      _isBusy ? 'Drawing the report\u2026' : 'Share the PDF report',
+      onPressed: _isBusy ? null : _share,
     ),
   );
 }

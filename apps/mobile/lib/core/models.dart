@@ -43,11 +43,15 @@ final class Identity {
   Identity.fromJson(Json json)
     : name = json['name'] as String,
       origin = json['origin'] as String,
-      process = json['process'] as String;
+      process = json['process'] as String,
+      lotId = json['lotId'] as String?;
 
   final String name;
   final String origin;
   final String process;
+
+  /// The lot it came from. Null when it was typed in for one table.
+  final String? lotId;
 }
 
 final class SessionSummary {

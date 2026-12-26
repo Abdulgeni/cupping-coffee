@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import 'lot.dart';
 import 'results.dart';
 import 'score.dart';
 
@@ -145,7 +146,11 @@ class _SessionScreenState extends State<SessionScreen> {
     if (session.isRevealed) {
       return switch (_results?.value) {
         final results? => [
-          ResultsView(results, onReport: (coffee) => widget.lab.report(session.id, coffee.id)),
+          ResultsView(
+            results,
+            onReport: (coffee) => widget.lab.report(session.id, coffee.id),
+            onLot: widget.lab.member.maySetTable ? _openLot : null,
+          ),
         ],
         null => [
           padded([
@@ -164,6 +169,13 @@ class _SessionScreenState extends State<SessionScreen> {
       ]),
     ];
   }
+
+  void _openLot(String lotId) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => LotScreen(lab: widget.lab, lotId: lotId),
+    ),
+  );
 
   Future<void> _delete() async {
     final isDone = await confirm(

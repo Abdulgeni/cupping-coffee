@@ -6,6 +6,7 @@ import 'api.dart';
 import 'draft.dart';
 import 'files.dart';
 import 'loader.dart';
+import 'lots.dart';
 import 'models.dart';
 import 'sheet_saver.dart';
 import 'sheet_state.dart';
@@ -56,12 +57,14 @@ final class Lab {
     parse: (page) => pageItems(page, Invite.fromJson),
   );
 
+  late final lots = Lots(api: api, files: files, prefix: member.id);
+
   String _key(String name) => '${member.id}:cache:$name';
   String _sheetKey(String coffeeId) => '${member.id}:sheet:$coffeeId';
 
   /// Loads the list, and then the sessions that wait for this person's scores.
   Future<void> refresh() async {
-    await sessions.load();
+    await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
     final open = sessions.value!.items.where((s) => !s.isRevealed && (s.mineLeft ?? 0) > 0);
     for (final session in open.take(_ahead)) {
@@ -175,6 +178,13 @@ final class Lab {
     if (draft.missing case final missing?) return (id: null, problem: missing);
     final forms = protocols.value;
     if (forms == null || forms.isEmpty) return (id: null, problem: problem(0));
+    final chosen = draft.coffees.map((coffee) => coffee.lotId).nonNulls;
+    if (chosen.any(lots.isWaiting)) await lots.send();
+    if (chosen.any(lots.isWaiting)) {
+      const problem =
+          'A new lot on this table has not reached the server yet. Try again in a moment.';
+      return (id: null, problem: problem);
+    }
     final body = draft.toRequest(forms.first.id);
     final answer = await api.send('POST', '/v1/sessions', body: body);
     if (!answer.ok) {
@@ -267,10 +277,12 @@ final class Lab {
     return record != null && record['isSaved'] != true;
   });
 
-  /// True when sheets on this phone have not reached the server.
-  bool get hasUnsent => files.names.any(
-    (name) => name.startsWith(_sheetKey('')) && files.read(name)?['isSaved'] != true,
-  );
+  /// True when sheets or lots on this phone have not reached the server.
+  bool get hasUnsent =>
+      lots.hasWaiting ||
+      files.names.any(
+        (name) => name.startsWith(_sheetKey('')) && files.read(name)?['isSaved'] != true,
+      );
 
   /// The scoring screen that was open, for when Android closes the app in between.
   ({String sessionId, String coffeeId})? get place {
@@ -289,6 +301,7 @@ final class Lab {
   void forgetPlace() => files.delete(_key('place'));
 
   void retry() {
+    if (lots.hasWaiting) lots.send();
     for (final sheets in _savers.values) {
       sheets.retry();
     }
@@ -301,6 +314,7 @@ final class Lab {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    lots.dispose();
     for (final loader in [sessions, members, protocols, invites]) {
       loader.dispose();
     }

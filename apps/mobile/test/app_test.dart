@@ -253,6 +253,113 @@ void main() {
     expect(find.text('New session'), findsOneWidget);
   });
 
+  testWidgets('a judge adds a lot without internet and cups it later', (tester) async {
+    final server = FakeServer(isHost: true, role: 'judge');
+    final phone = await signedIn(tester, server);
+    // The team stays on the phone after it was seen once.
+    await tap(tester, 'New session');
+    await goBack(tester);
+    await tap(tester, 'Coffee lots');
+    expect(find.text('Kochere Hafursa'), findsOneWidget);
+    expect(find.text('88.25'), findsOneWidget);
+
+    server.isOnline = false;
+    await tap(tester, 'Add a lot');
+    await tap(tester, 'Save the lot');
+    expect(find.text('Give the lot a name.'), findsOneWidget);
+    await type(tester, 'Name', 'Bensa Bombe');
+    await tap(tester, 'Sidama');
+    await tap(tester, 'Natural');
+    await type(tester, 'Altitude from, in meters', '2100');
+
+    // Android closes the app before the lot is saved.
+    phone.account.lab!.dispose();
+    await tester.pumpWidget(const SizedBox());
+    final again = await open(tester, phone.openAgain());
+    await tap(tester, 'Coffee lots');
+    await tap(tester, 'Add a lot');
+    expect(find.text('Bensa Bombe'), findsOneWidget);
+    await tap(tester, 'Save the lot');
+    expect(find.textContaining('This lot is kept on your phone'), findsOneWidget);
+    expect(find.text('2,100 m'), findsOneWidget);
+    expect(again.account.lab!.hasUnsent, isTrue);
+    await goBack(tester);
+    expect(find.text('Waiting for internet'), findsOneWidget);
+
+    await tap(tester, 'Bensa Bombe');
+    await tap(tester, 'Cup this lot');
+    await tap(tester, 'Selam');
+    // The last one: coffee 3.
+    await tap(tester, 'Remove');
+    await tap(tester, 'Choose from your lots');
+    await tap(tester, 'Kochere Hafursa');
+    await tap(tester, 'Set the table');
+    expect(find.textContaining('has not reached the server yet'), findsOneWidget);
+
+    server.isOnline = true;
+    await tap(tester, 'Set the table');
+    expect(find.text('On the table'), findsOneWidget);
+    final id = server.lots.keys.last;
+    expect(server.lots[id], containsPair('region', 'Sidama'));
+    expect(server.made.values.single['coffees'], [
+      {'lotId': id},
+      {'lotId': 'a1b2c3'},
+    ]);
+    expect(again.account.lab!.hasUnsent, isFalse);
+  });
+
+  testWidgets('a judge changes a lot, puts it away and brings it back', (tester) async {
+    final server = FakeServer(role: 'admin')..isRevealed = true;
+    await signedIn(tester, server);
+    await tap(tester, 'Friday 25 December table');
+    await tap(tester, 'See this lot');
+    expect(find.text('120 bags, 7,200 kg'), findsOneWidget);
+    expect(find.text('Arrival sample'), findsOneWidget);
+
+    await tap(tester, 'Change the details');
+    await type(tester, 'Bags', '80');
+    server.isOnline = false;
+    await tap(tester, 'Save the changes');
+    expect(find.textContaining('The server did not answer'), findsOneWidget);
+    server.isOnline = true;
+    await tap(tester, 'Save the changes');
+    expect(find.text('80 bags, 4,800 kg'), findsOneWidget);
+
+    await tap(tester, 'Put it away');
+    expect(find.text('Cup this lot'), findsNothing);
+    expect(server.lots['a1b2c3']!['isAway'], isTrue);
+    await tap(tester, 'Bring it back');
+    expect(find.text('Cup this lot'), findsOneWidget);
+  });
+
+  testWidgets('cuppers do not see the lots', (tester) async {
+    final server = FakeServer()..isRevealed = true;
+    await signedIn(tester, server);
+    expect(find.text('Coffee lots'), findsNothing);
+    await tap(tester, 'Friday 25 December table');
+    expect(find.text('See this lot'), findsNothing);
+    expect(server.calls.where((call) => call.contains('/v1/lots')), isEmpty);
+  });
+
+  testWidgets('the lots fit with text twice as big', (tester) async {
+    final server = FakeServer(role: 'admin');
+    await signedIn(tester, server, textScale: 2);
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Coffee lots');
+    await tap(tester, 'Put away');
+    await tap(tester, 'In the store');
+    await tap(tester, 'Add a lot');
+    await type(tester, 'Name', 'A very long name of a lot from a washing station far away');
+    server.isOnline = false;
+    await tap(tester, 'Save the lot');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Every cupping');
+    await tap(tester, 'Cup this lot');
+    expect(find.text('Choose another'), findsOneWidget);
+  });
+
   testWidgets('an admin invites somebody and takes the invite back', (tester) async {
     final server = FakeServer(role: 'admin');
     final phone = await signedIn(tester, server);

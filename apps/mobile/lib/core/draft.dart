@@ -1,38 +1,41 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 import 'package:flutter/foundation.dart';
+
+import 'lot.dart';
+import 'new_id.dart';
 
 /// One coffee of a table that is being set.
 final class DraftCoffee {
   DraftCoffee({this.name = '', this.origin = '', this.process = 'washed'});
 
+  DraftCoffee.of(Lot lot)
+    : name = lot.name,
+      origin = lot.about,
+      process = lot.process,
+      lotId = lot.id;
+
   DraftCoffee.fromJson(Json json)
     : name = json['name'] as String,
       origin = json['origin'] as String,
-      process = json['process'] as String;
+      process = json['process'] as String,
+      lotId = json['lotId'] as String?;
 
+  /// With a lot, the name and the origin are only what this screen shows.
   String name;
   String origin;
   String process;
+  String? lotId;
 
-  Json toJson() => {'name': name.trim(), 'origin': origin.trim(), 'process': process};
-}
+  bool get isEmpty => lotId == null && name.trim().isEmpty && origin.trim().isEmpty;
 
-String _newId() {
-  final random = Random.secure();
-  final bytes = [for (var i = 0; i < 16; i++) random.nextInt(256)];
-  bytes[6] = bytes[6] & 0x0f | 0x40;
-  bytes[8] = bytes[8] & 0x3f | 0x80;
-  final hex = [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
-  return [
-    hex.substring(0, 8),
-    hex.substring(8, 12),
-    hex.substring(12, 16),
-    hex.substring(16, 20),
-    hex.substring(20),
-  ].join('-');
+  /// The server knows the words of a lot itself.
+  Json toRequest() => lotId != null
+      ? {'lotId': lotId}
+      : {'name': name.trim(), 'origin': origin.trim(), 'process': process};
+
+  Json toJson() => {'name': name, 'origin': origin, 'process': process, 'lotId': lotId};
 }
 
 /// A table that is being set. Every change is kept on the phone.
@@ -82,6 +85,20 @@ final class SessionDraft extends ChangeNotifier {
     if (!cupperIds.remove(id)) cupperIds.add(id);
   });
 
+  /// Puts a lot on the table, in the first empty place. A lot that is there stays once.
+  void addLot(Lot lot) {
+    if (coffees.any((coffee) => coffee.lotId == lot.id)) return;
+    final empty = coffees.indexWhere((coffee) => coffee.isEmpty);
+    if (empty < 0 && coffees.length == maxCoffees) return;
+    change(() {
+      if (empty < 0) {
+        coffees.add(DraftCoffee.of(lot));
+      } else {
+        coffees[empty] = DraftCoffee.of(lot);
+      }
+    });
+  }
+
   /// What is still missing, in words. Null when the table can be set.
   String? get missing {
     if (name.trim().isEmpty) return 'Give the session a name.';
@@ -98,12 +115,12 @@ final class SessionDraft extends ChangeNotifier {
     final table = {
       'name': name.trim(),
       'protocolId': protocolId ?? firstProtocolId,
-      'coffees': [for (final coffee in coffees) coffee.toJson()],
+      'coffees': [for (final coffee in coffees) coffee.toRequest()],
       'cupperIds': [...cupperIds],
     };
     final content = jsonEncode(table);
     if (_sentId == null || _sentTable != content) {
-      _sentId = _newId();
+      _sentId = newId();
       _sentTable = content;
       _save();
     }
@@ -113,10 +130,7 @@ final class SessionDraft extends ChangeNotifier {
   void _save() => _keep({
     'name': name,
     'protocolId': protocolId,
-    'coffees': [
-      for (final coffee in coffees)
-        {'name': coffee.name, 'origin': coffee.origin, 'process': coffee.process},
-    ],
+    'coffees': [for (final coffee in coffees) coffee.toJson()],
     'cupperIds': [...cupperIds],
     'sentId': _sentId,
     'sentTable': _sentTable,
