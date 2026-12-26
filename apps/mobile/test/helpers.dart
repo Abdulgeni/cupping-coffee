@@ -5,6 +5,7 @@ import 'package:addis_cupping/core/account.dart';
 import 'package:addis_cupping/core/api.dart';
 import 'package:addis_cupping/core/files.dart';
 import 'package:addis_cupping/core/sharing.dart';
+import 'package:clock/clock.dart';
 import 'package:cupping_protocols/cupping_protocols.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -96,6 +97,22 @@ final class FakeServer {
       id: {'coffeeId': id, 'sheet': null, 'notes': <String>[], 'revision': 0, 'total': null},
   };
 
+  /// How the bowls are made. Null for a session from before the recipes.
+  Json? recipe = {'milliliters': 150, 'grams': 8.25, 'celsius': 93, 'breakAfter': 4};
+
+  /// When the water went in, by coffee.
+  final Map<String, DateTime> poured = {};
+
+  http.Response _pour(String method, String id, Json body) {
+    if (isRevealed) return _json({}, 423);
+    if (method == 'DELETE') {
+      poured.remove(id);
+      return http.Response('', 204);
+    }
+    final time = poured[id] ??= clock.now().subtract(Duration(milliseconds: body['ago'] as int));
+    return _json({'pouredAt': time.toUtc().toIso8601String()});
+  }
+
   late final client = MockClient(_answer);
 
   Future<http.Response> _answer(http.Request request) async {
@@ -178,6 +195,7 @@ final class FakeServer {
         'cuppings': [if (id == 'a1b2c3') _cupping],
       }),
       ['v1', 'lots', final id] => _changeLot(id, body),
+      ['v1', 'sessions', 's1', 'coffees', final id, 'pour'] => _pour(request.method, id, body),
       ['v1', 'sessions'] when request.method == 'POST' => _make(body),
       ['v1', 'sessions'] => _page([if (!isDeleted) _summary]),
       ['v1', 'sessions', 's1'] when request.method == 'DELETE' => _delete(),
@@ -354,9 +372,15 @@ final class FakeServer {
     'revealedAt': null,
     'isHost': isHost,
     'protocol': protocol,
+    'recipe': recipe,
     'coffees': [
       for (final (id, code) in [('c1', '390'), ('c2', '598')])
-        {'id': id, 'code': code, 'identity': isHost || isRevealed ? _identities[id] : null},
+        {
+          'id': id,
+          'code': code,
+          'identity': isHost || isRevealed ? _identities[id] : null,
+          'pouredAt': poured[id]?.toUtc().toIso8601String(),
+        },
     ],
     'cuppers': [
       {

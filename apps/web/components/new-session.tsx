@@ -14,6 +14,7 @@ import { type FormEvent, useRef, useState } from 'react';
 import { problem, send } from '@/lib/send';
 import { describeLot, PROCESSES } from '@/lib/words';
 import { Field } from './field';
+import { RecipeFields, readRecipe, rememberRecipe } from './recipe-fields';
 
 const MAX_COFFEES = 12;
 /** The lot is empty when the coffee is typed in. */
@@ -61,6 +62,7 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
         lotId ? { lotId } : { name, origin, process },
       ),
       cupperIds: cuppers,
+      recipe: readRecipe(form),
     } satisfies NewTable;
     const content = JSON.stringify(table);
     if (sent.current.table !== content) {
@@ -68,8 +70,10 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
     }
     const answer = await send('POST', '/v1/sessions', { id: sent.current.id, ...table });
     const id = answer.ok ? (answer.data as { id?: string } | null)?.id : undefined;
-    if (id) router.push(`/sessions/${id}`);
-    else setState({ busy: false, error: problem(answer.ok ? 0 : answer.status) });
+    if (id) {
+      rememberRecipe(table.recipe);
+      router.push(`/sessions/${id}`);
+    } else setState({ busy: false, error: problem(answer.ok ? 0 : answer.status) });
   };
 
   return (
@@ -184,6 +188,7 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
             ))}
           </select>
         </div>
+        <RecipeFields />
         <fieldset className="cuppers">
           <legend>Who will cup?</legend>
           {members.map((member) => (

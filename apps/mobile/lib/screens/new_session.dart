@@ -29,6 +29,7 @@ class NewSessionScreen extends StatefulWidget {
 class _NewSessionScreenState extends State<NewSessionScreen> {
   late final SessionDraft _draft = widget.lab.openDraft();
   late final _name = TextEditingController(text: _draft.name);
+  late final _grams = TextEditingController(text: _draft.recipe.grams);
   bool _isBusy = false;
   String? _problem;
 
@@ -42,6 +43,7 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _grams.dispose();
     _draft.dispose();
     super.dispose();
   }
@@ -117,7 +119,9 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
                     ),
                     const SizedBox(height: 28),
                     ..._forms(),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 36),
+                    ..._recipe(),
+                    const SizedBox(height: 36),
                     ..._cuppers(),
                     const SizedBox(height: 28),
                     if (_problem case final problem?) ...[
@@ -180,6 +184,63 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
           isSingle: true,
           onTap: () => _draft.change(() => _draft.protocolId = form.id),
         ),
+    ];
+  }
+
+  List<Widget> _recipe() {
+    final recipe = _draft.recipe;
+    Widget number(
+      String label, {
+      String? text,
+      TextEditingController? controller,
+      required void Function(String text) onChange,
+    }) => Labelled(
+      label,
+      child: TextFormField(
+        controller: controller,
+        initialValue: text,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (text) => _draft.change(() => onChange(text)),
+      ),
+    );
+    return [
+      Semantics(header: true, child: Text('Recipe', style: title(24))),
+      const SizedBox(height: 14),
+      number(
+        'One bowl holds (ml)',
+        text: recipe.milliliters,
+        onChange: (text) {
+          recipe.setBowl(text);
+          _grams.text = recipe.grams;
+        },
+      ),
+      const SizedBox(height: 6),
+      const Text(
+        'Fill a bowl to the rim to know its size. The coffee follows from it: 8.25 g for 150 ml.',
+        style: quiet,
+      ),
+      const SizedBox(height: 14),
+      number('Coffee for it (g)', controller: _grams, onChange: (text) => recipe.grams = text),
+      const SizedBox(height: 14),
+      number('Water (\u00b0C)', text: recipe.celsius, onChange: (text) => recipe.celsius = text),
+      const SizedBox(height: 14),
+      const Text('Break the crust after', style: bold),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final minute in [3, 4, 5])
+            Choice(
+              isChosen: recipe.breakAfter == minute,
+              onTap: () => _draft.change(() => recipe.breakAfter = minute),
+              color: recipe.breakAfter == minute ? Palette.chosen : Palette.crema,
+              radius: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Text('$minute minutes', style: recipe.breakAfter == minute ? bold : null),
+            ),
+        ],
+      ),
     ];
   }
 

@@ -113,6 +113,7 @@ export class SessionsService {
           name: input.name,
           protocolId: protocol.id,
           protocolVersion: protocol.version,
+          recipe: input.recipe,
           hostId: host.id,
           // Set here because the page cursor needs whole milliseconds.
           createdAt: new Date(),
@@ -244,10 +245,12 @@ export class SessionsService {
       revealedAt: session.revealedAt?.toISOString() ?? null,
       isHost,
       protocol: protocolOf(session),
-      coffees: coffees.map(({ id: coffeeId, code, name, origin, process, lotId }) => ({
+      recipe: session.recipe,
+      coffees: coffees.map(({ id: coffeeId, code, name, origin, process, lotId, pouredAt }) => ({
         id: coffeeId,
         code,
         identity: maySeeNames ? { name, origin, process, lotId } : null,
+        pouredAt: pouredAt?.toISOString() ?? null,
       })),
       cuppers: cuppers.map((cupper) => ({
         ...cupper,

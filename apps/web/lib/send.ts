@@ -1,7 +1,10 @@
+import { learnTime } from './server-time';
+
 export type Answer = { ok: true; data: unknown } | { ok: false; status: number };
 
 /** Sends JSON to the API. Status 0 means that the server did not answer. */
 export async function send(method: string, path: string, body?: unknown): Promise<Answer> {
+  const askedAt = Date.now();
   try {
     const response = await fetch(`/api${path}`, {
       method,
@@ -10,6 +13,7 @@ export async function send(method: string, path: string, body?: unknown): Promis
         : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(20_000),
     });
+    learnTime(response.headers.get('date'), askedAt, Date.now());
     if (!response.ok) return { ok: false, status: response.status };
     const text = await response.text();
     return { ok: true, data: text ? JSON.parse(text) : null };

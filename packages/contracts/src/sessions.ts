@@ -1,6 +1,7 @@
 import { NotesSchema, ProtocolSchema, SheetSchema } from '@addis/protocols';
 import { z } from 'zod';
 import { pageOf } from './accounts.js';
+import { RecipeSchema, STANDARD_RECIPE } from './clock.js';
 
 /** Cupping sessions. A coffee's name is null for everyone who must stay blind. */
 
@@ -34,6 +35,8 @@ export const NewSessionSchema = z.strictObject({
     .min(1)
     .max(20)
     .refine((ids) => new Set(ids).size === ids.length, 'The same person twice'),
+  /** An older phone app does not send one. Then it is the standard recipe. */
+  recipe: RecipeSchema.default(STANDARD_RECIPE),
 });
 
 export const SessionStatusSchema = z.enum(['scoring', 'revealed']);
@@ -74,7 +77,17 @@ export const SessionDetailSchema = z.object({
   revealedAt: z.iso.datetime().nullable(),
   isHost: z.boolean(),
   protocol: ProtocolSchema,
-  coffees: z.array(z.object({ id, code: z.string(), identity: CoffeeIdentitySchema.nullable() })),
+  /** Null for a session from before the recipes. */
+  recipe: RecipeSchema.nullable(),
+  coffees: z.array(
+    z.object({
+      id,
+      code: z.string(),
+      identity: CoffeeIdentitySchema.nullable(),
+      /** When the water went in. */
+      pouredAt: z.iso.datetime().nullable(),
+    }),
+  ),
   cuppers: z.array(
     z.object({
       id,

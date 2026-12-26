@@ -4,6 +4,8 @@ import 'package:addis_cupping/core/words.dart';
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers.dart';
+
 void main() {
   test('the same table keeps its id, and a changed table gets a new one', () {
     late Json kept;
@@ -83,5 +85,24 @@ void main() {
 
   test('gives a PDF a name that every phone accepts', () {
     expect(pdfName('Lot 1/2: "A"', 'cupping report'), 'Lot 1-2- -A- cupping report.pdf');
+  });
+
+  test('the next table starts with the bowls of the last one', () async {
+    final phone = Phone(FakeServer(role: 'judge'));
+    await phone.account.signIn('hanna@lab.et', 'right password');
+    final lab = phone.account.lab!;
+    addTearDown(lab.dispose);
+    await lab.protocols.load();
+    final draft = lab.openDraft();
+    expect(draft.recipe.recipe.milliliters, 150);
+    draft.coffees.removeRange(1, 3);
+    draft.coffees.first.name = 'Uraga';
+    draft
+      ..toggleCupper('hanna')
+      ..change(() => draft.recipe.setBowl('240'));
+    // Also after Android closed the app in between.
+    expect(lab.openDraft().recipe.grams, '13.2');
+    expect((await lab.setTable(draft)).problem, isNull);
+    expect(lab.openDraft().recipe.recipe.milliliters, 240);
   });
 }

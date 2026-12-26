@@ -31,6 +31,7 @@ export const describeLot = (lot: Lot) =>
     .join(', ');
 
 const amount = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+export const litersOf = (milliliters: number) => amount.format(Math.ceil(milliliters / 100) / 10);
 export const stockOf = ({ bags, bagKg }: Lot) =>
   bags === null ? '' : `${amount.format(bags)} bags, ${amount.format(bags * bagKg)} kg`;
 

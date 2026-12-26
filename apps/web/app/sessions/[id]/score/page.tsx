@@ -21,5 +21,12 @@ export default async function SessionScorePage({ params, searchParams }: Props) 
   const session = await getSession(id);
   if (!session) notFound();
   if (session.status === 'revealed' || !session.mySheets) redirect(home);
-  return <SessionScore session={session} memberId={member.id} firstCoffeeId={first} />;
+  return (
+    <SessionScore
+      session={session}
+      memberId={member.id}
+      firstCoffeeId={first}
+      renderedAt={Date.now()}
+    />
+  );
 }

@@ -15,6 +15,8 @@ import { ProtocolsController } from './protocols.controller.js';
 import { LabelsController } from './reports/labels.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ScoresController } from './scores.controller.js';
+import { ClockController } from './sessions/clock.controller.js';
+import { ClockService } from './sessions/clock.service.js';
 import { CorrectionsController } from './sessions/corrections.controller.js';
 import { CorrectionsService } from './sessions/corrections.service.js';
 import { SessionsController } from './sessions/sessions.controller.js';
@@ -35,6 +37,7 @@ export class AppModule {
       module: AppModule,
       controllers: [
         AgreementController,
+        ClockController,
         CorrectionsController,
         HealthController,
         LabelsController,
@@ -52,6 +55,7 @@ export class AppModule {
         { provide: WEB_URL, useValue: webUrl },
         { provide: APP_GUARD, useClass: SessionGuard },
         AgreementService,
+        ClockService,
         CorrectionsService,
         LotsService,
         MembersService,

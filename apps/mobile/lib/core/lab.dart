@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cupping_protocols/cupping_protocols.dart' show Json, Protocol;
@@ -8,6 +9,8 @@ import 'files.dart';
 import 'loader.dart';
 import 'lots.dart';
 import 'models.dart';
+import 'pours.dart';
+import 'recipe.dart';
 import 'sheet_saver.dart';
 import 'sheet_state.dart';
 import 'words.dart';
@@ -59,11 +62,15 @@ final class Lab {
 
   late final lots = Lots(api: api, files: files, prefix: member.id);
 
+  /// The times of the water that were tapped on this phone.
+  late final pours = Pours(api: api, files: files, key: '${member.id}:pours', detail: detail);
+
   String _key(String name) => '${member.id}:cache:$name';
   String _sheetKey(String coffeeId) => '${member.id}:sheet:$coffeeId';
 
   /// Loads the list, and then the sessions that wait for this person's scores.
   Future<void> refresh() async {
+    if (pours.hasWaiting) unawaited(pours.send());
     await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
     final open = sessions.value!.items.where((s) => !s.isRevealed && (s.mineLeft ?? 0) > 0);
@@ -204,7 +211,18 @@ final class Lab {
     name: '${dayOf(DateTime.now())} table',
     keep: (draft) => files.write(_key('draft'), draft),
     saved: files.read(_key('draft')),
+    recipe: _lastRecipe,
   );
+
+  /// A lab uses the same bowls every day, so the next table starts with the last recipe.
+  Recipe get _lastRecipe {
+    try {
+      return Recipe.fromJson(files.read(_key('recipe'))!);
+    } on TypeError {
+      return Recipe.standard;
+    }
+  }
+
   void forgetDraft() => files.delete(_key('draft'));
 
   /// Sets the table. The id of the new session, or what went wrong.
@@ -229,6 +247,7 @@ final class Lab {
       };
       return (id: null, problem: problem(answer.status, known));
     }
+    files.write(_key('recipe'), draft.recipe.recipe.toJson());
     forgetDraft();
     return (id: (answer.data! as Json)['id'] as String, problem: null);
   }
@@ -323,9 +342,10 @@ final class Lab {
     return record != null && record['isSaved'] != true;
   });
 
-  /// True when sheets or lots on this phone have not reached the server.
+  /// True when sheets, lots or taps on this phone have not reached the server.
   bool get hasUnsent =>
       lots.hasWaiting ||
+      pours.hasWaiting ||
       files.names.any(
         (name) => name.startsWith(_sheetKey('')) && files.read(name)?['isSaved'] != true,
       );
@@ -348,6 +368,7 @@ final class Lab {
 
   void retry() {
     if (lots.hasWaiting) lots.send();
+    if (pours.hasWaiting) pours.send();
     for (final sheets in _savers.values) {
       sheets.retry();
     }
@@ -361,6 +382,7 @@ final class Lab {
     if (_isDisposed) return;
     _isDisposed = true;
     lots.dispose();
+    pours.dispose();
     for (final loader in [sessions, members, protocols, invites]) {
       loader.dispose();
     }

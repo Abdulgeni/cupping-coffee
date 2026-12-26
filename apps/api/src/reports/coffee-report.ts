@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { bowlPixels } from '@addis/brand';
-import type { SessionDetail, SessionResults } from '@addis/contracts';
+import { describeRecipe, type SessionDetail, type SessionResults } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
 import PDFDocument from 'pdfkit';
 import { COLOR, drawBrand, PROCESS } from './brand.js';
@@ -15,6 +15,7 @@ export type ReportInput = {
   /** People whose scores count in the average. */
   cuppers: number;
   protocol: SessionDetail['protocol'];
+  recipe: SessionDetail['recipe'];
   revealedAt: Date;
 };
 
@@ -56,7 +57,11 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
   header(doc, input);
   score(doc, input);
   profile(doc, input);
-  footer(doc, `Code ${coffee.code}, cupped blind. Results of ${day.format(revealedAt)}.`, protocol);
+  footer(doc, [
+    `Code ${coffee.code}, cupped blind. Results of ${day.format(revealedAt)}. Form: ${protocol.name}.`,
+    ...(input.recipe ? [`Each bowl: ${describeRecipe(input.recipe)}.`] : []),
+    'An internal score by the Addis Exporter panel. It is not an SCA or Q certificate.',
+  ]);
   doc.end();
   return done;
 }
@@ -177,10 +182,9 @@ function profile(doc: Doc, { coffee, protocol }: ReportInput) {
   line(doc, String(first.max), { ...small, x: track.x + track.width, align: 'right' });
 }
 
-function footer(doc: Doc, about: string, protocol: ReportInput['protocol']) {
+function footer(doc: Doc, lines: string[]) {
   doc.rect(LEFT, 768, RIGHT - LEFT, 0.75).fill(COLOR.line);
-  const small = { x: LEFT, font: 'text', size: 9.5, color: COLOR.muted } as const;
-  line(doc, `${about} Form: ${protocol.name}.`, { ...small, y: 787 });
-  const note = 'An internal score by the Addis Exporter panel. It is not an SCA or Q certificate.';
-  line(doc, note, { ...small, y: 802 });
+  lines.forEach((text, index) => {
+    line(doc, text, { x: LEFT, y: 786 + index * 14, font: 'text', size: 9.5, color: COLOR.muted });
+  });
 }

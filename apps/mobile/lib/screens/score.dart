@@ -7,6 +7,8 @@ import '../core/lab.dart';
 import '../core/models.dart';
 import '../core/sheet_saver.dart';
 import '../core/sheet_state.dart';
+import '../core/table_clock.dart';
+import '../core/table_tools.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
@@ -14,6 +16,8 @@ import '../widgets/controls.dart';
 import '../widgets/notes_picker.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/sheet_editor.dart';
+import '../widgets/table_ticker.dart';
+import 'clock.dart';
 
 const _saveWords = {
   SaveStatus.saved: 'Saved',
@@ -59,11 +63,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
   @override
   void initState() {
     super.initState();
+    TableTools.stayAwake();
     widget.lab.rememberPlace(widget.session.id, _coffeeId);
   }
 
   @override
   void dispose() {
+    TableTools.maySleep();
     _scroll.dispose();
     super.dispose();
   }
@@ -140,6 +146,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 isDone: _isDone,
                 onChoose: _goTo,
                 bowl: Bowl(code: code, colors: colors, size: 116),
+                guide: entry.isLocked ? null : _guide(),
               ),
               if (entry.isLocked)
                 const Padding(
@@ -187,6 +194,25 @@ class _ScoreScreenState extends State<ScoreScreen> {
           ),
         ),
         bottomNavigationBar: _footer(entry),
+      );
+    },
+  );
+
+  /// What to do with this coffee now, and the way to the clock.
+  Widget _guide() => TableTicker(
+    lab: widget.lab,
+    sessionId: widget.session.id,
+    builder: (context, table) {
+      final (:text, :isDue) = guide(table.recipe, table.bowls, _coffeeId, table.now);
+      return _Guide(
+        text,
+        isDue: isDue,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => ClockScreen(lab: widget.lab, sessionId: widget.session.id),
+          ),
+        ),
       );
     },
   );
@@ -248,6 +274,7 @@ class _Header extends StatelessWidget {
     required this.isDone,
     required this.onChoose,
     required this.bowl,
+    required this.guide,
   });
 
   final SessionDetail session;
@@ -256,6 +283,7 @@ class _Header extends StatelessWidget {
   final bool Function(String id) isDone;
   final void Function(String id) onChoose;
   final Widget bowl;
+  final Widget? guide;
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion(
@@ -318,6 +346,7 @@ class _Header extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(session.name, style: const TextStyle(color: Palette.onDark)),
+                    ?guide,
                   ],
                 ),
               ),
@@ -326,6 +355,50 @@ class _Header extends StatelessWidget {
         ),
         Positioned(right: gap, bottom: -30, child: bowl),
       ],
+    ),
+  );
+}
+
+class _Guide extends StatelessWidget {
+  const _Guide(this.text, {required this.isDue, required this.onTap});
+
+  final String text;
+
+  /// A crust has to be broken now.
+  final bool isDue;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Semantics(
+      button: true,
+      hint: 'Opens the table clock',
+      child: Material(
+        color: isDue ? Palette.goldLight : const Color(0xb81b100a),
+        shape: StadiumBorder(side: BorderSide(color: isDue ? Palette.goldLight : Palette.gold)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  text,
+                  style: bold.copyWith(
+                    color: isDue ? Palette.espresso : Colors.white,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

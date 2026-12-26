@@ -1,6 +1,8 @@
 import 'package:addis_cupping/app.dart';
+import 'package:addis_cupping/core/table_tools.dart';
 import 'package:addis_cupping/widgets/bowl.dart';
 import 'package:addis_cupping/widgets/controls.dart';
+import 'package:clock/clock.dart';
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -657,4 +659,124 @@ void main() {
       await tester.scrollUntilVisible(find.textContaining('Abdu set this table'), 300);
     });
   }
+
+  group('the table clock', () {
+    late List<String> asked;
+    setUp(() {
+      asked = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        TableTools.channel,
+        (call) async {
+          asked.add('${call.method} ${call.arguments ?? ''}'.trim());
+          return null;
+        },
+      );
+    });
+
+    testWidgets('leads through a cupping, and rings for the crust', (tester) async {
+      final server = FakeServer(isHost: true);
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      expect(find.textContaining('Prepare 10 bowls, 5 for each coffee.'), findsOneWidget);
+      expect(find.textContaining('You need 1.5 liters'), findsOneWidget);
+      await tap(tester, 'Open the clock');
+      expect(asked, ['awake true']);
+      expect(find.text('Smell the dry coffee'), findsOneWidget);
+      // The cuppers look at this screen, so the host's phone hides the names here too.
+      expect(find.text('Uraga'), findsNothing);
+
+      await tester.tap(find.text('Water is in').first);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Pour 598'), findsOneWidget);
+      expect(server.poured.keys, ['c1']);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.tap(find.text('Water is in'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Then break 390.'), findsOneWidget);
+      expect(asked, isNot(contains('chime')));
+
+      await tester.pump(const Duration(seconds: 210));
+      expect(find.text('Break 390'), findsOneWidget);
+      expect(asked.where((one) => one == 'chime'), hasLength(1));
+      await tester.pump(const Duration(seconds: 31));
+      expect(find.text('Break 390 and 598'), findsOneWidget);
+      expect(asked.where((one) => one == 'chime'), hasLength(2));
+      await tester.pump(const Duration(minutes: 3, seconds: 40));
+      expect(find.text('Taste 390'), findsOneWidget);
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.text('Taste 390 and 598'), findsOneWidget);
+      expect(asked.where((one) => one == 'chime'), hasLength(3));
+
+      await goBack(tester);
+      expect(asked.last, 'awake false');
+      expect(find.text('The water is in 2 of 2 coffees.'), findsOneWidget);
+    });
+
+    testWidgets('a wrong tap is taken back', (tester) async {
+      final server = FakeServer();
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      await tap(tester, 'Open the clock');
+      await tap(tester, 'Water is in');
+      expect(server.poured.keys, ['c2']);
+      await tap(tester, 'Wrong tap');
+      expect(server.poured, isEmpty);
+      expect(find.text('Smell the dry coffee'), findsOneWidget);
+    });
+
+    testWidgets('runs without internet, and the server gets the right time later', (tester) async {
+      final server = FakeServer();
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      await tap(tester, 'Open the clock');
+      server.isOnline = false;
+      await tester.tap(find.text('Water is in').first);
+      final tapped = clock.now();
+      await tester.pump(const Duration(seconds: 90));
+      expect(find.textContaining('Break in 2:3'), findsOneWidget);
+      expect(find.textContaining('No connection.'), findsOneWidget);
+      server.isOnline = true;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No connection.'), findsNothing);
+      expect(server.poured['c1']!.difference(tapped).inSeconds.abs(), lessThan(2));
+    });
+
+    testWidgets('tells a cupper on the sheet what to do', (tester) async {
+      final server = FakeServer();
+      await signedIn(tester, server);
+      await openScoring(tester);
+      expect(find.text('Smell it dry'), findsOneWidget);
+      // Somebody else pours.
+      server.poured['c1'] = clock.now();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Break in 3:5'), findsOneWidget);
+      server.poured['c2'] = server.poured['c1']!.subtract(const Duration(seconds: 200));
+      await tester.pump(const Duration(seconds: 50));
+      await tester.pumpAndSettle();
+      expect(find.text('Break 598 now'), findsOneWidget);
+      await tap(tester, 'Break 598 now');
+      expect(find.text('Break 598'), findsOneWidget);
+    });
+
+    testWidgets('fits with the largest letters', (tester) async {
+      final server = FakeServer();
+      await signedIn(tester, server, textScale: 2);
+      await tap(tester, 'Friday 25 December table');
+      await tap(tester, 'Open the clock');
+      await tap(tester, 'Water is in');
+      await tester.pump(const Duration(minutes: 1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('is not there for a session from before the recipes', (tester) async {
+      final server = FakeServer()..recipe = null;
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      expect(find.text('Table clock'), findsNothing);
+      await tap(tester, 'Score the coffees');
+      expect(find.text('Smell it dry'), findsNothing);
+    });
+  });
 }

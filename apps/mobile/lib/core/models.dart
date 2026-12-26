@@ -1,5 +1,7 @@
 import 'package:cupping_protocols/cupping_protocols.dart';
 
+import 'recipe.dart';
+
 List<Json> _list(Object? value) => (value! as List<dynamic>).cast<Json>();
 
 final class Member {
@@ -129,7 +131,8 @@ enum CorrectionState { asked, opened }
 /// A cupper wants to change a locked sheet. Only the host gets these.
 typedef Ask = ({String id, String coffeeId, String reason});
 
-typedef Coffee = ({String id, String code, Identity? identity});
+/// [pouredAt] is when the water went in, on the clock of the server.
+typedef Coffee = ({String id, String code, Identity? identity, DateTime? pouredAt});
 typedef Cupper = ({String id, String name, int locked, List<Ask> asks});
 
 final class SessionDetail {
@@ -139,12 +142,14 @@ final class SessionDetail {
       isRevealed = json['status'] == 'revealed',
       isHost = json['isHost'] as bool,
       protocol = Protocol.fromJson(json['protocol'] as Json),
+      recipe = json['recipe'] == null ? null : Recipe.fromJson(json['recipe'] as Json),
       coffees = [
         for (final c in _list(json['coffees']))
           (
             id: c['id'] as String,
             code: c['code'] as String,
             identity: c['identity'] == null ? null : Identity.fromJson(c['identity'] as Json),
+            pouredAt: DateTime.tryParse('${c['pouredAt']}'),
           ),
       ],
       cuppers = [
@@ -173,6 +178,9 @@ final class SessionDetail {
   final bool isRevealed;
   final bool isHost;
   final Protocol protocol;
+
+  /// Null for a session from before the recipes.
+  final Recipe? recipe;
   final List<Coffee> coffees;
   final List<Cupper> cuppers;
   final List<MySheet>? mySheets;

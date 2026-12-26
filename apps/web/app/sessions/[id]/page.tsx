@@ -1,4 +1,4 @@
-import type { SessionDetail } from '@addis/contracts';
+import { describeRecipe, type SessionDetail } from '@addis/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,7 +8,7 @@ import { Live } from '@/components/live';
 import { PhotoHeader } from '@/components/photo-header';
 import { Results } from '@/components/results';
 import { getResults, getSession, requireMember } from '@/lib/api';
-import { describeCoffee, plural } from '@/lib/words';
+import { describeCoffee, litersOf, plural } from '@/lib/words';
 import lab from '@/photos/lab.jpg';
 import table from '@/photos/table.jpg';
 
@@ -28,7 +28,12 @@ export default async function SessionPage({ params }: Props) {
         photo={isRevealed ? lab : table}
         focus={isRevealed ? '50% 74%' : undefined}
         title={session.name}
-        lead={`${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}`}
+        lead={[
+          `${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}`,
+          isRevealed && session.recipe && describeRecipe(session.recipe),
+        ]
+          .filter(Boolean)
+          .join('. ')}
       >
         <Link href="/">Sessions</Link>
       </PhotoHeader>
@@ -80,6 +85,7 @@ function Table({ session }: { session: SessionDetail }) {
         )}
       </section>
       <section>
+        <ClockCard session={session} />
         <h2>The panel</h2>
         <ul className="panel">
           {session.cuppers.map((cupper) => (
@@ -114,6 +120,26 @@ function Table({ session }: { session: SessionDetail }) {
         <MyCorrections session={session} />
         {session.isHost && <HostActions session={session} />}
       </section>
+    </div>
+  );
+}
+
+/** What to prepare, and the way to the clock. */
+function ClockCard({ session: { id, recipe, coffees, protocol } }: { session: SessionDetail }) {
+  if (!recipe) return null;
+  const bowls = coffees.length * protocol.cups;
+  const poured = coffees.filter((coffee) => coffee.pouredAt !== null).length;
+  return (
+    <div className="clock-card">
+      <h2>Table clock</h2>
+      <p>
+        {poured === 0
+          ? `Prepare ${plural(bowls, 'bowl')}, ${protocol.cups} for each coffee. Each takes ${describeRecipe(recipe)}. You need ${litersOf(bowls * recipe.milliliters)} liters of water.`
+          : `The water is in ${poured} of ${plural(coffees.length, 'coffee')}.`}
+      </p>
+      <Link href={`/sessions/${id}/clock`} className="button">
+        Open the clock
+      </Link>
     </div>
   );
 }

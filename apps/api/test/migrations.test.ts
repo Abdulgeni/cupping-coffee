@@ -35,6 +35,7 @@ const seed = async () => {
     name: 'Morning table',
     protocolId: 'cva-affective',
     protocolVersion: 1,
+    recipe: { milliliters: 150, grams: 8.25, celsius: 93, breakAfter: 4 },
     hostId: 'u1',
   });
   await t.db.insert(lot).values({
@@ -59,6 +60,7 @@ const seed = async () => {
     name: 'Kochere',
     origin: 'Yirgacheffe',
     process: 'washed',
+    pouredAt: new Date(),
   });
   await t.db.insert(sessionCupper).values({ sessionId: 's1', memberId: 'u1' });
   await t.db.insert(scoreSheet).values({

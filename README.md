@@ -50,6 +50,20 @@ pnpm build       # production build
   a session that has one cannot be deleted.
 - Opening a sheet raises its revision, so a phone that still has the locked copy drops it.
 
+## The recipe and the table clock
+
+- Every session has a recipe: what a bowl holds, the coffee and the water temperature, and
+  when to break the crust. It starts with the middle of the SCA standard: 8.25 g for 150 ml
+  at 93 degrees, and 4 minutes. The next table starts with the recipe of the last one.
+- Every coffee has its own clock, because the water reaches the last bowls minutes after the
+  first ones. Anyone at the table can tap "Water is in". The first tap counts.
+- The rules are in `packages/contracts/src/clock.ts` and `apps/mobile/lib/core/table_clock.dart`:
+  break for one minute, taste from 8 minutes, cold after 60. Change both. Both run the cases
+  in `packages/contracts/test/clock.json`.
+- The clock stands in front of the cuppers, so it must never show a name, also not to the host.
+- All devices follow the time of the server, from the `Date` of its answers. A tap without
+  internet is sent later with its age, so the server still gets the right time.
+
 ## Coffee lots
 
 - Judges and admins keep green coffee as lots: region, station, altitude, harvest, grade,

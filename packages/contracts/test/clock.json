@@ -1,0 +1,113 @@
+{
+  "recipe": {
+    "milliliters": 150,
+    "grams": 8.25,
+    "celsius": 93,
+    "breakAfter": 4
+  },
+  "coffees": [
+    {
+      "poured": null,
+      "stage": "dry",
+      "left": 0
+    },
+    {
+      "poured": 0,
+      "stage": "steeping",
+      "left": 240000
+    },
+    {
+      "poured": -239999,
+      "stage": "steeping",
+      "left": 1
+    },
+    {
+      "poured": -240000,
+      "stage": "breaking",
+      "left": 60000
+    },
+    {
+      "poured": -299999,
+      "stage": "breaking",
+      "left": 1
+    },
+    {
+      "poured": -300000,
+      "stage": "cooling",
+      "left": 180000
+    },
+    {
+      "poured": -480000,
+      "stage": "tasting",
+      "left": 3120000
+    },
+    {
+      "poured": -3600000,
+      "stage": "cold",
+      "left": 0
+    },
+    {
+      "poured": 3000,
+      "stage": "steeping",
+      "left": 240000
+    }
+  ],
+  "tables": [
+    {
+      "name": "nothing is poured",
+      "poured": [null, null, null],
+      "what": "smell",
+      "ids": ["0", "1", "2"],
+      "left": 0
+    },
+    {
+      "name": "the water goes from bowl to bowl",
+      "poured": [-60000, null, null],
+      "what": "pour",
+      "ids": ["1"],
+      "left": 0
+    },
+    {
+      "name": "breaking cannot wait for the water",
+      "poured": [-250000, -100000, null],
+      "what": "break",
+      "ids": ["0"],
+      "left": 0
+    },
+    {
+      "name": "two coffees at the same time",
+      "poured": [-250000, -245000, -100000],
+      "what": "break",
+      "ids": ["0", "1"],
+      "left": 0
+    },
+    {
+      "name": "the next one to break",
+      "poured": [-330000, -200000, -180000],
+      "what": "waitToBreak",
+      "ids": ["1"],
+      "left": 40000
+    },
+    {
+      "name": "all are broken",
+      "poured": [-470000, -400000, -310000],
+      "what": "waitToTaste",
+      "ids": ["0"],
+      "left": 10000
+    },
+    {
+      "name": "the first ones can be tasted",
+      "poured": [-500000, -400000, -310000],
+      "what": "taste",
+      "ids": ["0"],
+      "left": 0
+    },
+    {
+      "name": "all are cold",
+      "poured": [-4000000, -3900000, -3800000],
+      "what": "cold",
+      "ids": ["0", "1", "2"],
+      "left": 0
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'lot.dart';
 import 'new_id.dart';
+import 'recipe.dart';
 
 /// One coffee of a table that is being set.
 final class DraftCoffee {
@@ -40,8 +41,13 @@ final class DraftCoffee {
 
 /// A table that is being set. Every change is kept on the phone.
 final class SessionDraft extends ChangeNotifier {
-  SessionDraft({required this.name, required this._keep, Json? saved})
-    : coffees = [DraftCoffee(), DraftCoffee(), DraftCoffee()] {
+  SessionDraft({
+    required this.name,
+    required this._keep,
+    Json? saved,
+    Recipe recipe = Recipe.standard,
+  }) : coffees = [DraftCoffee(), DraftCoffee(), DraftCoffee()],
+       recipe = RecipeDraft.of(recipe) {
     if (saved == null) return;
     try {
       final read = [
@@ -49,6 +55,7 @@ final class SessionDraft extends ChangeNotifier {
           DraftCoffee.fromJson(coffee),
       ];
       final cuppers = (saved['cupperIds'] as List<dynamic>).cast<String>();
+      if (saved['recipe'] case final Json kept) this.recipe = RecipeDraft.fromJson(kept);
       name = saved['name'] as String;
       protocolId = saved['protocolId'] as String?;
       _sentId = saved['sentId'] as String?;
@@ -68,6 +75,7 @@ final class SessionDraft extends ChangeNotifier {
   final void Function(Json draft) _keep;
   final List<DraftCoffee> coffees;
   final Set<String> cupperIds = {};
+  RecipeDraft recipe;
   String name;
 
   /// Null until somebody chooses another form than the first.
@@ -104,6 +112,7 @@ final class SessionDraft extends ChangeNotifier {
     if (name.trim().isEmpty) return 'Give the session a name.';
     final empty = coffees.indexWhere((coffee) => coffee.name.trim().isEmpty);
     if (empty >= 0) return 'Give coffee ${empty + 1} a name, or remove it.';
+    if (recipe.missing case final missing?) return missing;
     if (cupperIds.isEmpty) return 'Choose who will cup.';
     if (cupperIds.length > maxCuppers) return 'Choose $maxCuppers cuppers at most.';
     return null;
@@ -117,6 +126,7 @@ final class SessionDraft extends ChangeNotifier {
       'protocolId': protocolId ?? firstProtocolId,
       'coffees': [for (final coffee in coffees) coffee.toRequest()],
       'cupperIds': [...cupperIds],
+      'recipe': recipe.recipe.toJson(),
     };
     final content = jsonEncode(table);
     if (_sentId == null || _sentTable != content) {
@@ -132,6 +142,7 @@ final class SessionDraft extends ChangeNotifier {
     'protocolId': protocolId,
     'coffees': [for (final coffee in coffees) coffee.toJson()],
     'cupperIds': [...cupperIds],
+    'recipe': recipe.toJson(),
     'sentId': _sentId,
     'sentTable': _sentTable,
   });

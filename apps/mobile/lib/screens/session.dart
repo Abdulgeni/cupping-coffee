@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/lab.dart';
 import '../core/loader.dart';
 import '../core/models.dart';
+import '../core/recipe.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
@@ -13,6 +14,7 @@ import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
 import 'ask_correction.dart';
+import 'clock.dart';
 import 'lot.dart';
 import 'results.dart';
 import 'score.dart';
@@ -116,7 +118,10 @@ class _SessionScreenState extends State<SessionScreen> {
                 title: session?.name ?? (_loader.isMissing ? 'Not here' : 'Loading\u2026'),
                 lead: session == null
                     ? null
-                    : '${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}',
+                    : [
+                        '${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}',
+                        if (isRevealed) ?session.recipe?.toString(),
+                      ].join('. '),
                 leading: const HeaderBack(),
               ),
               ..._body(session),
@@ -180,10 +185,18 @@ class _SessionScreenState extends State<SessionScreen> {
           onOpenSheet: _openSheet,
           onAsk: _ask,
           onTakeBack: _takeBack,
+          onClock: _clock,
         ),
       ]),
     ];
   }
+
+  Future<void> _clock() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ClockScreen(lab: widget.lab, sessionId: widget.sessionId),
+    ),
+  );
 
   void _openLot(String lotId) => Navigator.push(
     context,
@@ -262,6 +275,7 @@ class _Table extends StatelessWidget {
     required this.onOpenSheet,
     required this.onAsk,
     required this.onTakeBack,
+    required this.onClock,
   });
 
   final SessionDetail session;
@@ -272,6 +286,7 @@ class _Table extends StatelessWidget {
   final void Function(Cupper cupper, Ask ask) onOpenSheet;
   final VoidCallback onAsk;
   final void Function(String coffeeId) onTakeBack;
+  final VoidCallback onClock;
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +316,10 @@ class _Table extends StatelessWidget {
               load: onCards,
             ),
           ),
+        if (session.recipe case final recipe?) ...[
+          const SizedBox(height: 24),
+          _ClockCard(session, recipe, onOpen: onClock),
+        ],
         const SizedBox(height: 36),
         Semantics(header: true, child: Text('The panel', style: title(34))),
         const SizedBox(height: 12),
@@ -358,6 +377,45 @@ class _Table extends StatelessWidget {
       if (mine.any((sheet) => sheet.total != null && sheet.correction == null))
         LinkButton('Fix a mistake', onPressed: onAsk),
     ];
+  }
+}
+
+/// What to prepare, and the way to the clock.
+class _ClockCard extends StatelessWidget {
+  const _ClockCard(this.session, this.recipe, {required this.onOpen});
+
+  final SessionDetail session;
+  final Recipe recipe;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cups = session.protocol.cups;
+    final bowls = session.coffees.length * cups;
+    final poured = session.coffees.where((coffee) => coffee.pouredAt != null).length;
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(color: Palette.espresso, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('Table clock', style: title(28, color: Colors.white)),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            poured == 0
+                ? 'Prepare ${plural(bowls, 'bowl')}, $cups for each coffee. Each takes $recipe. '
+                      'You need ${showLiters(bowls * recipe.milliliters)} liters of water.'
+                : 'The water is in $poured of ${plural(session.coffees.length, 'coffee')}.',
+            style: const TextStyle(color: Palette.onDark),
+          ),
+          const SizedBox(height: 20),
+          GoldButton('Open the clock', onPressed: onOpen),
+        ],
+      ),
+    );
   }
 }
 

@@ -1,4 +1,4 @@
-import type { Grade, Process, Role } from '@addis/contracts';
+import type { Grade, Process, Recipe, Role } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
@@ -172,6 +172,8 @@ export const cuppingSession = pgTable(
     protocolId: text('protocol_id').notNull(),
     // A session keeps the form version it started with, so old results never change.
     protocolVersion: integer('protocol_version').notNull(),
+    // Null for a session from before the recipes.
+    recipe: jsonb('recipe').$type<Recipe>(),
     status: text('status').$type<'scoring' | 'revealed'>().default('scoring').notNull(),
     hostId: text('host_id')
       .notNull()
@@ -201,6 +203,8 @@ export const sessionCoffee = pgTable(
     process: text('process').$type<Process>().notNull(),
     // The words above are a copy, so a lot can change without changing old results.
     lotId: text('lot_id').references(() => lot.id),
+    // When the water went into its bowls.
+    pouredAt: time('poured_at'),
   },
   (t) => [
     index('session_coffee_lot_id_idx').on(t.lotId),

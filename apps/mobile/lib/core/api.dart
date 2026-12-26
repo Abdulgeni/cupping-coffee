@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:http/http.dart' as http;
 
 /// What the server said. Status 0 means that there was no answer.
@@ -27,6 +28,29 @@ final class Api {
 
   /// The login. Null when signed out.
   String? cookie;
+
+  /// How far the clock of the server is ahead of the one in this phone. Phones can be
+  /// minutes apart, and all of them have to show the same table clock.
+  Duration ahead = Duration.zero;
+
+  /// Small differences are noise from the network, and following them would make a clock jump.
+  static const _noise = Duration(seconds: 2);
+
+  DateTime get serverNow => clock.now().add(ahead);
+
+  void _learnTime(String? date, DateTime askedAt) {
+    if (date == null) return;
+    final took = clock.now().difference(askedAt);
+    // A slow answer does not say well when the server wrote it.
+    if (took > const Duration(seconds: 5)) return;
+    try {
+      final time = HttpDate.parse(date).add(const Duration(milliseconds: 500));
+      final found = time.difference(askedAt.add(took ~/ 2));
+      if ((found - ahead).abs() > _noise) ahead = found;
+    } on HttpException {
+      // Not a time.
+    }
+  }
 
   /// Called when the server no longer accepts the login.
   void Function()? onSignedOut;
@@ -71,8 +95,10 @@ final class Api {
       request.headers['content-type'] = 'application/json';
       request.bodyBytes = utf8.encode(jsonEncode(body));
     }
+    final askedAt = clock.now();
     try {
       final response = await _client.send(request).then(http.Response.fromStream).timeout(timeout);
+      _learnTime(response.headers['date'], askedAt);
       for (final line in response.headersSplitValues['set-cookie'] ?? <String>[]) {
         final login = _login.stringMatch(line);
         if (login != null) cookie = login;

@@ -1546,6 +1546,190 @@ a.form-card:hover {
   font-size: 0.9375rem;
 }
 
+/* The recipe, and the clock of the table */
+.recipe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.recipe legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font: 400 1.5rem / 1.2 var(--serif);
+}
+.recipe .hint {
+  grid-column: 1 / -1;
+}
+.clock-card {
+  margin-bottom: 48px;
+  padding: 28px;
+  border-radius: 12px;
+  background: var(--espresso);
+  color: #fff;
+}
+.clock-card p {
+  margin: 10px 0 24px;
+  color: var(--on-dark);
+}
+.clock-guide {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 18px;
+  border: 1.5px solid var(--gold);
+  border-radius: 22px;
+  background: rgb(27 16 10 / 0.72);
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.clock-guide[data-due="true"] {
+  border-color: var(--gold-light);
+  background: var(--gold-light);
+  color: var(--espresso);
+}
+.clock {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 5vh, 56px);
+  min-height: 100dvh;
+  padding: 24px clamp(16px, 4vw, 64px) 32px;
+  position: relative;
+  isolation: isolate;
+  background: var(--espresso);
+  color: #fff;
+}
+.clock > img {
+  z-index: -2;
+  object-fit: cover;
+}
+.clock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(27 16 10 / 0.9), rgb(27 16 10 / 0.78) 45%, rgb(27 16 10 / 0.94));
+}
+.clock > svg {
+  position: absolute;
+}
+.clock nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(14px, 3vw, 28px);
+}
+.clock nav .brand {
+  margin-right: auto;
+}
+.clock nav > a:last-child {
+  padding: 10px 0;
+  color: #fff;
+  font-weight: 600;
+}
+.clock .link {
+  color: var(--on-dark);
+}
+.clock header {
+  text-align: center;
+}
+.clock h1 {
+  font-size: clamp(3.25rem, 10vw, 8.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.98;
+}
+.clock header[data-what="break"] h1 {
+  color: var(--gold-light);
+}
+.clock header p {
+  margin: 16px 0 0;
+  color: var(--on-dark);
+  font-size: clamp(1.125rem, 2vw, 1.625rem);
+  font-variant-numeric: tabular-nums;
+}
+.clock ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 32px clamp(20px, 3vw, 48px);
+  margin: auto 0;
+  padding: 0;
+  list-style: none;
+}
+.clock ul[data-few="true"] li {
+  flex-basis: 280px;
+}
+.clock li {
+  display: grid;
+  flex: 0 1 200px;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+}
+.clock li svg {
+  width: 100%;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.45));
+}
+.clock li p {
+  display: grid;
+  min-height: 48px;
+  margin: 0;
+  place-items: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.clock .button.outline {
+  border-color: var(--gold);
+  background: none;
+  color: #fff;
+}
+.clock .rim {
+  fill: var(--porcelain);
+  stroke: #dccbb2;
+  stroke-width: 9;
+}
+.clock .run {
+  fill: none;
+  stroke: var(--gold-dark);
+  stroke-width: 9;
+}
+.clock .coffee {
+  fill: #5a3820;
+}
+.clock text {
+  fill: #fff;
+  font: 400 62px var(--serif);
+}
+.clock [data-stage="dry"] .coffee {
+  fill: #7c5233;
+}
+.clock [data-stage="breaking"] .coffee {
+  fill: var(--gold-light);
+}
+.clock [data-stage="breaking"] text {
+  fill: var(--espresso);
+}
+.clock [data-stage="cooling"] .coffee,
+.clock [data-stage="tasting"] .coffee {
+  fill: #2f1a0e;
+}
+.clock [data-stage="cold"] {
+  opacity: 0.55;
+}
+.clock-note {
+  min-height: 1.5em;
+  margin: auto 0 0;
+  color: var(--on-dark);
+  text-align: center;
+}
+
 /* The final score */
 .reveal {
   width: min(960px, 100vw - 32px);
@@ -1805,6 +1989,16 @@ a.form-card:hover {
   }
   .result .button {
     padding: 0 20px;
+  }
+  .clock li,
+  .clock ul[data-few="true"] li {
+    flex-basis: calc(50% - 10px);
+  }
+  .clock li .button {
+    padding: 0 18px;
+  }
+  .clock > img {
+    object-position: 60% 50%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

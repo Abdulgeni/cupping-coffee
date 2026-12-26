@@ -19,6 +19,7 @@ import { plural } from '@/lib/words';
 import spoons from '@/photos/spoons.jpg';
 import { Bowl } from './bowl';
 import { Brand } from './brand';
+import { ClockGuide } from './clock-guide';
 import { Confirm } from './confirm';
 import { NotesPicker } from './notes-picker';
 import { SheetEditor } from './sheet-editor';
@@ -38,9 +39,11 @@ type Props = {
   memberId: string;
   /** Opens the scoring at this coffee. */
   firstCoffeeId?: string;
+  /** The time of the server when it made this page. */
+  renderedAt: number;
 };
 
-export function SessionScore({ session, memberId, firstCoffeeId }: Props) {
+export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: Props) {
   const router = useRouter();
   const { protocol, coffees, mySheets } = session;
   // Made once: this object owns the sheets from now on, not the page's props.
@@ -146,6 +149,9 @@ export function SessionScore({ session, memberId, firstCoffeeId }: Props) {
         <div className="sheet-title">
           <h1>{code}</h1>
           <p>{session.name}</p>
+          {entry.total === null && (
+            <ClockGuide session={session} coffeeId={current} renderedAt={renderedAt} />
+          )}
         </div>
         <a href="#notes" className="sheet-bowl" aria-label="Choose flavor notes">
           <Bowl seed={Number(code)} pixels={360} colors={colors} />
