@@ -98,6 +98,7 @@ final class MySheet {
     required this.notes,
     required this.revision,
     required this.total,
+    this.correction,
   });
 
   MySheet.fromJson(Json json)
@@ -105,7 +106,12 @@ final class MySheet {
       sheet = json['sheet'] == null ? null : Sheet.fromJson(json['sheet'] as Json),
       notes = (json['notes'] as List<dynamic>).cast<String>(),
       revision = json['revision'] as int,
-      total = (json['total'] as num?)?.toDouble();
+      total = (json['total'] as num?)?.toDouble(),
+      correction = switch (json['correction']) {
+        'asked' => CorrectionState.asked,
+        'opened' => CorrectionState.opened,
+        _ => null,
+      };
 
   final String coffeeId;
   final Sheet? sheet;
@@ -114,10 +120,17 @@ final class MySheet {
 
   /// The final score, once this sheet is locked.
   final double? total;
+  final CorrectionState? correction;
 }
 
+/// Asked: waits for the host. Opened: can be changed again, and is not locked yet.
+enum CorrectionState { asked, opened }
+
+/// A cupper wants to change a locked sheet. Only the host gets these.
+typedef Ask = ({String id, String coffeeId, String reason});
+
 typedef Coffee = ({String id, String code, Identity? identity});
-typedef Cupper = ({String id, String name, int locked});
+typedef Cupper = ({String id, String name, int locked, List<Ask> asks});
 
 final class SessionDetail {
   SessionDetail.fromJson(Json json)
@@ -136,7 +149,20 @@ final class SessionDetail {
       ],
       cuppers = [
         for (final c in _list(json['cuppers']))
-          (id: c['id'] as String, name: c['name'] as String, locked: c['locked'] as int),
+          (
+            id: c['id'] as String,
+            name: c['name'] as String,
+            locked: c['locked'] as int,
+            asks: [
+              // A session that an older version kept on this phone has none.
+              for (final a in _list(c['asks'] ?? const <Json>[]))
+                (
+                  id: a['id'] as String,
+                  coffeeId: a['coffeeId'] as String,
+                  reason: a['reason'] as String,
+                ),
+            ],
+          ),
       ],
       mySheets = json['mySheets'] == null
           ? null
@@ -150,6 +176,8 @@ final class SessionDetail {
   final List<Coffee> coffees;
   final List<Cupper> cuppers;
   final List<MySheet>? mySheets;
+
+  String codeOf(String coffeeId) => coffees.firstWhere((coffee) => coffee.id == coffeeId).code;
 }
 
 typedef CoffeeResult = ({
@@ -159,6 +187,16 @@ typedef CoffeeResult = ({
   double? average,
   List<String> notes,
   Map<String, double> scores,
+});
+
+/// The score after it is null when the sheet was not locked again.
+typedef Correction = ({
+  String coffeeId,
+  String cupperId,
+  String reason,
+  double before,
+  double? after,
+  String? openedBy,
 });
 
 final class Results {
@@ -180,9 +218,23 @@ final class Results {
       cuppers = [
         for (final c in _list(json['cuppers']))
           (id: c['id'] as String, name: c['name'] as String, isBlind: c['isBlind'] as bool),
+      ],
+      corrections = [
+        for (final c in _list(json['corrections'] ?? const <Json>[]))
+          (
+            coffeeId: c['coffeeId'] as String,
+            cupperId: c['cupperId'] as String,
+            reason: c['reason'] as String,
+            before: (c['before'] as num).toDouble(),
+            after: (c['after'] as num?)?.toDouble(),
+            openedBy: c['openedBy'] as String?,
+          ),
       ];
 
   /// Best coffee first.
   final List<CoffeeResult> coffees;
   final List<({String id, String name, bool isBlind})> cuppers;
+
+  /// Sheets that were opened again after their lock, in the order in which it happened.
+  final List<Correction> corrections;
 }

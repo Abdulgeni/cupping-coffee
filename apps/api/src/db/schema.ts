@@ -250,3 +250,29 @@ export const scoreSheet = pgTable(
     check('score_sheet_lock_check', sql`(${t.total} is null) = (${t.lockedAt} is null)`),
   ],
 );
+
+/**
+ * A locked sheet that somebody wants to change, with its scores from before. The host
+ * opens it, and nothing of this is ever deleted after that.
+ */
+export const correction = pgTable(
+  'correction',
+  {
+    id: text('id').primaryKey(),
+    sheetId: text('sheet_id')
+      .notNull()
+      .references(() => scoreSheet.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    total: doublePrecision('total').notNull(),
+    sheet: jsonb('sheet').$type<Sheet>().notNull(),
+    notes: jsonb('notes').$type<string[]>().notNull(),
+    askedAt: time('asked_at').defaultNow().notNull(),
+    openedAt: time('opened_at'),
+    openedBy: text('opened_by').references(() => user.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    index('correction_sheet_id_idx').on(t.sheetId),
+    index('correction_opened_by_idx').on(t.openedBy),
+    uniqueIndex('correction_waiting_idx').on(t.sheetId).where(sql`${t.openedAt} is null`),
+  ],
+);

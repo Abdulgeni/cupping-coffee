@@ -60,12 +60,64 @@ class ResultsView extends StatelessWidget {
                     style: quiet,
                   ),
                 ),
+              if (results.corrections.isNotEmpty) _Corrections(results),
             ],
           ),
         ),
       ],
     );
   }
+}
+
+/// The record of every sheet that was changed after its lock.
+class _Corrections extends StatelessWidget {
+  const _Corrections(this.results);
+
+  final Results results;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 44),
+      Semantics(header: true, child: Text('Corrected after locking', style: title(30))),
+      const SizedBox(height: 6),
+      const Text('These sheets were opened again before the names were known.', style: quiet),
+      const SizedBox(height: 16),
+      for (final change in results.corrections)
+        MergeSemantics(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Palette.line)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${results.cuppers.firstWhere((c) => c.id == change.cupperId).name}, '
+                  '${results.coffees.firstWhere((c) => c.id == change.coffeeId).code}',
+                  style: bold,
+                ),
+                Text(switch (change.after) {
+                  null =>
+                    '${change.before.toStringAsFixed(2)} before, and not locked again, '
+                        'so it does not count',
+                  final after =>
+                    '${change.before.toStringAsFixed(2)} before, '
+                        '${after.toStringAsFixed(2)} after',
+                }),
+                Text(
+                  '\u201c${change.reason}\u201d'
+                  '${change.openedBy == null ? '' : ' Opened by ${change.openedBy}.'}',
+                  style: quiet,
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 class _Winner extends StatelessWidget {

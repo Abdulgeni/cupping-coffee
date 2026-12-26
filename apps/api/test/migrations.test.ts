@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
+  correction,
   cuppingSession,
   invite,
   lot,
@@ -67,6 +68,15 @@ const seed = async () => {
     sheet: { protocolId: 'cva-affective', protocolVersion: 1, ratings: {}, cups: [] },
     notes: [],
     revision: 1,
+  });
+  await t.db.insert(correction).values({
+    id: 'k1',
+    sheetId: 'x1',
+    reason: 'A wrong tap',
+    total: 84.25,
+    sheet: { protocolId: 'cva-affective', protocolVersion: 1, ratings: {}, cups: [] },
+    notes: [],
+    openedBy: 'u1',
   });
 };
 

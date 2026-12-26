@@ -165,6 +165,40 @@ final class Lab {
     return null;
   }
 
+  static const _tooLate = 'The coffees are revealed, so no score can change any more.';
+
+  /// Asks the host to open a locked sheet again.
+  Future<String?> askCorrection(String sessionId, String coffeeId, String reason) => _correct(
+    sessionId,
+    'POST',
+    'sheets/$coffeeId/correction',
+    const {409: 'This sheet is open already.', 423: _tooLate},
+    {'reason': reason},
+  );
+
+  Future<String?> takeBackCorrection(String sessionId, String coffeeId) =>
+      _correct(sessionId, 'DELETE', 'sheets/$coffeeId/correction', const {});
+
+  /// The host opens a sheet that its cupper wants to change.
+  Future<String?> openSheet(String sessionId, String correctionId) => _correct(
+    sessionId,
+    'POST',
+    'corrections/$correctionId/open',
+    const {404: 'This request was taken back.', 423: _tooLate},
+  );
+
+  Future<String?> _correct(
+    String sessionId,
+    String method,
+    String path,
+    Map<int, String> known, [
+    Json? body,
+  ]) async {
+    final answer = await api.send(method, '/v1/sessions/$sessionId/$path', body: body);
+    if (answer.status != 0) await detail(sessionId).load();
+    return answer.ok ? null : problem(answer.status, known);
+  }
+
   bool get hasDraft => files.read(_key('draft')) != null;
   SessionDraft openDraft() => SessionDraft(
     name: '${dayOf(DateTime.now())} table',

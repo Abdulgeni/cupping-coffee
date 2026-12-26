@@ -646,6 +646,50 @@ a.form-card:hover {
 .table .button {
   width: 100%;
 }
+.panel .ask,
+.corrections > p[role="status"] {
+  margin: 0;
+  padding: 16px 20px 8px;
+  border-radius: 12px;
+  background: var(--crema);
+  overflow-wrap: anywhere;
+}
+.panel .ask > p {
+  margin: 0;
+}
+.panel .confirm > p,
+.corrections .confirm > p {
+  margin: 12px 0;
+}
+.corrections {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.corrections > p {
+  justify-self: stretch;
+}
+.corrected {
+  margin-top: 64px;
+}
+.corrected ul {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.corrected li {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.corrected strong {
+  margin-right: 16px;
+}
+.corrected p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
 .host-actions {
   display: grid;
   justify-items: center;

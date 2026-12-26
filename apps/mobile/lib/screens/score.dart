@@ -50,7 +50,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
   String _firstCoffee() {
     final ids = [for (final coffee in widget.session.coffees) coffee.id];
     if (ids.contains(widget.coffeeId)) return widget.coffeeId!;
-    return ids.where((id) => !_isDone(id)).firstOrNull ?? ids.first;
+    return ids.where((id) => !_isDone(id)).firstOrNull ??
+        // A sheet that the host opened again is complete, but it is the one to correct.
+        ids.where((id) => !_sheets[id].isLocked).firstOrNull ??
+        ids.first;
   }
 
   @override
@@ -87,13 +90,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
   }
 
   Future<void> _lock() async {
-    final count = widget.session.coffees.length;
+    final count = widget.session.coffees.where((c) => !_sheets[c.id].isLocked).length;
     final isDone = await confirm(
       context,
       question: 'Lock all your sheets?',
       details:
-          'Your scores for ${plural(count, 'coffee')} become final. '
-          'You cannot change them after this.',
+          'This makes your scores for ${plural(count, 'coffee')} final. '
+          'After this, only the host can open a sheet again.',
       action: 'Lock them',
       run: () => widget.lab.lockAll(widget.session.id, _sheets),
     );
@@ -141,7 +144,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
               if (entry.isLocked)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(gap, 48, gap, 0),
-                  child: Text('This sheet is locked. It cannot change any more.', style: bold),
+                  child: Text(
+                    'This sheet is locked. If something is wrong, go back and press \u201cFix a mistake\u201d.',
+                    style: bold,
+                  ),
                 ),
               if (entry.status.isDead)
                 Padding(

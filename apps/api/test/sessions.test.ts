@@ -185,6 +185,7 @@ describe('scoring', () => {
       notes: ['jasmine'],
       revision: 1,
       total: null,
+      correction: null,
     });
     expect((await lock(id, coffee, hanna)).status).toBe(422);
   });

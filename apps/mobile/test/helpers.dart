@@ -191,6 +191,11 @@ final class FakeServer {
       ['v1', 'sessions', 's1', 'reveal'] => _reveal(),
       ['v1', 'sessions', 's1', 'sheets', final id] => _save(id, body),
       ['v1', 'sessions', 's1', 'sheets', final id, 'lock'] => _lock(id, body),
+      ['v1', 'sessions', 's1', 'sheets', final id, 'correction'] => _ask(
+        id,
+        request.method == 'POST' ? body['reason'] as String : null,
+      ),
+      ['v1', 'sessions', 's1', 'corrections', final id, 'open'] => openSheet(id),
       _ => _json({}, 404),
     };
   }
@@ -275,6 +280,46 @@ final class FakeServer {
     return _json({'revision': sheets[id]!['revision']});
   }
 
+  /// Why a sheet has to be opened, by coffee. The coffee is also the id of the request.
+  final Map<String, String> asks = {};
+  final List<Json> corrections = [];
+
+  http.Response _ask(String id, String? reason) {
+    if (isRevealed) return _json({}, 423);
+    if (reason == null) {
+      asks.remove(id);
+    } else if (sheets[id]!['total'] == null) {
+      return _json({}, 409);
+    } else {
+      asks[id] = reason;
+    }
+    return http.Response('', 204);
+  }
+
+  /// What the host does.
+  http.Response openSheet(String id) {
+    final reason = asks.remove(id);
+    if (reason == null) return _json({}, 404);
+    final mine = sheets[id]!;
+    corrections.add({
+      'id': id,
+      'coffeeId': id,
+      'cupperId': 'hanna',
+      'reason': reason,
+      'before': mine['total'],
+      'openedBy': 'Abdu',
+      'openedAt': '2026-12-25T07:00:00.000Z',
+    });
+    sheets[id] = {...mine, 'total': null, 'revision': (mine['revision'] as int) + 1};
+    return http.Response('', 204);
+  }
+
+  String? _correctionOf(String id) => asks.containsKey(id)
+      ? 'asked'
+      : sheets[id]!['total'] == null && corrections.any((change) => change['id'] == id)
+      ? 'opened'
+      : null;
+
   http.Response _lock(String id, Json body) {
     final mine = sheets[id]!;
     if (body['revision'] != mine['revision']) return _json({}, 409);
@@ -314,9 +359,21 @@ final class FakeServer {
         {'id': id, 'code': code, 'identity': isHost || isRevealed ? _identities[id] : null},
     ],
     'cuppers': [
-      {'id': 'hanna', 'name': 'Hanna', 'locked': _locked},
+      {
+        'id': 'hanna',
+        'name': 'Hanna',
+        'locked': _locked,
+        'asks': [
+          if (isHost)
+            for (final MapEntry(key: id, value: reason) in asks.entries)
+              {'id': id, 'coffeeId': id, 'reason': reason},
+        ],
+      },
     ],
-    'mySheets': [...sheets.values],
+    'mySheets': [
+      for (final MapEntry(key: id, value: sheet) in sheets.entries)
+        {...sheet, 'correction': _correctionOf(id)},
+    ],
   };
 
   Json get results => {
@@ -341,6 +398,9 @@ final class FakeServer {
     'cuppers': [
       {'id': 'hanna', 'name': 'Hanna', 'isBlind': true},
       {'id': 'abdu', 'name': 'Abdu', 'isBlind': false},
+    ],
+    'corrections': [
+      for (final change in corrections) {...change, 'after': sheets[change['id']]!['total']},
     ],
   };
 }

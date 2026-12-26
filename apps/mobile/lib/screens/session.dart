@@ -12,6 +12,7 @@ import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
+import 'ask_correction.dart';
 import 'lot.dart';
 import 'results.dart';
 import 'score.dart';
@@ -176,6 +177,9 @@ class _SessionScreenState extends State<SessionScreen> {
           onReveal: _reveal,
           onDelete: _delete,
           onCards: () => widget.lab.cards(session.id),
+          onOpenSheet: _openSheet,
+          onAsk: _ask,
+          onTakeBack: _takeBack,
         ),
       ]),
     ];
@@ -186,6 +190,29 @@ class _SessionScreenState extends State<SessionScreen> {
     MaterialPageRoute<void>(
       builder: (_) => LotScreen(lab: widget.lab, lotId: lotId),
     ),
+  );
+
+  Future<void> _ask() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => AskCorrectionScreen(lab: widget.lab, session: _loader.value!),
+    ),
+  );
+
+  Future<void> _takeBack(String coffeeId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final problem = await widget.lab.takeBackCorrection(widget.sessionId, coffeeId);
+    if (problem != null) messenger.showSnackBar(SnackBar(content: Text(problem)));
+  }
+
+  Future<void> _openSheet(Cupper cupper, Ask ask) => confirm(
+    context,
+    question: 'Open ${_loader.value!.codeOf(ask.coffeeId)} for ${cupper.name}?',
+    details:
+        '${cupper.name} can change this sheet, and has to lock it again before the reveal. '
+        'The results will show the score before and after.',
+    action: 'Open it',
+    run: () => widget.lab.openSheet(widget.sessionId, ask.id),
   );
 
   Future<void> _delete() async {
@@ -205,6 +232,10 @@ class _SessionScreenState extends State<SessionScreen> {
       for (final cupper in session.cuppers)
         if (cupper.locked < session.coffees.length) cupper.name,
     ];
+    final waiting = [
+      for (final cupper in session.cuppers)
+        if (cupper.asks.isNotEmpty) cupper.name,
+    ];
     await confirm(
       context,
       question: 'Reveal the coffees?',
@@ -212,6 +243,8 @@ class _SessionScreenState extends State<SessionScreen> {
         'Everyone will see the names, and no score can change after this.',
         if (open.isNotEmpty)
           'Not finished: ${open.join(', ')}. Their open sheets will be left out.',
+        if (waiting.isNotEmpty)
+          'Still wants to fix a mistake: ${waiting.join(', ')}. After the reveal it is too late.',
       ].join('\n\n'),
       action: 'Reveal now',
       run: () => widget.lab.reveal(session.id),
@@ -226,6 +259,9 @@ class _Table extends StatelessWidget {
     required this.onReveal,
     required this.onDelete,
     required this.onCards,
+    required this.onOpenSheet,
+    required this.onAsk,
+    required this.onTakeBack,
   });
 
   final SessionDetail session;
@@ -233,6 +269,9 @@ class _Table extends StatelessWidget {
   final VoidCallback onReveal;
   final VoidCallback onDelete;
   final LoadPdf onCards;
+  final void Function(Cupper cupper, Ask ask) onOpenSheet;
+  final VoidCallback onAsk;
+  final void Function(String coffeeId) onTakeBack;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +304,19 @@ class _Table extends StatelessWidget {
         const SizedBox(height: 36),
         Semantics(header: true, child: Text('The panel', style: title(34))),
         const SizedBox(height: 12),
-        for (final cupper in session.cuppers) _Progress(cupper, total),
+        for (final cupper in session.cuppers) ...[
+          _Progress(cupper, total),
+          for (final ask in cupper.asks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Notice(
+                '${cupper.name} wants to change ${session.codeOf(ask.coffeeId)}: '
+                '\u201c${ask.reason}\u201d',
+                action: 'Open the sheet',
+                onAction: () => onOpenSheet(cupper, ask),
+              ),
+            ),
+        ],
         const SizedBox(height: 20),
         if (left != null && left > 0)
           GoldButton(
@@ -274,6 +325,7 @@ class _Table extends StatelessWidget {
           ),
         if (left == 0 && !session.isHost)
           const Notice('Your sheets are locked. The results appear here at the reveal.'),
+        ..._corrections(),
         if (session.isHost) ...[
           const SizedBox(height: 12),
           OutlineButton('Reveal the coffees', onPressed: hasLocked ? onReveal : null),
@@ -281,6 +333,31 @@ class _Table extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// What this person asked to change, and the way to ask.
+  List<Widget> _corrections() {
+    final mine = session.mySheets ?? const <MySheet>[];
+    return [
+      for (final MySheet(:coffeeId, :correction) in mine)
+        if (correction != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: switch (correction) {
+              CorrectionState.asked => Notice(
+                'You asked to change ${session.codeOf(coffeeId)}. The host has to open it.',
+                action: 'Take it back',
+                onAction: () => onTakeBack(coffeeId),
+              ),
+              CorrectionState.opened => Notice(
+                '${session.codeOf(coffeeId)} is open again. Correct it and lock it, '
+                'or it will not count.',
+              ),
+            },
+          ),
+      if (mine.any((sheet) => sheet.total != null && sheet.correction == null))
+        LinkButton('Fix a mistake', onPressed: onAsk),
+    ];
   }
 }
 

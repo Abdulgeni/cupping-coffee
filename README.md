@@ -41,7 +41,14 @@ pnpm build       # production build
   answer makes one session.
 - Every tap is saved by itself. Without internet the sheet stays on the device and is
   sent when the connection returns.
-- A locked sheet cannot change. The reveal closes the scoring for everyone.
+- A cupper cannot change a locked sheet. The reveal closes the scoring for everyone.
+- To fix a mistake in a locked sheet, the cupper asks and gives a reason, and the host opens
+  that one sheet. Both are possible only before the reveal, while the names are hidden.
+- An opened sheet has to be locked again, or it does not count.
+- Every opened sheet is recorded: the reason, the score before and after, and who opened it.
+  Everyone at the table sees the record after the reveal. The record cannot be removed, and
+  a session that has one cannot be deleted.
+- Opening a sheet raises its revision, so a phone that still has the locked copy drops it.
 
 ## Coffee lots
 

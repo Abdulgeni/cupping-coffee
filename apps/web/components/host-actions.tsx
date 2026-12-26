@@ -12,6 +12,7 @@ export function HostActions({ session }: { session: SessionDetail }) {
   const [asking, setAsking] = useState<'reveal' | 'delete'>();
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
   const open = session.cuppers.filter((cupper) => cupper.locked < session.coffees.length);
+  const waiting = session.cuppers.filter((cupper) => cupper.asks.length > 0);
   const locked = session.cuppers.reduce((sum, cupper) => sum + cupper.locked, 0);
 
   const ask = (what: 'reveal' | 'delete') => {
@@ -64,6 +65,14 @@ export function HostActions({ session }: { session: SessionDetail }) {
             <p>
               <strong>Not finished: {open.map((cupper) => cupper.name).join(', ')}.</strong> Their
               open sheets will be left out.
+            </p>
+          )}
+          {waiting.length > 0 && (
+            <p>
+              <strong>
+                Still wants to fix a mistake: {waiting.map((cupper) => cupper.name).join(', ')}.
+              </strong>{' '}
+              After the reveal it is too late.
             </p>
           )}
         </Confirm>

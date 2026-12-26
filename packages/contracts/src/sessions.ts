@@ -60,7 +60,12 @@ export const MySheetSchema = z.object({
   revision: z.number().int(),
   /** The final score, once this sheet is locked. */
   total: z.number().nullable(),
+  /** Asked: waits for the host. Opened: can be changed again, and is not locked yet. */
+  correction: z.enum(['asked', 'opened']).nullable(),
 });
+
+/** Why somebody wants to change a sheet that is locked. The whole table reads it later. */
+export const AskCorrectionSchema = z.strictObject({ reason: text(200).min(1) });
 
 export const SessionDetailSchema = z.object({
   id,
@@ -70,7 +75,15 @@ export const SessionDetailSchema = z.object({
   isHost: z.boolean(),
   protocol: ProtocolSchema,
   coffees: z.array(z.object({ id, code: z.string(), identity: CoffeeIdentitySchema.nullable() })),
-  cuppers: z.array(z.object({ id, name: z.string(), locked: z.number().int() })),
+  cuppers: z.array(
+    z.object({
+      id,
+      name: z.string(),
+      locked: z.number().int(),
+      /** Sheets that this cupper wants to correct. Always empty for everyone but the host. */
+      asks: z.array(z.object({ id, coffeeId: id, reason: z.string() })),
+    }),
+  ),
   mySheets: z.array(MySheetSchema).nullable(),
 });
 
@@ -103,6 +116,20 @@ export const SessionResultsSchema = z.object({
   ),
   /** A cupper who made the session knew the names, so their scores are not counted. */
   cuppers: z.array(z.object({ id, name: z.string(), isBlind: z.boolean() })),
+  /** Sheets that were opened again after their lock, in the order in which it happened. */
+  corrections: z.array(
+    z.object({
+      id,
+      coffeeId: id,
+      cupperId: id,
+      reason: z.string(),
+      before: z.number(),
+      /** Null when the sheet was not locked again before the reveal. */
+      after: z.number().nullable(),
+      openedBy: z.string().nullable(),
+      openedAt: z.iso.datetime(),
+    }),
+  ),
 });
 
 export const SessionPageSchema = pageOf(SessionSummarySchema);
@@ -115,6 +142,7 @@ export type SessionSummary = z.infer<typeof SessionSummarySchema>;
 export type SessionDetail = z.infer<typeof SessionDetailSchema>;
 export type MySheet = z.infer<typeof MySheetSchema>;
 export type SaveSheet = z.infer<typeof SaveSheetSchema>;
+export type AskCorrection = z.infer<typeof AskCorrectionSchema>;
 export type LockSheet = z.infer<typeof LockSheetSchema>;
 export type SavedSheet = z.infer<typeof SavedSheetSchema>;
 export type LockedSheet = z.infer<typeof LockedSheetSchema>;

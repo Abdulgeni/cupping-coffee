@@ -105,6 +105,96 @@ void main() {
     expect(find.textContaining('Abdu set this table'), findsOneWidget);
   });
 
+  Future<void> type(WidgetTester tester, String label, String text, {int at = 0}) async {
+    final field = find.descendant(
+      of: find.widgetWithText(Labelled, label).at(at),
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(field);
+    await tester.enterText(field, text);
+    await tester.pumpAndSettle();
+  }
+
+  /// Scores both coffees and locks them.
+  Future<void> scoreAndLock(WidgetTester tester) async {
+    await openScoring(tester);
+    await rateAll(tester, '7');
+    await tap(tester, 'Next coffee');
+    await rateAll(tester, '5');
+    await tap(tester, 'Lock my sheets');
+    await tap(tester, 'Lock them');
+  }
+
+  testWidgets('a cupper corrects a locked sheet after the host opened it', (tester) async {
+    final server = FakeServer();
+    await signedIn(tester, server);
+    await scoreAndLock(tester);
+
+    await tap(tester, 'Fix a mistake');
+    await tap(tester, 'Ask the host');
+    expect(find.text('Choose the coffee.'), findsOneWidget);
+    await tap(tester, '598');
+    await tap(tester, 'Ask the host');
+    expect(find.text('Write what went wrong.'), findsOneWidget);
+    await type(tester, 'What went wrong?', 'I meant 7');
+    server.isOnline = false;
+    await tap(tester, 'Ask the host');
+    expect(find.textContaining('The server did not answer'), findsOneWidget);
+    server.isOnline = true;
+    await tap(tester, 'Ask the host');
+    expect(find.textContaining('You asked to change 598'), findsOneWidget);
+
+    server.openSheet('c2');
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('598 is open again'), findsOneWidget);
+    await tap(tester, 'Score 1 coffee');
+    // The ratings are still there, and the phone does not think that it is locked.
+    expect(find.text('79.00'), findsOneWidget);
+    // One wrong rating is changed. The others stay.
+    await tap(tester, '7');
+    await tap(tester, 'Lock my sheets');
+    expect(find.textContaining('scores for 1 coffee final'), findsOneWidget);
+    await tap(tester, 'Lock them');
+    expect(server.sheets['c2']!['total'], 80.25);
+
+    server.isRevealed = true;
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Hanna, 598'), findsOneWidget);
+    expect(find.text('79.00 before, 80.25 after'), findsOneWidget);
+    expect(find.textContaining('\u201cI meant 7\u201d Opened by Abdu.'), findsOneWidget);
+  });
+
+  testWidgets('a cupper takes a request back, and a host opens one', (tester) async {
+    final server = FakeServer(isHost: true, role: 'judge');
+    await signedIn(tester, server, textScale: 2);
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    await scoreAndLock(tester);
+    Future<void> ask() async {
+      await tap(tester, 'Fix a mistake');
+      await tap(tester, '390');
+      await type(tester, 'What went wrong?', 'A wrong tap');
+      await tap(tester, 'Ask the host');
+    }
+
+    await ask();
+    await tap(tester, 'Take it back');
+    expect(server.asks, isEmpty);
+    expect(find.textContaining('wants to change'), findsNothing);
+
+    await ask();
+    await tap(tester, 'Reveal the coffees');
+    expect(find.textContaining('Still wants to fix a mistake: Hanna'), findsOneWidget);
+    await tap(tester, 'Go back');
+    await tap(tester, 'Open the sheet');
+    await tap(tester, 'Open it');
+    expect(server.sheets['c1']!['total'], isNull);
+    expect(find.textContaining('390 is open again'), findsOneWidget);
+    expect(find.textContaining('wants to change'), findsNothing);
+  });
+
   testWidgets('works without internet, and sends everything when it is back', (tester) async {
     final server = FakeServer();
     final phone = await signedIn(tester, server);
@@ -196,16 +286,6 @@ void main() {
     expect(phone.account.lab, isNotNull);
     phone.account.lab!.dispose();
   });
-
-  Future<void> type(WidgetTester tester, String label, String text, {int at = 0}) async {
-    final field = find.descendant(
-      of: find.widgetWithText(Labelled, label).at(at),
-      matching: find.byType(TextField),
-    );
-    await tester.ensureVisible(field);
-    await tester.enterText(field, text);
-    await tester.pumpAndSettle();
-  }
 
   testWidgets('a judge sets a table once, with bad internet and a restart', (tester) async {
     final server = FakeServer(isHost: true, role: 'judge');

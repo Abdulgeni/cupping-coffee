@@ -154,7 +154,8 @@ export function SessionScore({ session, memberId, firstCoffeeId }: Props) {
 
       {entry.total !== null && (
         <p className="locked-note" role="status">
-          This sheet is locked. It cannot change any more.
+          This sheet is locked. If something is wrong, leave the table and press {'\u201c'}Fix a
+          mistake{'\u201d'}.
         </p>
       )}
       <div className="sheet-body" inert={entry.total !== null}>
@@ -211,8 +212,9 @@ export function SessionScore({ session, memberId, firstCoffeeId }: Props) {
           onClose={() => setAsking(false)}
         >
           <p>
-            Your scores for {plural(coffees.length, 'coffee')} become final. You cannot change them
-            after this.
+            This makes your scores for{' '}
+            {plural(coffees.filter((c) => entries.get(c.id)?.total == null).length, 'coffee')}{' '}
+            final. After this, only the host can open a sheet again.
           </p>
         </Confirm>
       )}

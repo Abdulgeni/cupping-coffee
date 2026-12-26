@@ -33,6 +33,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from '
 import type { Db } from '../db/client.js';
 import { cursorOf, olderThan } from '../db/page.js';
 import {
+  correction,
   cuppingSession,
   lot,
   sessionCoffee,
@@ -43,10 +44,10 @@ import {
 import { DB } from '../tokens.js';
 import { rankCoffees } from './results.js';
 
-type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
+export type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
 type SessionRow = typeof cuppingSession.$inferSelect;
 
-const closed = (message: string) => new HttpException(message, 423);
+export const closed = (message: string) => new HttpException(message, 423);
 const notFound = () => new NotFoundException('This session does not exist');
 
 /**
@@ -212,7 +213,7 @@ export class SessionsService {
 
   async detail(id: string, member: Member): Promise<SessionDetail> {
     const session = await this.visible(id, member);
-    const [coffees, cuppers, mine] = await Promise.all([
+    const [coffees, cuppers, mine, corrections] = await Promise.all([
       this.coffeesOf(id),
       this.db
         .select({ id: user.id, name: user.name, locked: count(sheets.lockedAt) })
@@ -231,6 +232,7 @@ export class SessionsService {
         .from(sheets)
         .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
         .where(and(eq(sessionCoffee.sessionId, id), eq(sheets.memberId, member.id))),
+      this.openCorrections(id),
     ]);
     const isHost = session.hostId === member.id;
     // The one place that decides who may know the names.
@@ -247,16 +249,25 @@ export class SessionsService {
         code,
         identity: maySeeNames ? { name, origin, process, lotId } : null,
       })),
-      cuppers,
+      cuppers: cuppers.map((cupper) => ({
+        ...cupper,
+        asks: corrections.flatMap(({ id: askId, coffeeId, cupperId, reason, isAsked }) =>
+          isHost && isAsked && cupperId === cupper.id ? { id: askId, coffeeId, reason } : [],
+        ),
+      })),
       mySheets: cuppers.some((cupper) => cupper.id === member.id)
         ? coffees.map((coffee) => {
             const row = mine.find((m) => m.row.coffeeId === coffee.id)?.row;
+            const change = corrections.find(
+              (c) => c.coffeeId === coffee.id && c.cupperId === member.id,
+            );
             return {
               coffeeId: coffee.id,
               sheet: row?.sheet ?? null,
               notes: row?.notes ?? [],
               revision: row?.revision ?? 0,
               total: row?.total ?? null,
+              correction: change ? (change.isAsked ? 'asked' : 'opened') : null,
             };
           })
         : null,
@@ -332,7 +343,14 @@ export class SessionsService {
   async remove(id: string, member: Member): Promise<void> {
     await this.db.transaction(async (tx) => {
       await this.hosted(tx, id, member);
-      if ((await this.countLocked(tx, id)) > 0) {
+      const [corrected] = await tx
+        .select({ id: correction.id })
+        .from(correction)
+        .innerJoin(sheets, eq(sheets.id, correction.sheetId))
+        .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+        .where(eq(sessionCoffee.sessionId, id))
+        .limit(1);
+      if (corrected || (await this.countLocked(tx, id)) > 0) {
         throw new ConflictException('This session already has locked scores');
       }
       await tx.delete(cuppingSession).where(eq(cuppingSession.id, id));
@@ -344,7 +362,7 @@ export class SessionsService {
     if (session.status !== 'revealed') {
       throw new ConflictException('The coffees are not revealed yet');
     }
-    const [coffees, cuppers, scores] = await Promise.all([
+    const [coffees, cuppers, scores, corrections] = await Promise.all([
       this.coffeesOf(id),
       this.db
         .select({ id: user.id, name: user.name })
@@ -363,12 +381,65 @@ export class SessionsService {
         .from(sheets)
         .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
         .where(and(eq(sessionCoffee.sessionId, id), isNotNull(sheets.lockedAt))),
+      this.db
+        .select({
+          id: correction.id,
+          coffeeId: sheets.coffeeId,
+          cupperId: sheets.memberId,
+          reason: correction.reason,
+          before: correction.total,
+          openedAt: correction.openedAt,
+          openedBy: user.name,
+        })
+        .from(correction)
+        .innerJoin(sheets, eq(sheets.id, correction.sheetId))
+        .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+        .leftJoin(user, eq(user.id, correction.openedBy))
+        .where(and(eq(sessionCoffee.sessionId, id), isNotNull(correction.openedAt)))
+        .orderBy(asc(correction.openedAt), asc(correction.id)),
     ]);
-    return rankCoffees(
+    const ranking = rankCoffees(
       coffees,
       cuppers.map((cupper) => ({ ...cupper, isBlind: cupper.id !== session.hostId })),
       scores.map((score) => ({ ...score, total: score.total ?? 0 })),
     );
+    const isSameSheet = (a: { coffeeId: string; cupperId: string }, b: typeof a) =>
+      a.coffeeId === b.coffeeId && a.cupperId === b.cupperId;
+    return {
+      ...ranking,
+      corrections: corrections.map(({ openedAt, ...change }, index) => {
+        // The same sheet can be corrected twice: then this one ended where the next began.
+        const next = corrections.slice(index + 1).find((later) => isSameSheet(later, change));
+        const now = scores.find((score) => isSameSheet(score, change));
+        return {
+          ...change,
+          after: next?.before ?? now?.total ?? null,
+          openedAt: (openedAt as Date).toISOString(),
+        };
+      }),
+    };
+  }
+
+  /** What waits for the host, and what is open again and not locked yet. */
+  private openCorrections(id: string) {
+    return this.db
+      .select({
+        id: correction.id,
+        coffeeId: sheets.coffeeId,
+        cupperId: sheets.memberId,
+        reason: correction.reason,
+        isAsked: sql<boolean>`${correction.openedAt} is null`,
+      })
+      .from(correction)
+      .innerJoin(sheets, eq(sheets.id, correction.sheetId))
+      .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
+      .where(
+        and(
+          eq(sessionCoffee.sessionId, id),
+          or(isNull(correction.openedAt), isNull(sheets.lockedAt)),
+        ),
+      )
+      .orderBy(asc(correction.askedAt), asc(correction.id));
   }
 
   /** Looks up the coffees that come from the list of lots. */
@@ -409,7 +480,7 @@ export class SessionsService {
   }
 
   /** Holds the session until the change is done, so nobody saves during a reveal. */
-  private async hosted(tx: Tx, id: string, member: Member): Promise<SessionRow> {
+  async hosted(tx: Tx, id: string, member: Member): Promise<SessionRow> {
     const [session] = await tx
       .select()
       .from(cuppingSession)
@@ -419,13 +490,7 @@ export class SessionsService {
     return session;
   }
 
-  private async openSheet(
-    tx: Tx,
-    id: string,
-    coffeeId: string,
-    member: Member,
-    mayBeLocked = false,
-  ) {
+  async openSheet(tx: Tx, id: string, coffeeId: string, member: Member, mayBeLocked = false) {
     const [session] = await tx
       .select()
       .from(cuppingSession)

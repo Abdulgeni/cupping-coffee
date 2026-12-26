@@ -2,7 +2,7 @@ import type { SessionResults } from '@addis/contracts';
 import { noteColors } from '@addis/protocols';
 import Image from 'next/image';
 import Link from 'next/link';
-import { describeCoffee, noteNames } from '@/lib/words';
+import { dateOf, describeCoffee, noteNames } from '@/lib/words';
 import podium from '@/photos/podium.jpg';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
@@ -109,7 +109,42 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
             that score is shown with an open dot but not counted.
           </p>
         )}
+        {results.corrections.length > 0 && <Corrections results={results} />}
       </section>
     </>
+  );
+}
+
+/** The record of every sheet that was changed after its lock. */
+function Corrections({ results: { corrections, coffees, cuppers } }: { results: SessionResults }) {
+  return (
+    <section className="corrected">
+      <h2>Corrected after locking</h2>
+      <p className="hint">These sheets were opened again before the names were known.</p>
+      <ul>
+        {corrections.map(
+          ({ id, coffeeId, cupperId, reason, before, after, openedBy, openedAt }) => {
+            const coffee = coffees.find((c) => c.id === coffeeId);
+            return (
+              <li key={id}>
+                <strong>
+                  {cuppers.find((c) => c.id === cupperId)?.name}, {coffee?.code}
+                </strong>
+                <span>
+                  {after === null
+                    ? `${before.toFixed(2)} before, and not locked again, so it does not count`
+                    : `${before.toFixed(2)} before, ${after.toFixed(2)} after`}
+                </span>
+                <p>
+                  {'\u201c'}
+                  {reason}
+                  {'\u201d'} Opened{openedBy && ` by ${openedBy}`} on {dateOf(openedAt)}.
+                </p>
+              </li>
+            );
+          },
+        )}
+      </ul>
+    </section>
   );
 }

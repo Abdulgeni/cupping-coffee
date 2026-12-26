@@ -15,6 +15,8 @@ import { ProtocolsController } from './protocols.controller.js';
 import { LabelsController } from './reports/labels.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ScoresController } from './scores.controller.js';
+import { CorrectionsController } from './sessions/corrections.controller.js';
+import { CorrectionsService } from './sessions/corrections.service.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
 import { AUTH, DB, WEB_URL } from './tokens.js';
@@ -33,6 +35,7 @@ export class AppModule {
       module: AppModule,
       controllers: [
         AgreementController,
+        CorrectionsController,
         HealthController,
         LabelsController,
         LoginOptionsController,
@@ -49,6 +52,7 @@ export class AppModule {
         { provide: WEB_URL, useValue: webUrl },
         { provide: APP_GUARD, useClass: SessionGuard },
         AgreementService,
+        CorrectionsService,
         LotsService,
         MembersService,
         SessionsService,

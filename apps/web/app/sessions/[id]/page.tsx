@@ -2,6 +2,7 @@ import type { SessionDetail } from '@addis/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { MyCorrections, OpenSheet } from '@/components/corrections';
 import { HostActions } from '@/components/host-actions';
 import { Live } from '@/components/live';
 import { PhotoHeader } from '@/components/photo-header';
@@ -90,6 +91,15 @@ function Table({ session }: { session: SessionDetail }) {
               <span className="bar">
                 <i style={{ width: `${(cupper.locked / total) * 100}%` }} />
               </span>
+              {cupper.asks.map((ask) => (
+                <OpenSheet
+                  key={ask.id}
+                  sessionId={session.id}
+                  name={cupper.name}
+                  ask={ask}
+                  coffees={session.coffees}
+                />
+              ))}
             </li>
           ))}
         </ul>
@@ -101,6 +111,7 @@ function Table({ session }: { session: SessionDetail }) {
         {left === 0 && !session.isHost && (
           <p className="notice">Your sheets are locked. The results appear here at the reveal.</p>
         )}
+        <MyCorrections session={session} />
         {session.isHost && <HostActions session={session} />}
       </section>
     </div>

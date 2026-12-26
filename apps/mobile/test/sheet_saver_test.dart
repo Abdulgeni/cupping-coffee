@@ -158,4 +158,19 @@ void main() {
     final again = open();
     expect(again['c1'].total, 90);
   });
+
+  test('a sheet that the host opened again can change, on every phone', () async {
+    final saver = open()..change('c1', _rated(3));
+    await saver.settle();
+    saver.setLocked('c1', 68.5);
+    close(saver);
+
+    // This phone still has its locked copy. The server has a newer, open one.
+    final again = open(_mine(revision: 2, flavor: 3));
+    expect(again['c1'].isLocked, isFalse);
+    again.change('c1', _rated(8));
+    expect(await again.settle(), isTrue);
+    expect(sent.last, containsPair('revision', 2));
+    expect(flavorOf(again), 8);
+  });
 }

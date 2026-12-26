@@ -37,6 +37,7 @@ class FakeServer {
     notes: this.content?.notes ?? [],
     revision: this.revision,
     total: null,
+    correction: null,
   });
 }
 
