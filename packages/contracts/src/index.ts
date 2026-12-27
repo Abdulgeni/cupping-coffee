@@ -1,6 +1,7 @@
 export * from './accounts.js';
 export * from './agreement.js';
 export * from './clock.js';
+export * from './decision.js';
 export * from './ecx.js';
 export * from './green.js';
 export * from './lots.js';

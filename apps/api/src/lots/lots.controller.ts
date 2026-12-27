@@ -6,6 +6,8 @@ import {
   type LotState,
   LotStateSchema,
   type Member,
+  type NewDecision,
+  NewDecisionSchema,
   type NewEcx,
   NewEcxSchema,
   type NewGrading,
@@ -77,6 +79,17 @@ export class LotsController {
     @CurrentMember() member: Member,
   ) {
     return this.ecx.add(id, body, member);
+  }
+
+  /** Judges find the facts, and an admin decides. */
+  @Post(':id/decisions')
+  @Roles('admin')
+  decide(
+    @Param('id') id: string,
+    @Body({ schema: NewDecisionSchema }) body: NewDecision,
+    @CurrentMember() member: Member,
+  ) {
+    return this.lots.decide(id, body, member);
   }
 
   @Put(':id/roasts/:roastId')

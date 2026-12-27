@@ -104,6 +104,23 @@ pnpm build       # production build
 - The timer counts from the time at which the beans went in. It goes on when the page or the
   app is closed.
 
+## The decision about a lot
+
+- An admin approves a lot, rejects it or puts it on hold, and always writes down why. Judges
+  see the decision. Cuppers do not, because they do not see the lots.
+- A decision keeps a copy of what the lab knew: the newest blind score, the ECX grade and the
+  green beans. When something new comes in later, the lot says so.
+- The server refuses a decision with 409 when the person had not seen the newest facts of that
+  moment. What came in after the decision does not count against it, because a phone without
+  internet can send both later. The app sends a grading before the decision about it.
+- Nothing here may tell that a lot is on a table that is still blind. Only revealed scores
+  count as facts.
+- A decision is never changed. A new one takes its place, and the old one stays.
+- The rules are in `packages/contracts/src/decision.ts` and
+  `apps/mobile/lib/core/decision.dart`. Change both. Both run the cases in
+  `packages/contracts/test/decision.json`.
+- The decision is not in the PDF for buyers.
+
 ## The recipe and the table clock
 
 - Every session has a recipe: what a bowl holds, the coffee and the water temperature, and

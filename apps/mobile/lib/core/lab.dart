@@ -6,6 +6,7 @@ import 'package:cupping_protocols/cupping_protocols.dart' show Json, Protocol;
 import 'api.dart';
 import 'draft.dart';
 import 'files.dart';
+import 'decisions.dart';
 import 'ecx_sheets.dart';
 import 'gradings.dart';
 import 'loader.dart';
@@ -74,6 +75,15 @@ final class Lab {
   /// The ECX sheets that were filled in on this phone.
   late final ecx = EcxSheets(api: api, files: files, prefix: member.id, lots: lots);
 
+  /// What was decided about lots on this phone. The facts have to be on the server first.
+  late final decisions = Decisions(
+    api: api,
+    files: files,
+    prefix: member.id,
+    lots: lots,
+    after: [gradings, ecx],
+  );
+
   /// How samples were roasted, written down on this phone.
   late final roasts = Roasts(api: api, files: files, prefix: member.id, lots: lots);
 
@@ -85,6 +95,7 @@ final class Lab {
     if (pours.hasWaiting) unawaited(pours.send());
     if (member.maySetTable && gradings.hasWaiting) unawaited(gradings.send());
     if (member.maySetTable && ecx.hasWaiting) unawaited(ecx.send());
+    if (member.isAdmin && decisions.hasWaiting) unawaited(decisions.send());
     if (member.maySetTable && roasts.hasWaiting) unawaited(roasts.send());
     await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
@@ -371,6 +382,7 @@ final class Lab {
       lots.hasWaiting ||
       gradings.hasWaiting ||
       ecx.hasWaiting ||
+      decisions.hasWaiting ||
       roasts.hasWaiting ||
       pours.hasWaiting ||
       files.names.any(
@@ -397,6 +409,7 @@ final class Lab {
     if (lots.hasWaiting) lots.send();
     if (gradings.hasWaiting) gradings.send();
     if (ecx.hasWaiting) ecx.send();
+    if (decisions.hasWaiting) decisions.send();
     if (roasts.hasWaiting) roasts.send();
     if (pours.hasWaiting) pours.send();
     for (final sheets in _savers.values) {
@@ -411,6 +424,7 @@ final class Lab {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    decisions.dispose();
     gradings.dispose();
     ecx.dispose();
     roasts.dispose();

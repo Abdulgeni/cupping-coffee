@@ -1026,4 +1026,70 @@ void main() {
       expect(server.ecx, isEmpty);
     });
   });
+
+  group('the decision about a lot', () {
+    Future<FakeServer> openLot(
+      WidgetTester tester, {
+      String role = 'admin',
+      double textScale = 1,
+    }) async {
+      final server = FakeServer(role: role);
+      await signedIn(tester, server, textScale: textScale);
+      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Kochere Hafursa');
+      return server;
+    }
+
+    testWidgets('needs a choice and a reason, and then stands on the lot', (tester) async {
+      final server = await openLot(tester);
+      await tap(tester, 'Decide about this lot');
+      await tap(tester, 'Save the decision');
+      expect(find.text('Choose what happens with this lot.'), findsOneWidget);
+      await tap(tester, 'Approve it');
+      expect(find.text('You are approving it without: ECX grade, Green beans.'), findsOneWidget);
+      await tap(tester, 'Save the decision');
+      expect(find.text('Write down why.'), findsOneWidget);
+      await type(tester, 'Why?', 'Clean and sweet');
+      // Somebody opens another screen, and comes back.
+      await goBack(tester);
+      await tap(tester, 'Decide about this lot');
+      await tap(tester, 'Save the decision');
+      expect(find.text('Approved'), findsOneWidget);
+      expect(find.text('Clean and sweet'), findsOneWidget);
+      expect(server.decisions['a1b2c3']!.single['verdict'], 'approved');
+      await goBack(tester);
+      expect(find.text('Approved'), findsOneWidget);
+    });
+
+    testWidgets('says what is new since then, also without internet', (tester) async {
+      final server = await openLot(tester);
+      server.isOnline = false;
+      await tap(tester, 'Decide about this lot');
+      await tap(tester, 'Reject it');
+      await type(tester, 'Why?', 'Mold');
+      await tap(tester, 'Save the decision');
+      expect(find.text('Rejected'), findsOneWidget);
+      expect(find.textContaining('This decision is on your phone'), findsOneWidget);
+      expect(find.textContaining('New since this decision'), findsNothing);
+      await tap(tester, 'Grade the green beans');
+      await tap(tester, 'Save the grading');
+      expect(find.text('New since this decision: Green beans.'), findsOneWidget);
+    });
+
+    testWidgets('is only for an admin', (tester) async {
+      await openLot(tester, role: 'judge');
+      expect(find.textContaining('An admin does that.'), findsOneWidget);
+      expect(find.text('Decide about this lot'), findsNothing);
+    });
+
+    testWidgets('fits with the largest letters', (tester) async {
+      await openLot(tester, textScale: 2);
+      await tap(tester, 'Decide about this lot');
+      await tap(tester, 'Put it on hold');
+      await type(tester, 'Why?', 'Sort it again');
+      await tap(tester, 'Save the decision');
+      expect(tester.takeException(), isNull);
+      expect(find.text('On hold'), findsOneWidget);
+    });
+  });
 }

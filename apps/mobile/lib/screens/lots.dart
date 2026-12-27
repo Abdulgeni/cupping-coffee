@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../core/api.dart';
+import '../core/decision.dart';
 import '../core/lab.dart';
 import '../core/loader.dart';
 import '../core/lot.dart';
@@ -12,6 +13,7 @@ import '../theme.dart';
 import '../widgets/bowl.dart';
 import '../widgets/choices.dart';
 import '../widgets/controls.dart';
+import '../widgets/decision_card.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
 import 'lot.dart';
@@ -234,6 +236,8 @@ class _Row extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(lot.about, style: quiet),
                     if (lot.stock.isNotEmpty) Text(lot.stock, style: quiet),
+                    if (item.verdict case final verdict?)
+                      Text(verdictName(verdict), style: bold.copyWith(color: inkOf(verdict))),
                     if (item.isGreenWithin case final isWithin?)
                       Text(
                         isWithin ? 'Green beans within the limits' : 'Green beans over the limits',

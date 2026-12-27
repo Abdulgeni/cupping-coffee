@@ -1,5 +1,6 @@
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 
+import 'decision.dart';
 import 'ecx.dart';
 import 'green.dart';
 import 'roast.dart';
@@ -106,6 +107,7 @@ final class LotSummary {
       average = _decimal((json['latest'] as Json?)?['average']),
       isGreenWithin = (json['green'] as Json?)?['isWithin'] as bool?,
       ecxGrade = (json['ecx'] as Json?)?['grade'] as String?,
+      verdict = json['verdict'] as String?,
       roast = json['roast'] == null ? null : SampleRoast.fromJson(json['roast'] as Json),
       notes = json['latest'] == null ? const [] : _noteIds((json['latest'] as Json)['notes']);
 
@@ -115,6 +117,7 @@ final class LotSummary {
       average = null,
       isGreenWithin = null,
       ecxGrade = null,
+      verdict = null,
       roast = null,
       notes = const [];
 
@@ -127,6 +130,9 @@ final class LotSummary {
 
   /// The calculated one. Null until the newest sheet is complete.
   final String? ecxGrade;
+
+  /// The newest decision. Null when nobody decided.
+  final String? verdict;
 
   /// The newest one.
   final SampleRoast? roast;
@@ -147,13 +153,16 @@ final class LotPage {
 /// One table that a lot was on. Only tables that are revealed are here.
 final class LotCupping {
   LotCupping.fromJson(Json json)
-    : sessionId = json['sessionId'] as String?,
+    : coffeeId = json['coffeeId'] as String,
+      sessionId = json['sessionId'] as String?,
       sessionName = json['sessionName'] as String,
       revealedAt = DateTime.parse(json['revealedAt'] as String),
       form = (json['form'] as Json)['name'] as String,
       average = _decimal(json['average']),
       cuppers = json['cuppers'] as int,
       notes = _noteIds(json['notes']);
+
+  final String coffeeId;
 
   /// Null when this person was not part of the session.
   final String? sessionId;
@@ -177,6 +186,10 @@ final class LotDetail {
         for (final grading in (json['gradings'] as List<dynamic>? ?? const []).cast<Json>())
           Grading.fromJson(grading),
       ],
+      decisions = [
+        for (final decision in (json['decisions'] as List<dynamic>? ?? const []).cast<Json>())
+          Decision.fromJson(decision),
+      ],
       ecx = [
         for (final grading in (json['ecx'] as List<dynamic>? ?? const []).cast<Json>())
           EcxGrading.fromJson(grading),
@@ -193,6 +206,9 @@ final class LotDetail {
 
   /// Newest first. The first one counts.
   final List<Grading> gradings;
+
+  /// Newest first. The first one counts.
+  final List<Decision> decisions;
 
   /// The ECX sheets, newest first. The first one counts.
   final List<EcxGrading> ecx;

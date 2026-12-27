@@ -5,6 +5,7 @@ import type {
   LotPage,
   LotQuery,
   Member,
+  NewDecision,
   NewLot,
 } from '@addis/contracts';
 import { findProtocol } from '@addis/protocols';
@@ -28,6 +29,7 @@ import { cursorOf, olderThan } from '../db/page.js';
 import { cuppingSession, lot, scoreSheet, sessionCoffee, sessionCupper } from '../db/schema.js';
 import { summarize } from '../sessions/results.js';
 import { DB } from '../tokens.js';
+import { DecisionsService } from './decisions.service.js';
 import { EcxService } from './ecx.service.js';
 import { GradingsService } from './gradings.service.js';
 import { RoastsService } from './roasts.service.js';
@@ -53,9 +55,10 @@ export class LotsService {
     @Inject(GradingsService) private readonly gradings: GradingsService,
     @Inject(EcxService) private readonly ecx: EcxService,
     @Inject(RoastsService) private readonly roasts: RoastsService,
+    @Inject(DecisionsService) private readonly decisions: DecisionsService,
   ) {}
 
-  /** Always six queries, however many lots there are. */
+  /** Always seven queries, however many lots there are. */
   async list({ limit, cursor, find, away }: LotQuery): Promise<LotPage> {
     const words = `%${find.replace(/[\\%_]/g, '\\$&')}%`;
     const rows = await this.db
@@ -111,6 +114,7 @@ export class LotsService {
     const ids = items.map((item) => item.id);
     const graded = await this.gradings.newest(ids);
     const ecxGraded = await this.ecx.newest(ids);
+    const decided = await this.decisions.newest(ids);
     const roasted = await this.roasts.newest(ids);
 
     return {
@@ -119,6 +123,7 @@ export class LotsService {
         return {
           ...toLot(item),
           green: graded.get(item.id) ?? null,
+          verdict: decided.get(item.id) ?? null,
           ecx: ecxGraded.get(item.id) ?? null,
           roast: roasted.get(item.id) ?? null,
           cuppings: Number(found?.total ?? 0),
@@ -180,6 +185,7 @@ export class LotsService {
     return {
       ...toLot(found),
       gradings: await this.gradings.of(id),
+      decisions: await this.decisions.of(id),
       ecx: await this.ecx.of(id),
       roasts: await this.roasts.of(id),
       cuppings: coffees.flatMap(({ id: coffeeId, session, cupperId }) => {
@@ -199,6 +205,10 @@ export class LotsService {
         };
       }),
     };
+  }
+
+  async decide(id: string, decision: NewDecision, by: Member): Promise<{ id: string }> {
+    return this.decisions.add(id, decision, await this.detail(id, by), by);
   }
 
   async find(id: string) {

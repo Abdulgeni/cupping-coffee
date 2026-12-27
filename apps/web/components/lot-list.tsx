@@ -1,4 +1,4 @@
-import { gradeName, type LotSummary } from '@addis/contracts';
+import { gradeName, type LotSummary, verdictName } from '@addis/contracts';
 import { noteColors } from '@addis/protocols';
 import Link from 'next/link';
 import { describeLot, noteNames, plural, seedOf, stockOf } from '@/lib/words';
@@ -22,6 +22,11 @@ export function LotList({ lots }: { lots: LotSummary[] }) {
                 <Link href={`/lots/${lot.id}`}>{lot.name}</Link>
               </h3>
               <p>{describeLot(lot)}</p>
+              {lot.verdict && (
+                <p className="verdict-mark" data-verdict={lot.verdict}>
+                  {verdictName(lot.verdict)}
+                </p>
+              )}
               {notes.length > 0 && <p>{noteNames(notes)}</p>}
               {lot.green && (
                 <p className="green-mark" data-over={!lot.green.isWithin}>

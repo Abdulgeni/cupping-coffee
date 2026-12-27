@@ -9,6 +9,7 @@ import {
   greenGrading,
   invite,
   lot,
+  lotDecision,
   sampleRoast,
   scoreSheet,
   sessionCoffee,
@@ -104,6 +105,16 @@ const seed = async () => {
     },
     gradedBy: 'u1',
     gradedAt: new Date(),
+  });
+  await t.db.insert(lotDecision).values({
+    id: 'd1',
+    lotId: 'l1',
+    verdict: 'approved',
+    reason: 'Clean and sweet',
+    basis: { score: null, ecx: 'e1', green: 'g1' },
+    facts: { score: null, ecx: null, green: { isWithin: true } },
+    decidedBy: 'u1',
+    decidedAt: new Date(),
   });
   await t.db.insert(sessionCoffee).values({
     id: 'c1',

@@ -14,6 +14,8 @@ abstract final class Palette {
   static const muted = Color(0xff6b5443);
   static const onDark = Color(0xffe9d9c3);
   static const defect = Color(0xffa3271b);
+  static const goldInk = Color(0xff7d4c14);
+  static const greenInk = Color(0xff3f5a2c);
 }
 
 Color colorOf(String hex) => Color(0xff000000 | int.parse(hex.substring(1), radix: 16));

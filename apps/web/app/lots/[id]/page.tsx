@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <PhotoHeader photo={photo} focus="50% 62%" title={lot.name} lead={describeLot(lot)}>
         <Link href="/lots">Lots</Link>
       </PhotoHeader>
-      <LotPage lot={lot} />
+      <LotPage lot={lot} mayDecide={member.role === 'admin'} />
     </main>
   );
 }

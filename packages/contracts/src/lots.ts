@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PageQuerySchema, pageOf } from './accounts.js';
+import { DecisionSchema, VerdictSchema } from './decision.js';
 import { EcxGradingSchema, type Grade, GradeSchema } from './ecx.js';
 import { GradingSchema } from './green.js';
 import { SampleRoastSchema } from './roast.js';
@@ -78,6 +79,8 @@ export const LotSummarySchema = LotSchema.extend({
       isWithin: z.boolean(),
     })
     .nullable(),
+  /** The newest decision. Null when nobody decided. */
+  verdict: VerdictSchema.nullable(),
   /** The newest ECX sheet. Null when there is none, or when it is not complete. */
   ecx: z.object({ grade: GradeSchema, total: z.number().int() }).nullable(),
   /** The newest sample roast. */
@@ -87,6 +90,8 @@ export const LotSummarySchema = LotSchema.extend({
 export const LotDetailSchema = LotSchema.extend({
   /** Newest first, and at most the last 20. The first one counts. */
   gradings: z.array(GradingSchema),
+  /** Newest first, and at most the last 20. The first one counts. */
+  decisions: z.array(DecisionSchema),
   /** The ECX sheets, newest first, and at most the last 20. The first one counts. */
   ecx: z.array(EcxGradingSchema),
   /** Newest first, and at most the last 20. */

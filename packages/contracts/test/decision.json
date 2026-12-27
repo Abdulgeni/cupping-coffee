@@ -1,0 +1,247 @@
+{
+  "lots": [
+    {
+      "name": "a lot that nobody looked at",
+      "gradings": [],
+      "ecx": [],
+      "cuppings": [],
+      "basis": {
+        "score": null,
+        "ecx": null,
+        "green": null
+      },
+      "facts": {
+        "score": null,
+        "ecx": null,
+        "green": null
+      },
+      "cells": [
+        ["None yet", "Nobody cupped it blind", false],
+        ["None yet", "No complete sheet", false],
+        ["None yet", "Nobody graded them", false]
+      ],
+      "says": "No blind score, no ECX grade, no green grading."
+    },
+    {
+      "name": "a good lot, with the newest of everything",
+      "gradings": [
+        {
+          "id": "g2",
+          "defects": {}
+        },
+        {
+          "id": "g1",
+          "defects": {
+            "fullBlack": 2
+          }
+        }
+      ],
+      "ecx": [
+        {
+          "id": "e1",
+          "sheet": {
+            "kind": "washed",
+            "primary": 3,
+            "secondaryGrams": 28,
+            "shape": "good",
+            "color": "grayish",
+            "odor": "fairlyClean",
+            "cleanness": "clean",
+            "acidity": "mediumPointed",
+            "body": "mediumFull",
+            "flavor": "fairlyGood"
+          }
+        }
+      ],
+      "cuppings": [
+        {
+          "coffeeId": "c2",
+          "average": 86.25,
+          "cuppers": 4,
+          "form": {
+            "name": "CVA affective"
+          }
+        },
+        {
+          "coffeeId": "c1",
+          "average": 80,
+          "cuppers": 3,
+          "form": {
+            "name": "CVA affective"
+          }
+        }
+      ],
+      "basis": {
+        "score": "c2",
+        "ecx": "e1",
+        "green": "g2"
+      },
+      "facts": {
+        "score": {
+          "average": 86.25,
+          "cuppers": 4,
+          "form": "CVA affective"
+        },
+        "ecx": {
+          "grade": "2",
+          "total": 83
+        },
+        "green": {
+          "isWithin": true
+        }
+      },
+      "cells": [
+        ["86.25", "4 blind cuppers, CVA affective", false],
+        ["Grade 2", "83 of 100 points, calculated", false],
+        ["Within", "The limits of the SCA", false]
+      ],
+      "says": "Blind score 86.25, ECX grade 2, green beans within the limits."
+    },
+    {
+      "name": "a bad lot, with a table that nobody scored blind",
+      "gradings": [
+        {
+          "id": "g1",
+          "defects": {
+            "fullBlack": 2
+          }
+        }
+      ],
+      "ecx": [
+        {
+          "id": "e1",
+          "sheet": {
+            "kind": "washed",
+            "primary": 21,
+            "secondaryGrams": 50,
+            "shape": "small",
+            "color": "faded",
+            "odor": "strong",
+            "cleanness": "more",
+            "acidity": "none",
+            "body": "none",
+            "flavor": "none"
+          }
+        }
+      ],
+      "cuppings": [
+        {
+          "coffeeId": "c2",
+          "average": null,
+          "cuppers": 0,
+          "form": {
+            "name": "CVA affective"
+          }
+        },
+        {
+          "coffeeId": "c1",
+          "average": 71.5,
+          "cuppers": 1,
+          "form": {
+            "name": "CVA affective"
+          }
+        }
+      ],
+      "basis": {
+        "score": "c1",
+        "ecx": "e1",
+        "green": "g1"
+      },
+      "facts": {
+        "score": {
+          "average": 71.5,
+          "cuppers": 1,
+          "form": "CVA affective"
+        },
+        "ecx": {
+          "grade": "UG",
+          "total": 9
+        },
+        "green": {
+          "isWithin": false
+        }
+      },
+      "cells": [
+        ["71.50", "1 blind cupper, CVA affective", false],
+        ["Under grade", "9 of 100 points, calculated", true],
+        ["Over", "The limits of the SCA", true]
+      ],
+      "says": "Blind score 71.50, ECX under grade, green beans over the limits."
+    },
+    {
+      "name": "an ECX sheet without the cup is known, but gives no grade",
+      "gradings": [],
+      "ecx": [
+        {
+          "id": "e1",
+          "sheet": {
+            "kind": "washed",
+            "primary": 3,
+            "secondaryGrams": 28,
+            "shape": "good",
+            "color": "grayish",
+            "odor": "fairlyClean"
+          }
+        }
+      ],
+      "cuppings": [],
+      "basis": {
+        "score": null,
+        "ecx": "e1",
+        "green": null
+      },
+      "facts": {
+        "score": null,
+        "ecx": null,
+        "green": null
+      },
+      "cells": [
+        ["None yet", "Nobody cupped it blind", false],
+        ["None yet", "No complete sheet", false],
+        ["None yet", "Nobody graded them", false]
+      ],
+      "says": "No blind score, no ECX grade, no green grading."
+    }
+  ],
+  "newer": [
+    {
+      "then": {
+        "score": "c1",
+        "ecx": "e1",
+        "green": "g1"
+      },
+      "now": {
+        "score": "c1",
+        "ecx": "e1",
+        "green": "g1"
+      },
+      "newer": []
+    },
+    {
+      "then": {
+        "score": "c1",
+        "ecx": null,
+        "green": "g1"
+      },
+      "now": {
+        "score": "c2",
+        "ecx": "e1",
+        "green": "g1"
+      },
+      "newer": ["score", "ecx"]
+    },
+    {
+      "then": {
+        "score": null,
+        "ecx": null,
+        "green": null
+      },
+      "now": {
+        "score": null,
+        "ecx": null,
+        "green": "g1"
+      },
+      "newer": ["green"]
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../core/api.dart';
+import '../core/decision.dart';
+import '../core/decisions.dart';
 import '../core/ecx.dart';
 import '../core/ecx_sheets.dart';
 import '../core/gradings.dart';
@@ -17,12 +19,14 @@ import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
 import '../widgets/controls.dart';
+import '../widgets/decision_card.dart';
 import '../widgets/ecx_card.dart';
 import '../widgets/freshness.dart';
 import '../widgets/green_result.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/sample_card.dart';
 import '../widgets/share_pdf.dart';
+import 'decide.dart';
 import 'ecx.dart';
 import 'grade.dart';
 import 'lot_form.dart';
@@ -49,6 +53,7 @@ class _LotScreenState extends State<LotScreen> {
   Lots get _lots => widget.lab.lots;
   Gradings get _gradings => widget.lab.gradings;
   EcxSheets get _ecx => widget.lab.ecx;
+  Decisions get _decisions => widget.lab.decisions;
   Roasts get _roasts => widget.lab.roasts;
   bool get _isWaiting => _lots.isWaiting(widget.lotId);
 
@@ -78,6 +83,7 @@ class _LotScreenState extends State<LotScreen> {
     if (_isWaiting) return _lots.send();
     if (_gradings.hasWaiting) await _gradings.send();
     if (_ecx.hasWaiting) await _ecx.send();
+    if (_decisions.hasWaiting) await _decisions.send();
     if (_roasts.hasWaiting) await _roasts.send();
     await _loader.load();
   }
@@ -108,6 +114,7 @@ class _LotScreenState extends State<LotScreen> {
       action: 'Throw it away',
       run: () async {
         _gradings.discardFor(widget.lotId);
+        _decisions.discardFor(widget.lotId);
         _ecx.discardFor(widget.lotId);
         _roasts.discardFor(widget.lotId);
         _lots.discard(widget.lotId);
@@ -122,7 +129,7 @@ class _LotScreenState extends State<LotScreen> {
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListenableBuilder(
-        listenable: Listenable.merge([_loader, _lots, _gradings, _ecx, _roasts]),
+        listenable: Listenable.merge([_loader, _lots, _gradings, _ecx, _decisions, _roasts]),
         builder: (context, _) {
           final detail = _loader.value;
           // The words on this phone are the newest ones until the server has them.
@@ -307,14 +314,95 @@ class _LotScreenState extends State<LotScreen> {
     ];
   }
 
+  List<EcxGrading> _allSheets(Lot lot, LotDetail? detail) {
+    final waiting = _ecx.waitingFor(lot.id);
+    return [
+      ...waiting,
+      if (!_isWaiting)
+        for (final grading in detail?.ecx ?? const <EcxGrading>[])
+          if (!waiting.any((one) => one.id == grading.id)) grading,
+    ];
+  }
+
+  List<Widget> _decision(Lot lot, LotDetail? detail) {
+    final waiting = _decisions.waitingFor(lot.id);
+    final isLoaded = _isWaiting || detail != null;
+    final all = [
+      ...waiting,
+      if (!_isWaiting)
+        for (final decision in detail?.decisions ?? const <Decision>[])
+          if (!waiting.any((one) => one.id == decision.id)) decision,
+    ];
+    // One that the server refused does not stand.
+    final standing = all.where((one) => _decisions.refusalOf(one.id) == null).toList();
+    final newest = standing.firstOrNull;
+    final (:basis, :facts) = weigh(
+      gradings: _allGradings(lot, detail),
+      ecx: _allSheets(lot, detail),
+      cuppings: _isWaiting ? const [] : detail?.cuppings ?? const [],
+    );
+    void decide() => _show(DecideScreen(lab: widget.lab, lot: lot, basis: basis, facts: facts));
+    final mayDecide = widget.lab.member.isAdmin && isLoaded;
+    return [
+      Semantics(header: true, child: Text('Decision', style: title(34))),
+      const SizedBox(height: 12),
+      for (final decision in waiting)
+        if (_decisions.refusalOf(decision.id) case final refusal?) ...[
+          Notice(
+            'The server did not take a decision (${verdictName(decision.verdict).toLowerCase()}). '
+            '$refusal',
+            isProblem: true,
+            action: 'Throw it away',
+            onAction: () => _decisions.discard(decision.id),
+          ),
+          const SizedBox(height: 16),
+        ],
+      if (newest == null) ...[
+        if (!isLoaded && _loader.failure == null)
+          const Skeleton()
+        else if (!isLoaded)
+          const Notice('The decisions are not on your phone yet. They need internet once.')
+        else
+          Text(
+            mayDecide
+                ? 'Nobody decided about this lot yet.'
+                : 'Nobody decided about this lot yet. An admin does that.',
+            style: quiet,
+          ),
+        if (mayDecide) ...[
+          const SizedBox(height: 16),
+          OutlineButton('Decide about this lot', onPressed: decide),
+        ],
+      ] else ...[
+        DecisionCard(
+          newest,
+          newer: isLoaded ? newerThan(newest.basis, basis) : const [],
+          note: waiting.any((one) => one.id == newest.id)
+              ? 'This decision is on your phone, and goes to the server when there is internet.'
+              : newest.whoAndWhen,
+        ),
+        if (mayDecide)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton('Decide again', onPressed: decide),
+          ),
+        for (final old in standing.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${old.whoAndWhen} ${verdictName(old.verdict)}: ${old.reason} '
+              '${old.facts.inWords}',
+              style: quiet,
+            ),
+          ),
+      ],
+    ];
+  }
+
   List<Widget> _ecxGrade(Lot lot, LotDetail? detail) {
     final waiting = _ecx.waitingFor(lot.id);
     final known = _isWaiting ? const <EcxGrading>[] : detail?.ecx;
-    final all = [
-      ...waiting,
-      for (final grading in known ?? const <EcxGrading>[])
-        if (!waiting.any((one) => one.id == grading.id)) grading,
-    ];
+    final all = _allSheets(lot, detail);
     final newest = all.firstOrNull;
     void open([EcxGrading? from]) => _show(
       EcxScreen(
@@ -360,7 +448,7 @@ class _LotScreenState extends State<LotScreen> {
         _EcxPoints(newest.sheet, declared: lot.grade),
         const SizedBox(height: 10),
         Text(
-          waiting.contains(newest)
+          waiting.any((grading) => grading.id == newest.id)
               ? 'This sheet is on your phone, and goes to the server when there is internet.'
               : newest.whoAndWhen,
           style: quiet,
@@ -462,6 +550,8 @@ class _LotScreenState extends State<LotScreen> {
           ),
         ),
       const SizedBox(height: 32),
+      ..._decision(lot, detail),
+      const SizedBox(height: 36),
       Semantics(header: true, child: Text('About this lot', style: title(34))),
       const SizedBox(height: 12),
       for (final (name, value) in lot.facts) _Fact(name, value),

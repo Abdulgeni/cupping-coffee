@@ -11,6 +11,8 @@
   --muted: #6b5443;
   --on-dark: #e9d9c3;
   --defect: #a3271b;
+  --gold-ink: #7d4c14;
+  --green-ink: #3f5a2c;
   --serif: Marcellus, Georgia, serif;
   --sans: "Instrument Sans Variable", system-ui, sans-serif;
   color-scheme: light;
@@ -2020,6 +2022,163 @@ a.form-card:hover {
     grid-row: auto;
     grid-column: 1;
     margin-top: 14px;
+  }
+}
+
+/* The decision about a lot */
+.decision {
+  margin-bottom: 56px;
+}
+.decision .page-head {
+  margin-bottom: 16px;
+}
+.decision-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px 36px;
+  align-items: center;
+  padding: 30px 32px;
+  border-radius: 12px;
+  background: var(--crema);
+}
+.decision-card p {
+  margin: 0;
+}
+.decision-card blockquote {
+  margin: 0 0 8px;
+  font-size: 1.1875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.decision-card .quiet {
+  color: var(--muted);
+}
+/* Like the ink on a coffee bag. */
+.stamp {
+  padding: 10px 22px 12px;
+  border: 3px solid;
+  border-radius: 10px;
+  color: var(--green-ink);
+  font: 400 2.25rem / 1 var(--serif);
+  outline: 1px solid;
+  outline-offset: -9px;
+  rotate: -4deg;
+}
+.stamp[data-verdict="hold"] {
+  color: var(--gold-ink);
+}
+.stamp[data-verdict="rejected"] {
+  color: var(--defect);
+}
+.newer {
+  grid-column: 1 / -1;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--defect);
+  font-weight: 600;
+}
+.decision details {
+  margin-top: 14px;
+}
+.ranking .verdict-mark {
+  color: var(--green-ink);
+  font-weight: 600;
+}
+.ranking .verdict-mark[data-verdict="hold"] {
+  color: var(--gold-ink);
+}
+.ranking .verdict-mark[data-verdict="rejected"] {
+  color: var(--defect);
+}
+.deciding {
+  display: grid;
+  gap: 48px;
+  max-width: 900px;
+}
+.deciding h2 {
+  margin-bottom: 6px;
+}
+.deciding .hint {
+  margin: 0 0 16px;
+}
+.fact-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 30px 0;
+  border-radius: 12px;
+  background: var(--espresso);
+  color: #fff;
+}
+.fact-cells div {
+  padding: 0 30px;
+}
+.fact-cells div + div {
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+}
+.fact-cells dt {
+  color: var(--on-dark);
+}
+.fact-cells dd {
+  margin: 6px 0 0;
+  color: var(--on-dark);
+}
+.fact-cells strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--gold-light);
+  font: 600 2.25rem / 1.1 var(--sans);
+}
+.fact-cells [data-none] strong {
+  color: #fff;
+  font-weight: 400;
+}
+.fact-cells [data-bad] strong {
+  color: #ffb3a6;
+}
+.verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.verdicts button {
+  min-height: 64px;
+  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1.0625rem;
+}
+.verdicts button:hover {
+  border-color: var(--gold-dark);
+}
+.verdicts button[aria-pressed="true"] {
+  border-color: var(--gold-dark);
+  background: #f0c883;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .decision-card {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding: 26px 22px;
+  }
+  .fact-cells {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 22px;
+  }
+  .fact-cells div {
+    padding: 18px 0;
+  }
+  .fact-cells div + div {
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+    border-left: 0;
+  }
+  .verdicts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

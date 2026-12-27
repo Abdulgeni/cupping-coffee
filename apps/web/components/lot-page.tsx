@@ -6,6 +6,7 @@ import { Bowl } from './bowl';
 import { Dots } from './dots';
 import { EcxGrade } from './ecx-grade';
 import { GreenBeans } from './green-beans';
+import { LotDecision } from './lot-decision';
 import { MoveLot } from './move-lot';
 import { SampleRoasts } from './sample-roasts';
 
@@ -15,7 +16,9 @@ type Cupping = LotDetail['cuppings'][number];
 const isScored = (cupping: Cupping): cupping is Cupping & { average: number } =>
   cupping.average !== null;
 
-export function LotPage({ lot }: { lot: LotDetail }) {
+type Props = { lot: LotDetail; mayDecide: boolean };
+
+export function LotPage({ lot, mayDecide }: Props) {
   const scored = lot.cuppings.filter(isScored);
   const latest = scored[0];
   const notes = latest?.notes.slice(0, 5) ?? [];
@@ -56,6 +59,7 @@ export function LotPage({ lot }: { lot: LotDetail }) {
         <MoveLot id={lot.id} isAway={lot.isAway} />
       </section>
       <section>
+        <LotDecision lot={lot} mayDecide={mayDecide} />
         <div className="page-head">
           <h2>About this lot</h2>
           <Link href={`/lots/${lot.id}/edit`} className="to-panel">

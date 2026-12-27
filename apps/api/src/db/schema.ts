@@ -1,4 +1,15 @@
-import type { EcxSheet, Grade, Green, Process, Recipe, Roast, Role } from '@addis/contracts';
+import type {
+  Basis,
+  EcxSheet,
+  Facts,
+  Grade,
+  Green,
+  LotVerdict,
+  Process,
+  Recipe,
+  Roast,
+  Role,
+} from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
@@ -200,6 +211,30 @@ export const ecxSheet = pgTable(
   (t) => [
     index('ecx_sheet_lot_idx').on(t.lotId, t.gradedAt),
     index('ecx_sheet_by_idx').on(t.gradedBy),
+  ],
+);
+
+/** What the lab decided about a lot. It is never changed, and the newest one counts. */
+export const lotDecision = pgTable(
+  'lot_decision',
+  {
+    id: text('id').primaryKey(),
+    lotId: text('lot_id')
+      .notNull()
+      .references(() => lot.id, { onDelete: 'cascade' }),
+    verdict: text('verdict').$type<LotVerdict>().notNull(),
+    reason: text('reason').notNull(),
+    basis: jsonb('basis').$type<Basis>().notNull(),
+    // A copy of what the lab knew, because the lot goes on changing.
+    facts: jsonb('facts').$type<Facts>().notNull(),
+    decidedBy: text('decided_by').references(() => user.id, { onDelete: 'set null' }),
+    decidedAt: time('decided_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('lot_decision_verdict_check', sql`${t.verdict} in ('approved', 'hold', 'rejected')`),
+    index('lot_decision_lot_idx').on(t.lotId, t.decidedAt),
+    index('lot_decision_by_idx').on(t.decidedBy),
   ],
 );
 

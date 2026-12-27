@@ -91,6 +91,44 @@ final class FakeServer {
     return http.Response('', 204);
   }
 
+  /// The decisions, by lot, and the newest first.
+  final Map<String, List<Json>> decisions = {};
+
+  /// The copy that the server keeps with a decision.
+  Json decisionFacts = {'score': null, 'ecx': null, 'green': null};
+
+  /// Like the server: a decision on older facts is refused.
+  http.Response _decide(String lotId, Json body) {
+    if (role != 'admin') return _json({}, 403);
+    final at = clock.now().subtract(Duration(milliseconds: body['ago'] as int));
+    final basis = body['basis'] as Json;
+    String? known(List<Json>? all, String fact) =>
+        all
+                ?.where(
+                  (one) =>
+                      one['id'] == basis[fact] ||
+                      !DateTime.parse(one['gradedAt'] as String).isAfter(at),
+                )
+                .firstOrNull?['id']
+            as String?;
+    final now = {
+      'score': lotId == 'a1b2c3' ? _cupping['coffeeId'] : null,
+      'ecx': known(ecx[lotId], 'ecx'),
+      'green': known(gradings[lotId], 'green'),
+    };
+    if (now.entries.any((fact) => basis[fact.key] != fact.value)) return _json({}, 409);
+    (decisions[lotId] ??= []).insert(0, {
+      'id': body['id'],
+      'decidedAt': at.toUtc().toIso8601String(),
+      'decidedBy': 'Hanna',
+      'verdict': body['verdict'],
+      'reason': body['reason'],
+      'basis': basis,
+      'facts': decisionFacts,
+    });
+    return _json({'id': body['id']}, 201);
+  }
+
   /// The ECX sheets, by lot, and the newest first.
   final Map<String, List<Json>> ecx = {};
   int? ecxRefusal;
@@ -248,18 +286,21 @@ final class FakeServer {
               'cuppings': id == 'a1b2c3' ? 1 : 0,
               'latest': id == 'a1b2c3' ? _cupping : null,
               'green': gradings[id] == null ? null : {'isWithin': false},
+              'verdict': decisions[id]?.first['verdict'],
               'roast': roasts[id]?.first,
             },
       ]),
       ['v1', 'lots', final id, ...] when !lots.containsKey(id) => _json({}, 404),
       ['v1', 'lots', final id, 'gradings'] => _grade(id, body),
       ['v1', 'lots', final id, 'ecx'] => _ecx(id, body),
+      ['v1', 'lots', final id, 'decisions'] => _decide(id, body),
       ['v1', 'lots', final id, 'roasts', final roastId] => _roast(id, roastId, body),
       ['v1', 'lots', final id] when request.method == 'GET' => _json({
         ...lots[id]!,
         'id': id,
         'cuppings': [if (id == 'a1b2c3') _cupping],
         'gradings': gradings[id] ?? const <Json>[],
+        'decisions': decisions[id] ?? const <Json>[],
         'ecx': ecx[id] ?? const <Json>[],
         'roasts': roasts[id] ?? const <Json>[],
       }),
