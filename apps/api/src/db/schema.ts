@@ -1,4 +1,4 @@
-import type { Grade, Green, Process, Recipe, Roast, Role } from '@addis/contracts';
+import type { EcxSheet, Grade, Green, Process, Recipe, Roast, Role } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
@@ -181,6 +181,25 @@ export const greenGrading = pgTable(
   (t) => [
     index('green_grading_lot_idx').on(t.lotId, t.gradedAt),
     index('green_grading_by_idx').on(t.gradedBy),
+  ],
+);
+
+/** One ECX sheet of a lot. It is never changed, and the newest one counts. */
+export const ecxSheet = pgTable(
+  'ecx_sheet',
+  {
+    id: text('id').primaryKey(),
+    lotId: text('lot_id')
+      .notNull()
+      .references(() => lot.id, { onDelete: 'cascade' }),
+    sheet: jsonb('sheet').$type<EcxSheet>().notNull(),
+    gradedBy: text('graded_by').references(() => user.id, { onDelete: 'set null' }),
+    gradedAt: time('graded_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('ecx_sheet_lot_idx').on(t.lotId, t.gradedAt),
+    index('ecx_sheet_by_idx').on(t.gradedBy),
   ],
 );
 

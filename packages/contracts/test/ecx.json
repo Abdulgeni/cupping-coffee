@@ -1,0 +1,425 @@
+{
+  "results": [
+    {
+      "name": "the best washed coffee",
+      "sheet": {
+        "kind": "washed",
+        "primary": 1,
+        "secondaryGrams": 17.5,
+        "shape": "veryGood",
+        "color": "bluish",
+        "odor": "clean",
+        "cleanness": "clean",
+        "acidity": "pointed",
+        "body": "full",
+        "flavor": "good"
+      },
+      "raw": 40,
+      "cup": 60,
+      "grade": "1",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "nothing found counts as the best",
+      "sheet": {
+        "kind": "washed",
+        "primary": 0,
+        "secondaryGrams": 0,
+        "shape": "veryGood",
+        "color": "bluish",
+        "odor": "clean",
+        "cleanness": "clean",
+        "acidity": "pointed",
+        "body": "full",
+        "flavor": "good"
+      },
+      "raw": 40,
+      "cup": 60,
+      "grade": "1",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "85 is grade 1",
+      "sheet": {
+        "kind": "washed",
+        "primary": 0,
+        "secondaryGrams": 0,
+        "shape": "veryGood",
+        "color": "bluish",
+        "odor": "clean",
+        "cleanness": "clean",
+        "acidity": "mediumPointed",
+        "body": "medium",
+        "flavor": "average"
+      },
+      "raw": 40,
+      "cup": 45,
+      "grade": "1",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "84 is grade 2",
+      "sheet": {
+        "kind": "washed",
+        "primary": 1,
+        "secondaryGrams": 10,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean",
+        "cleanness": "clean",
+        "acidity": "mediumPointed",
+        "body": "mediumFull",
+        "flavor": "average"
+      },
+      "raw": 36,
+      "cup": 48,
+      "grade": "2",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "grade 2 with 45 in the cup is not for specialty",
+      "sheet": {
+        "kind": "washed",
+        "primary": 1,
+        "secondaryGrams": 10,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean",
+        "cleanness": "clean",
+        "acidity": "mediumPointed",
+        "body": "medium",
+        "flavor": "average"
+      },
+      "raw": 36,
+      "cup": 45,
+      "grade": "2",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "a good washed coffee",
+      "sheet": {
+        "kind": "washed",
+        "primary": 3,
+        "secondaryGrams": 28,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean",
+        "cleanness": "clean",
+        "acidity": "mediumPointed",
+        "body": "mediumFull",
+        "flavor": "fairlyGood"
+      },
+      "raw": 32,
+      "cup": 51,
+      "grade": "2",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "63 is grade 3",
+      "sheet": {
+        "kind": "washed",
+        "primary": 1,
+        "secondaryGrams": 10,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean",
+        "cleanness": "one",
+        "acidity": "light",
+        "body": "light",
+        "flavor": "fair"
+      },
+      "raw": 36,
+      "cup": 27,
+      "grade": "3",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "62 is grade 4",
+      "sheet": {
+        "kind": "washed",
+        "primary": 3,
+        "secondaryGrams": 28,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean",
+        "cleanness": "one",
+        "acidity": "medium",
+        "body": "light",
+        "flavor": "fair"
+      },
+      "raw": 32,
+      "cup": 30,
+      "grade": "4",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "47 is grade 4",
+      "sheet": {
+        "kind": "washed",
+        "primary": 3,
+        "secondaryGrams": 28,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean",
+        "cleanness": "two",
+        "acidity": "lacking",
+        "body": "thin",
+        "flavor": "commonish"
+      },
+      "raw": 32,
+      "cup": 15,
+      "grade": "4",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "46 is grade 5",
+      "sheet": {
+        "kind": "washed",
+        "primary": 10,
+        "secondaryGrams": 35,
+        "shape": "average",
+        "color": "coated",
+        "odor": "trace",
+        "cleanness": "two",
+        "acidity": "light",
+        "body": "light",
+        "flavor": "fair"
+      },
+      "raw": 22,
+      "cup": 24,
+      "grade": "5",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "31 is grade 5",
+      "sheet": {
+        "kind": "washed",
+        "primary": 15,
+        "secondaryGrams": 42,
+        "shape": "small",
+        "color": "faded",
+        "odor": "trace",
+        "cleanness": "two",
+        "acidity": "lacking",
+        "body": "thin",
+        "flavor": "commonish"
+      },
+      "raw": 16,
+      "cup": 15,
+      "grade": "5",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "30 is under grade",
+      "sheet": {
+        "kind": "washed",
+        "primary": 15,
+        "secondaryGrams": 42,
+        "shape": "average",
+        "color": "coated",
+        "odor": "trace",
+        "cleanness": "three",
+        "acidity": "lacking",
+        "body": "thin",
+        "flavor": "commonish"
+      },
+      "raw": 18,
+      "cup": 12,
+      "grade": "UG",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "the worst washed coffee",
+      "sheet": {
+        "kind": "washed",
+        "primary": 21,
+        "secondaryGrams": 50,
+        "shape": "small",
+        "color": "faded",
+        "odor": "strong",
+        "cleanness": "more",
+        "acidity": "none",
+        "body": "none",
+        "flavor": "none"
+      },
+      "raw": 5,
+      "cup": 4,
+      "grade": "UG",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "the best natural coffee has no points for shape and color",
+      "sheet": {
+        "kind": "unwashed",
+        "primary": 5,
+        "secondaryGrams": 17.5,
+        "odor": "clean",
+        "cleanness": "clean",
+        "acidity": "pointed",
+        "body": "full",
+        "flavor": "good"
+      },
+      "raw": 40,
+      "cup": 60,
+      "grade": "1",
+      "missing": [],
+      "isForSpecialty": true
+    },
+    {
+      "name": "a common natural coffee",
+      "sheet": {
+        "kind": "unwashed",
+        "primary": 6,
+        "secondaryGrams": 36,
+        "odor": "light",
+        "cleanness": "one",
+        "acidity": "medium",
+        "body": "light",
+        "flavor": "fair"
+      },
+      "raw": 25,
+      "cup": 30,
+      "grade": "4",
+      "missing": [],
+      "isForSpecialty": false
+    },
+    {
+      "name": "only the raw beans",
+      "sheet": {
+        "kind": "washed",
+        "primary": 3,
+        "secondaryGrams": 28,
+        "shape": "good",
+        "color": "grayish",
+        "odor": "fairlyClean"
+      },
+      "raw": 32,
+      "cup": 0,
+      "grade": null,
+      "missing": ["cleanness", "acidity", "body", "flavor"],
+      "isForSpecialty": null
+    },
+    {
+      "name": "only the cup of a natural coffee",
+      "sheet": {
+        "kind": "unwashed",
+        "cleanness": "clean",
+        "acidity": "pointed",
+        "body": "full",
+        "flavor": "good"
+      },
+      "raw": 0,
+      "cup": 60,
+      "grade": null,
+      "missing": ["primary", "secondary", "odor"],
+      "isForSpecialty": null
+    },
+    {
+      "name": "nothing yet",
+      "sheet": {
+        "kind": "washed"
+      },
+      "raw": 0,
+      "cup": 0,
+      "grade": null,
+      "missing": [
+        "primary",
+        "secondary",
+        "shape",
+        "color",
+        "odor",
+        "cleanness",
+        "acidity",
+        "body",
+        "flavor"
+      ],
+      "isForSpecialty": null
+    }
+  ],
+  "bands": [
+    {
+      "kind": "washed",
+      "part": "primary",
+      "values": [0, 1, 2, 5, 6, 10, 11, 15, 16, 20, 21],
+      "points": [10, 10, 8, 8, 6, 6, 4, 4, 2, 2, 1]
+    },
+    {
+      "kind": "unwashed",
+      "part": "primary",
+      "values": [0, 5, 6, 10, 11, 15, 16, 20, 21, 25, 26],
+      "points": [15, 15, 12, 12, 9, 9, 6, 6, 3, 3, 1]
+    },
+    {
+      "kind": "washed",
+      "part": "secondary",
+      "values": [0, 17.5, 17.6, 28, 28.1, 35, 42, 49, 49.1],
+      "points": [10, 10, 8, 8, 6, 6, 4, 2, 1]
+    },
+    {
+      "kind": "unwashed",
+      "part": "secondary",
+      "values": [17.5, 17.6, 35, 52.5, 70, 87.5, 88],
+      "points": [15, 12, 12, 9, 6, 3, 1]
+    }
+  ],
+  "exports": [
+    {
+      "moisture": 11.5,
+      "screen14": 85,
+      "problems": []
+    },
+    {
+      "moisture": 11.6,
+      "screen14": 84.9,
+      "problems": ["wet", "small"]
+    },
+    {
+      "moisture": null,
+      "screen14": null,
+      "problems": []
+    },
+    {
+      "moisture": 9,
+      "screen14": 100,
+      "problems": []
+    }
+  ],
+  "fromGreen": [
+    {
+      "defects": {
+        "fullBlack": 2,
+        "severeInsect": 3,
+        "driedCherry": 4,
+        "shell": 9
+      },
+      "screens": {
+        "16": 200,
+        "14": 100,
+        "below": 50
+      },
+      "moisture": 11.2,
+      "primary": 5,
+      "screen14": 85.7
+    },
+    {
+      "defects": {},
+      "screens": {},
+      "moisture": null,
+      "primary": 0,
+      "screen14": null
+    }
+  ]
+}

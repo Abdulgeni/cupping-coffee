@@ -6,6 +6,8 @@ import {
   type LotState,
   LotStateSchema,
   type Member,
+  type NewEcx,
+  NewEcxSchema,
   type NewGrading,
   NewGradingSchema,
   type NewLot,
@@ -27,6 +29,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentMember, Roles } from '../auth/guard.js';
+import { EcxService } from './ecx.service.js';
 import { GradingsService } from './gradings.service.js';
 import { LotsService } from './lots.service.js';
 import { RoastsService } from './roasts.service.js';
@@ -39,6 +42,7 @@ export class LotsController {
   constructor(
     @Inject(LotsService) private readonly lots: LotsService,
     @Inject(GradingsService) private readonly gradings: GradingsService,
+    @Inject(EcxService) private readonly ecx: EcxService,
     @Inject(RoastsService) private readonly roasts: RoastsService,
   ) {}
 
@@ -64,6 +68,15 @@ export class LotsController {
     @CurrentMember() member: Member,
   ) {
     return this.gradings.add(id, body, member);
+  }
+
+  @Post(':id/ecx')
+  gradeEcx(
+    @Param('id') id: string,
+    @Body({ schema: NewEcxSchema }) body: NewEcx,
+    @CurrentMember() member: Member,
+  ) {
+    return this.ecx.add(id, body, member);
   }
 
   @Put(':id/roasts/:roastId')

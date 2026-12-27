@@ -1,4 +1,5 @@
 import 'package:addis_cupping/app.dart';
+import 'package:addis_cupping/core/green.dart';
 import 'package:addis_cupping/core/roast.dart';
 import 'package:addis_cupping/core/table_tools.dart';
 import 'package:addis_cupping/widgets/bowl.dart';
@@ -939,6 +940,90 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('the ECX grade', () {
+    Future<FakeServer> openLot(WidgetTester tester, {double textScale = 1}) async {
+      final server = FakeServer(role: 'judge');
+      server.gradings['a1b2c3'] = [
+        {
+          'id': 'g1',
+          'gradedAt': '2026-12-25T06:00:00.000Z',
+          'gradedBy': 'Hanna',
+          'green': const Green(beans: {'fullBlack': 3}, moisture: 11.8).toJson(),
+        },
+      ];
+      await signedIn(tester, server, textScale: textScale);
+      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Kochere Hafursa');
+      return server;
+    }
+
+    Future<void> choose(WidgetTester tester, String part, String word) async {
+      final row = find.ancestor(of: find.text(part), matching: find.byType(Column)).first;
+      final step = find.descendant(of: row, matching: find.text(word));
+      await tester.ensureVisible(step);
+      await tester.pumpAndSettle();
+      await tester.tap(step);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> rawBeans(WidgetTester tester) async {
+      await type(tester, 'Secondary defects (g)', '28');
+      await choose(tester, 'Shape and make', 'Good');
+      await choose(tester, 'Color', 'Grayish');
+      await choose(tester, 'Smell', 'Fairly clean');
+    }
+
+    testWidgets('comes from the raw beans today and the cup tomorrow', (tester) async {
+      final server = await openLot(tester);
+      await tap(tester, 'Work out the ECX grade');
+      // The green grading counted the primary defects already.
+      expect(find.text('8 of 10 points'), findsOneWidget);
+      await rawBeans(tester);
+      expect(find.text('8% of the sample, 8 of 10 points'), findsOneWidget);
+      await tap(tester, 'Save the sheet');
+      expect(find.text('Not complete yet'), findsOneWidget);
+      expect(find.text('Still missing: clean cup, acidity, body, flavor.'), findsOneWidget);
+
+      await tap(tester, 'Complete the sheet');
+      await choose(tester, 'Clean cup', 'Clean');
+      await choose(tester, 'Acidity', 'Medium pointed');
+      await choose(tester, 'Body', 'Medium full');
+      // Somebody opens another screen, and comes back.
+      await goBack(tester);
+      await tap(tester, 'Complete the sheet');
+      await choose(tester, 'Flavor', 'Fairly good');
+      expect(find.text('Grade 2'), findsOneWidget);
+      await tap(tester, 'Save the sheet');
+      expect(find.text('83 of 100 points'), findsOneWidget);
+      expect(
+        find.text('The moisture is 11.8%. The ECX allows at most 11.5% for export.'),
+        findsOneWidget,
+      );
+      expect(server.ecx['a1b2c3'], hasLength(2));
+      expect((server.ecx['a1b2c3']!.first['sheet'] as Json)['primary'], 3);
+    });
+
+    testWidgets('fits with the largest letters', (tester) async {
+      await openLot(tester, textScale: 2);
+      await tap(tester, 'Work out the ECX grade');
+      await rawBeans(tester);
+      await tap(tester, 'Save the sheet');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Complete the sheet'), findsOneWidget);
+    });
+
+    testWidgets('an empty sheet is not saved', (tester) async {
+      final server = FakeServer(role: 'judge');
+      await signedIn(tester, server);
+      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'Work out the ECX grade');
+      await tap(tester, 'Save the sheet');
+      expect(find.text('Nothing is filled in yet.'), findsOneWidget);
+      expect(server.ecx, isEmpty);
     });
   });
 }

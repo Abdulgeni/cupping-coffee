@@ -189,8 +189,7 @@ final class SampleRoast {
     final color = roast.color;
     final parts = [
       if (roast.problems.isNotEmpty) 'the roast was ${_list(roast.problems)}',
-      if (color != null && isColorOff(color))
-        'the color was ${short(color)}, not $roastColor',
+      if (color != null && isColorOff(color)) 'the color was ${short(color)}, not $roastColor',
       if (cuppedAt != null && restOf(roastedAt, cuppedAt) != Rest.ready)
         'it rested ${plural(restHours(roastedAt, cuppedAt), 'hour')}, not 8 to 24',
     ];

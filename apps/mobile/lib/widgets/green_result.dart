@@ -18,16 +18,17 @@ class GreenResult extends StatelessWidget {
           child: Text(words, style: title(24, color: Colors.white)),
         ),
         const SizedBox(width: 14),
-        _Count('Category 1', green.category1, isOver: green.category1 > 0),
+        Count('Category 1', green.category1, isOver: green.category1 > 0),
         const SizedBox(width: 18),
-        _Count('Category 2', green.category2, isOver: green.category2 > mostCategory2),
+        Count('Category 2', green.category2, isOver: green.category2 > mostCategory2),
       ],
     ),
   );
 }
 
-class _Count extends StatelessWidget {
-  const _Count(this.name, this.full, {required this.isOver});
+/// One number with its name, on a dark ground.
+class Count extends StatelessWidget {
+  const Count(this.name, this.full, {super.key, this.isOver = false});
 
   final String name;
   final int full;

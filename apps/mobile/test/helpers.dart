@@ -91,6 +91,25 @@ final class FakeServer {
     return http.Response('', 204);
   }
 
+  /// The ECX sheets, by lot, and the newest first.
+  final Map<String, List<Json>> ecx = {};
+  int? ecxRefusal;
+
+  http.Response _ecx(String lotId, Json body) {
+    if (ecxRefusal case final status?) return _json({}, status);
+    final all = ecx[lotId] ??= [];
+    final at = clock.now().subtract(Duration(milliseconds: body['ago'] as int));
+    if (!all.any((sheet) => sheet['id'] == body['id'])) {
+      all.insert(0, {
+        'id': body['id'],
+        'gradedAt': at.toUtc().toIso8601String(),
+        'gradedBy': 'Hanna',
+        'sheet': body['sheet'],
+      });
+    }
+    return _json({'id': body['id']}, 201);
+  }
+
   /// The gradings of green beans, by lot, and the newest first.
   final Map<String, List<Json>> gradings = {};
   int? gradingRefusal;
@@ -234,12 +253,14 @@ final class FakeServer {
       ]),
       ['v1', 'lots', final id, ...] when !lots.containsKey(id) => _json({}, 404),
       ['v1', 'lots', final id, 'gradings'] => _grade(id, body),
+      ['v1', 'lots', final id, 'ecx'] => _ecx(id, body),
       ['v1', 'lots', final id, 'roasts', final roastId] => _roast(id, roastId, body),
       ['v1', 'lots', final id] when request.method == 'GET' => _json({
         ...lots[id]!,
         'id': id,
         'cuppings': [if (id == 'a1b2c3') _cupping],
         'gradings': gradings[id] ?? const <Json>[],
+        'ecx': ecx[id] ?? const <Json>[],
         'roasts': roasts[id] ?? const <Json>[],
       }),
       ['v1', 'lots', final id] => _changeLot(id, body),

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PageQuerySchema, pageOf } from './accounts.js';
+import { EcxGradingSchema, type Grade, GradeSchema } from './ecx.js';
 import { GradingSchema } from './green.js';
 import { SampleRoastSchema } from './roast.js';
 import { ProcessSchema } from './sessions.js';
@@ -10,9 +11,6 @@ const id = z.string().min(1).max(64);
 /** An empty text means that nobody knows it yet. */
 const text = (max: number) => z.string().trim().max(max);
 const whole = (min: number, max: number) => z.number().int().min(min).max(max).nullable();
-
-/** The export grades of Ethiopia. UG means under grade. */
-export const GradeSchema = z.enum(['1', '2', '3', '4', '5', 'UG']);
 
 export const LotFieldsSchema = z
   .strictObject({
@@ -80,6 +78,8 @@ export const LotSummarySchema = LotSchema.extend({
       isWithin: z.boolean(),
     })
     .nullable(),
+  /** The newest ECX sheet. Null when there is none, or when it is not complete. */
+  ecx: z.object({ grade: GradeSchema, total: z.number().int() }).nullable(),
   /** The newest sample roast. */
   roast: SampleRoastSchema.nullable(),
 });
@@ -87,6 +87,8 @@ export const LotSummarySchema = LotSchema.extend({
 export const LotDetailSchema = LotSchema.extend({
   /** Newest first, and at most the last 20. The first one counts. */
   gradings: z.array(GradingSchema),
+  /** The ECX sheets, newest first, and at most the last 20. The first one counts. */
+  ecx: z.array(EcxGradingSchema),
   /** Newest first, and at most the last 20. */
   roasts: z.array(SampleRoastSchema),
   /** Newest first, and at most the last 50. */
@@ -127,7 +129,6 @@ export function altitudeName(from: number, to: number | null) {
   return `${meters.format(from)}${isRange ? ` to ${meters.format(to)}` : ''} m`;
 }
 
-export type Grade = z.infer<typeof GradeSchema>;
 export type LotFields = z.infer<typeof LotFieldsSchema>;
 export type NewLot = z.infer<typeof NewLotSchema>;
 export type LotState = z.infer<typeof LotStateSchema>;

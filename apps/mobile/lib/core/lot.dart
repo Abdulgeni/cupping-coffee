@@ -1,5 +1,6 @@
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 
+import 'ecx.dart';
 import 'green.dart';
 import 'roast.dart';
 import 'words.dart';
@@ -104,6 +105,7 @@ final class LotSummary {
       cuppings = json['cuppings'] as int,
       average = _decimal((json['latest'] as Json?)?['average']),
       isGreenWithin = (json['green'] as Json?)?['isWithin'] as bool?,
+      ecxGrade = (json['ecx'] as Json?)?['grade'] as String?,
       roast = json['roast'] == null ? null : SampleRoast.fromJson(json['roast'] as Json),
       notes = json['latest'] == null ? const [] : _noteIds((json['latest'] as Json)['notes']);
 
@@ -112,6 +114,7 @@ final class LotSummary {
     : cuppings = 0,
       average = null,
       isGreenWithin = null,
+      ecxGrade = null,
       roast = null,
       notes = const [];
 
@@ -121,6 +124,9 @@ final class LotSummary {
 
   /// Whether the green beans are within the limits. Null when nobody graded them.
   final bool? isGreenWithin;
+
+  /// The calculated one. Null until the newest sheet is complete.
+  final String? ecxGrade;
 
   /// The newest one.
   final SampleRoast? roast;
@@ -171,6 +177,10 @@ final class LotDetail {
         for (final grading in (json['gradings'] as List<dynamic>? ?? const []).cast<Json>())
           Grading.fromJson(grading),
       ],
+      ecx = [
+        for (final grading in (json['ecx'] as List<dynamic>? ?? const []).cast<Json>())
+          EcxGrading.fromJson(grading),
+      ],
       roasts = [
         for (final roast in (json['roasts'] as List<dynamic>? ?? const []).cast<Json>())
           SampleRoast.fromJson(roast),
@@ -183,6 +193,9 @@ final class LotDetail {
 
   /// Newest first. The first one counts.
   final List<Grading> gradings;
+
+  /// The ECX sheets, newest first. The first one counts.
+  final List<EcxGrading> ecx;
 
   /// Newest first.
   final List<SampleRoast> roasts;

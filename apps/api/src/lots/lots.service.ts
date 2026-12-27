@@ -28,6 +28,7 @@ import { cursorOf, olderThan } from '../db/page.js';
 import { cuppingSession, lot, scoreSheet, sessionCoffee, sessionCupper } from '../db/schema.js';
 import { summarize } from '../sessions/results.js';
 import { DB } from '../tokens.js';
+import { EcxService } from './ecx.service.js';
 import { GradingsService } from './gradings.service.js';
 import { RoastsService } from './roasts.service.js';
 
@@ -50,10 +51,11 @@ export class LotsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(GradingsService) private readonly gradings: GradingsService,
+    @Inject(EcxService) private readonly ecx: EcxService,
     @Inject(RoastsService) private readonly roasts: RoastsService,
   ) {}
 
-  /** Always five queries, however many lots there are. */
+  /** Always six queries, however many lots there are. */
   async list({ limit, cursor, find, away }: LotQuery): Promise<LotPage> {
     const words = `%${find.replace(/[\\%_]/g, '\\$&')}%`;
     const rows = await this.db
@@ -108,6 +110,7 @@ export class LotsService {
     const sheets = await this.blindSheets(latest.map((row) => row.coffeeId));
     const ids = items.map((item) => item.id);
     const graded = await this.gradings.newest(ids);
+    const ecxGraded = await this.ecx.newest(ids);
     const roasted = await this.roasts.newest(ids);
 
     return {
@@ -116,6 +119,7 @@ export class LotsService {
         return {
           ...toLot(item),
           green: graded.get(item.id) ?? null,
+          ecx: ecxGraded.get(item.id) ?? null,
           roast: roasted.get(item.id) ?? null,
           cuppings: Number(found?.total ?? 0),
           latest: found?.revealedAt
@@ -176,6 +180,7 @@ export class LotsService {
     return {
       ...toLot(found),
       gradings: await this.gradings.of(id),
+      ecx: await this.ecx.of(id),
       roasts: await this.roasts.of(id),
       cuppings: coffees.flatMap(({ id: coffeeId, session, cupperId }) => {
         if (!session.revealedAt) return [];

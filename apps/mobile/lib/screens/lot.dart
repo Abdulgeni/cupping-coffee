@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../core/api.dart';
+import '../core/ecx.dart';
+import '../core/ecx_sheets.dart';
 import '../core/gradings.dart';
 import '../core/green.dart';
 import '../core/lab.dart';
@@ -15,11 +17,13 @@ import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
 import '../widgets/controls.dart';
+import '../widgets/ecx_card.dart';
 import '../widgets/freshness.dart';
 import '../widgets/green_result.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/sample_card.dart';
 import '../widgets/share_pdf.dart';
+import 'ecx.dart';
 import 'grade.dart';
 import 'lot_form.dart';
 import 'new_session.dart';
@@ -44,6 +48,7 @@ class _LotScreenState extends State<LotScreen> {
 
   Lots get _lots => widget.lab.lots;
   Gradings get _gradings => widget.lab.gradings;
+  EcxSheets get _ecx => widget.lab.ecx;
   Roasts get _roasts => widget.lab.roasts;
   bool get _isWaiting => _lots.isWaiting(widget.lotId);
 
@@ -72,6 +77,7 @@ class _LotScreenState extends State<LotScreen> {
     _wasWaiting = _isWaiting;
     if (_isWaiting) return _lots.send();
     if (_gradings.hasWaiting) await _gradings.send();
+    if (_ecx.hasWaiting) await _ecx.send();
     if (_roasts.hasWaiting) await _roasts.send();
     await _loader.load();
   }
@@ -102,6 +108,7 @@ class _LotScreenState extends State<LotScreen> {
       action: 'Throw it away',
       run: () async {
         _gradings.discardFor(widget.lotId);
+        _ecx.discardFor(widget.lotId);
         _roasts.discardFor(widget.lotId);
         _lots.discard(widget.lotId);
         return null;
@@ -115,7 +122,7 @@ class _LotScreenState extends State<LotScreen> {
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListenableBuilder(
-        listenable: Listenable.merge([_loader, _lots, _gradings, _roasts]),
+        listenable: Listenable.merge([_loader, _lots, _gradings, _ecx, _roasts]),
         builder: (context, _) {
           final detail = _loader.value;
           // The words on this phone are the newest ones until the server has them.
@@ -150,14 +157,21 @@ class _LotScreenState extends State<LotScreen> {
 
   void _grade(Lot lot, [Green? from]) => _show(GradeScreen(lab: widget.lab, lot: lot, from: from));
 
+  /// What waits on this phone, and what the server has. Newest first.
+  List<Grading> _allGradings(Lot lot, LotDetail? detail) {
+    final waiting = _gradings.waitingFor(lot.id);
+    return [
+      ...waiting,
+      if (!_isWaiting)
+        for (final grading in detail?.gradings ?? const <Grading>[])
+          if (!waiting.any((one) => one.id == grading.id)) grading,
+    ];
+  }
+
   List<Widget> _green(Lot lot, LotDetail? detail) {
     final waiting = _gradings.waitingFor(lot.id);
     final known = _isWaiting ? const <Grading>[] : detail?.gradings;
-    final all = [
-      ...waiting,
-      for (final grading in known ?? const <Grading>[])
-        if (!waiting.any((one) => one.id == grading.id)) grading,
-    ];
+    final all = _allGradings(lot, detail);
     final newest = all.firstOrNull;
     return [
       Semantics(header: true, child: Text('Green beans', style: title(34))),
@@ -189,7 +203,7 @@ class _LotScreenState extends State<LotScreen> {
         _Newest(newest),
         const SizedBox(height: 10),
         Text(
-          waiting.contains(newest)
+          waiting.any((grading) => grading.id == newest.id)
               ? 'This grading is on your phone, and goes to the server when there is internet.'
               : newest.whoAndWhen,
           style: quiet,
@@ -293,6 +307,88 @@ class _LotScreenState extends State<LotScreen> {
     ];
   }
 
+  List<Widget> _ecxGrade(Lot lot, LotDetail? detail) {
+    final waiting = _ecx.waitingFor(lot.id);
+    final known = _isWaiting ? const <EcxGrading>[] : detail?.ecx;
+    final all = [
+      ...waiting,
+      for (final grading in known ?? const <EcxGrading>[])
+        if (!waiting.any((one) => one.id == grading.id)) grading,
+    ];
+    final newest = all.firstOrNull;
+    void open([EcxGrading? from]) => _show(
+      EcxScreen(
+        lab: widget.lab,
+        lot: lot,
+        from: from,
+        green: _allGradings(lot, detail).firstOrNull,
+      ),
+    );
+    return [
+      Semantics(header: true, child: Text('ECX grade', style: title(34))),
+      const SizedBox(height: 12),
+      for (final grading in waiting)
+        if (_ecx.refusalOf(grading.id) case final refusal?) ...[
+          Notice(
+            'The server did not take an ECX sheet. $refusal',
+            isProblem: true,
+            action: 'Throw it away',
+            onAction: () => _ecx.discard(grading.id),
+          ),
+          const SizedBox(height: 16),
+        ],
+      if (newest == null) ...[
+        if (known == null && _loader.failure == null)
+          const Skeleton()
+        else if (known == null)
+          const Notice('Older sheets are not on your phone yet. They need internet once.')
+        else
+          const Text(
+            'See which export grade this lot would get. The raw beans give 40 points and the '
+            'cup gives 60.',
+            style: quiet,
+          ),
+        const SizedBox(height: 16),
+        OutlineButton('Work out the ECX grade', onPressed: open),
+      ] else ...[
+        EcxCard(newest.sheet),
+        const SizedBox(height: 14),
+        if (newest.sheet.grade == null) ...[
+          GoldButton('Complete the sheet', onPressed: () => open(newest)),
+          const SizedBox(height: 14),
+        ],
+        _EcxPoints(newest.sheet, declared: lot.grade),
+        const SizedBox(height: 10),
+        Text(
+          waiting.contains(newest)
+              ? 'This sheet is on your phone, and goes to the server when there is internet.'
+              : newest.whoAndWhen,
+          style: quiet,
+        ),
+        const Text(
+          'Calculated here, from the ECX table of September 2015. It is not an official grade.',
+          style: quiet,
+        ),
+        Wrap(
+          spacing: 28,
+          children: [
+            LinkButton('Work it out again', onPressed: open),
+            if (newest.sheet.grade != null)
+              LinkButton('Correct the sheet', onPressed: () => open(newest)),
+          ],
+        ),
+        for (final old in all.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${old.whoAndWhen} ${old.sheet.title}: raw ${old.sheet.raw}, cup ${old.sheet.cup}.',
+              style: quiet,
+            ),
+          ),
+      ],
+    ];
+  }
+
   List<Widget> _nothing() => [
     if (_loader.failure case final failure?)
       Notice(
@@ -373,6 +469,8 @@ class _LotScreenState extends State<LotScreen> {
       ..._green(lot, detail),
       const SizedBox(height: 36),
       ..._samples(lot),
+      const SizedBox(height: 36),
+      ..._ecxGrade(lot, detail),
       const SizedBox(height: 36),
       Semantics(header: true, child: Text('Every cupping', style: title(34))),
       const SizedBox(height: 12),
@@ -618,4 +716,70 @@ class _Cupping extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Where the points of an ECX sheet come from.
+class _EcxPoints extends StatelessWidget {
+  const _EcxPoints(this.sheet, {required this.declared});
+
+  final EcxSheet sheet;
+
+  /// The grade in the details of the lot.
+  final String? declared;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final problem in sheet.problems)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(problem, style: const TextStyle(color: Palette.defect)),
+        ),
+      for (final note in [
+        ...sheet.notes,
+        if (declared case final declared? when sheet.grade != null && sheet.grade != declared)
+          'The details of this lot say ${gradeName(declared)}.',
+      ])
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(note)),
+      for (final part in sheet.parts)
+        if (sheet.pointsOf(part) case final points?)
+          MergeSemantics(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Palette.line)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
+                    children: [
+                      Text(ecxParts[part]!, style: quiet),
+                      Text(sheet.sayPart(part), style: bold),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(child: EcxBar(points / sheet.mostOf(part))),
+                      const SizedBox(width: 12),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '$points', style: bold),
+                            TextSpan(text: ' of ${sheet.mostOf(part)}', style: quiet),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+    ],
+  );
 }

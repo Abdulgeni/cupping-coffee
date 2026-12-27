@@ -63,9 +63,28 @@ pnpm build       # production build
   Change both. Both run the cases in `packages/contracts/test/green.json`.
 - A grading is never changed. A corrected one is a new one, and the newest counts. It also
   sets the moisture of the lot, and stands in the PDF report of the coffee.
-- This is not the export grade of Ethiopia, which stays a field of the lot.
+- This is not the export grade of Ethiopia. That is the next section.
 - The drawings of the defects are ours: `apps/web/public/defects`. The app has them as
   pictures of 176 pixels in `apps/mobile/assets/defects`.
+
+## The calculated ECX grade
+
+- Judges and admins work out which grade the Ethiopia Commodity Exchange would give a lot: up
+  to 40 points for the raw beans and 60 for the cup. It is not an official grade, and the
+  screens say so.
+- The points come from the "Coffee Contracts" of the ECX, September 2015. The scan is hard to
+  read, so the washed table was checked against Table 1 of doi.org/10.1155/2022/9184374, and
+  the grades against doi.org/10.1080/23311932.2023.2196868. If the ECX has a newer table,
+  change the numbers.
+- The rules are in `packages/contracts/src/ecx.ts` and `apps/mobile/lib/core/ecx.dart`. Change
+  both. Both run the cases in `packages/contracts/test/ecx.json`, which were worked out by hand.
+- There is no grade until every part is judged. The raw beans can be saved today and the cup
+  tomorrow. Every save is a new sheet, and the newest counts.
+- A new sheet starts with the primary defects, the moisture and the screen of the newest
+  grading of the green beans. These two forms do not have the same defects, so check them.
+- The grade in the details of a lot is what its papers say. This one never changes it. The
+  person who fills in this sheet knows the lot, so it never counts as a blind score, and it is
+  not in the PDF for buyers.
 
 ## Roasting samples
 

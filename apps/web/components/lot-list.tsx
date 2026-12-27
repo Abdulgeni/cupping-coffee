@@ -1,4 +1,4 @@
-import type { LotSummary } from '@addis/contracts';
+import { gradeName, type LotSummary } from '@addis/contracts';
 import { noteColors } from '@addis/protocols';
 import Link from 'next/link';
 import { describeLot, noteNames, plural, seedOf, stockOf } from '@/lib/words';
@@ -28,6 +28,11 @@ export function LotList({ lots }: { lots: LotSummary[] }) {
                   {lot.green.isWithin
                     ? 'Green beans within the limits'
                     : 'Green beans over the limits'}
+                </p>
+              )}
+              {lot.ecx && (
+                <p className="green-mark">
+                  Calculated ECX {gradeName(lot.ecx.grade).toLowerCase()}, {lot.ecx.total} points
                 </p>
               )}
             </div>

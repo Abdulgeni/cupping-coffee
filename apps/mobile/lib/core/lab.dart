@@ -6,6 +6,7 @@ import 'package:cupping_protocols/cupping_protocols.dart' show Json, Protocol;
 import 'api.dart';
 import 'draft.dart';
 import 'files.dart';
+import 'ecx_sheets.dart';
 import 'gradings.dart';
 import 'loader.dart';
 import 'lots.dart';
@@ -70,6 +71,9 @@ final class Lab {
   /// What was found in green beans on this phone.
   late final gradings = Gradings(api: api, files: files, prefix: member.id, lots: lots);
 
+  /// The ECX sheets that were filled in on this phone.
+  late final ecx = EcxSheets(api: api, files: files, prefix: member.id, lots: lots);
+
   /// How samples were roasted, written down on this phone.
   late final roasts = Roasts(api: api, files: files, prefix: member.id, lots: lots);
 
@@ -80,6 +84,7 @@ final class Lab {
   Future<void> refresh() async {
     if (pours.hasWaiting) unawaited(pours.send());
     if (member.maySetTable && gradings.hasWaiting) unawaited(gradings.send());
+    if (member.maySetTable && ecx.hasWaiting) unawaited(ecx.send());
     if (member.maySetTable && roasts.hasWaiting) unawaited(roasts.send());
     await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
@@ -365,6 +370,7 @@ final class Lab {
   bool get hasUnsent =>
       lots.hasWaiting ||
       gradings.hasWaiting ||
+      ecx.hasWaiting ||
       roasts.hasWaiting ||
       pours.hasWaiting ||
       files.names.any(
@@ -390,6 +396,7 @@ final class Lab {
   void retry() {
     if (lots.hasWaiting) lots.send();
     if (gradings.hasWaiting) gradings.send();
+    if (ecx.hasWaiting) ecx.send();
     if (roasts.hasWaiting) roasts.send();
     if (pours.hasWaiting) pours.send();
     for (final sheets in _savers.values) {
@@ -405,6 +412,7 @@ final class Lab {
     if (_isDisposed) return;
     _isDisposed = true;
     gradings.dispose();
+    ecx.dispose();
     roasts.dispose();
     lots.dispose();
     pours.dispose();

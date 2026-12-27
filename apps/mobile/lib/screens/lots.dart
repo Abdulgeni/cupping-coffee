@@ -239,6 +239,8 @@ class _Row extends StatelessWidget {
                         isWithin ? 'Green beans within the limits' : 'Green beans over the limits',
                         style: TextStyle(color: isWithin ? null : Palette.defect),
                       ),
+                    if (item.ecxGrade case final grade?)
+                      Text('Calculated ECX ${gradeName(grade).toLowerCase()}'),
                     if (note case final note?) Text(note, style: bold),
                   ],
                 ),
