@@ -10,6 +10,7 @@ import { LoginOptionsController } from './login-options.controller.js';
 import { GradingsService } from './lots/gradings.service.js';
 import { LotsController } from './lots/lots.controller.js';
 import { LotsService } from './lots/lots.service.js';
+import { RoastsService } from './lots/roasts.service.js';
 import { MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
@@ -60,6 +61,7 @@ export class AppModule {
         CorrectionsService,
         GradingsService,
         LotsService,
+        RoastsService,
         MembersService,
         SessionsService,
       ],

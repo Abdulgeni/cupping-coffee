@@ -1,7 +1,14 @@
-import type { SessionResults } from '@addis/contracts';
+import {
+  restHours,
+  type SampleRoast,
+  type SessionDetail,
+  type SessionResults,
+  sayDeviations,
+} from '@addis/contracts';
 import { findNote, noteColors, type Protocol } from '@addis/protocols';
 import Link from 'next/link';
-import { plural } from '@/lib/words';
+import { roastFacts } from '@/lib/roast-words';
+import { dateOf, plural } from '@/lib/words';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
 
@@ -9,13 +16,14 @@ type Props = {
   coffee: SessionResults['coffees'][number];
   cuppers: SessionResults['cuppers'];
   protocol: Protocol;
+  onTable: SessionDetail['coffees'][number] | undefined;
   /** Null for people who do not see the lots, or when it is not from a lot. */
   lotId: string | null;
   /** Where the PDF is. */
   report: string;
 };
 
-export function CoffeeProfile({ coffee, cuppers, protocol, lotId, report }: Props) {
+export function CoffeeProfile({ coffee, cuppers, protocol, onTable, lotId, report }: Props) {
   const isBlind = (id: string) => cuppers.some((cupper) => cupper.id === id && cupper.isBlind);
   const nameOf = (id: string) => cuppers.find((cupper) => cupper.id === id)?.name ?? '';
   const counted = coffee.scores.filter((score) => isBlind(score.cupperId)).length;
@@ -119,7 +127,37 @@ export function CoffeeProfile({ coffee, cuppers, protocol, lotId, report }: Prop
             {coffee.cups.clean} of {coffee.cups.total} cups were clean and even.
           </p>
         )}
+        {onTable?.roast && <Sample roast={onTable.roast} pouredAt={onTable.pouredAt} />}
       </section>
+    </div>
+  );
+}
+
+type SampleProps = { roast: SampleRoast; pouredAt: string | null };
+
+/** How the sample was roasted. Anything outside the standard is said openly. */
+function Sample({ roast: { roast, roastedAt }, pouredAt }: SampleProps) {
+  const roasted = Date.parse(roastedAt);
+  const cupped = pouredAt === null ? null : Date.parse(pouredAt);
+  const outside = sayDeviations(roast, roasted, cupped);
+  const facts = [
+    ['Roasted on', dateOf(roastedAt)],
+    ['Rest', cupped === null ? '' : plural(restHours(roasted, cupped), 'hour')],
+    ['Color', roast.color === null ? '' : `${roast.color} Agtron Gourmet, ground`],
+    ...roastFacts(roast),
+  ].filter(([, value]) => value);
+  return (
+    <div className="sample">
+      <h2>The sample</h2>
+      {outside && <p className="sample-warning">{outside}</p>}
+      <dl className="facts">
+        {facts.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

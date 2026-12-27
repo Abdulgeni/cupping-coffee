@@ -6,6 +6,7 @@ import { Bowl } from './bowl';
 import { Dots } from './dots';
 import { GreenBeans } from './green-beans';
 import { MoveLot } from './move-lot';
+import { SampleRoasts } from './sample-roasts';
 
 const LABEL_PAGES = [1, 2, 3, 5];
 
@@ -69,6 +70,7 @@ export function LotPage({ lot }: { lot: LotDetail }) {
           ))}
         </dl>
         <GreenBeans lot={lot} />
+        <SampleRoasts lot={lot} />
         <h2>Every cupping</h2>
         <History cuppings={lot.cuppings} />
         <h2 className="labels-title">Labels for sample bags</h2>

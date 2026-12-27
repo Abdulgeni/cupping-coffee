@@ -10,6 +10,8 @@ import {
   NewGradingSchema,
   type NewLot,
   NewLotSchema,
+  type SaveRoast,
+  SaveRoastSchema,
 } from '@addis/contracts';
 import {
   Body,
@@ -23,9 +25,13 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { CurrentMember, Roles } from '../auth/guard.js';
 import { GradingsService } from './gradings.service.js';
 import { LotsService } from './lots.service.js';
+import { RoastsService } from './roasts.service.js';
+
+const RoastIdSchema = z.uuid();
 
 @Controller('v1/lots')
 @Roles('admin', 'judge')
@@ -33,6 +39,7 @@ export class LotsController {
   constructor(
     @Inject(LotsService) private readonly lots: LotsService,
     @Inject(GradingsService) private readonly gradings: GradingsService,
+    @Inject(RoastsService) private readonly roasts: RoastsService,
   ) {}
 
   @Get()
@@ -57,6 +64,17 @@ export class LotsController {
     @CurrentMember() member: Member,
   ) {
     return this.gradings.add(id, body, member);
+  }
+
+  @Put(':id/roasts/:roastId')
+  @HttpCode(204)
+  roast(
+    @Param('id') id: string,
+    @Param('roastId', { schema: RoastIdSchema }) roastId: string,
+    @Body({ schema: SaveRoastSchema }) body: SaveRoast,
+    @CurrentMember() member: Member,
+  ) {
+    return this.roasts.save(id, roastId, body, member);
   }
 
   @Put(':id')

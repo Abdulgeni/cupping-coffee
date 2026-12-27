@@ -1,6 +1,7 @@
 import 'package:cupping_protocols/cupping_protocols.dart';
 
 import 'recipe.dart';
+import 'roast.dart';
 
 List<Json> _list(Object? value) => (value! as List<dynamic>).cast<Json>();
 
@@ -131,8 +132,15 @@ enum CorrectionState { asked, opened }
 /// A cupper wants to change a locked sheet. Only the host gets these.
 typedef Ask = ({String id, String coffeeId, String reason});
 
-/// [pouredAt] is when the water went in, on the clock of the server.
-typedef Coffee = ({String id, String code, Identity? identity, DateTime? pouredAt});
+/// [pouredAt] is when the water went in, on the clock of the server. [roast] is as hidden as
+/// the name.
+typedef Coffee = ({
+  String id,
+  String code,
+  Identity? identity,
+  SampleRoast? roast,
+  DateTime? pouredAt,
+});
 typedef Cupper = ({String id, String name, int locked, List<Ask> asks});
 
 final class SessionDetail {
@@ -149,6 +157,7 @@ final class SessionDetail {
             id: c['id'] as String,
             code: c['code'] as String,
             identity: c['identity'] == null ? null : Identity.fromJson(c['identity'] as Json),
+            roast: c['roast'] == null ? null : SampleRoast.fromJson(c['roast'] as Json),
             pouredAt: DateTime.tryParse('${c['pouredAt']}'),
           ),
       ],

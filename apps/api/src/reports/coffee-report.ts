@@ -4,9 +4,12 @@ import {
   describeRecipe,
   type Grading,
   judgeGreen,
+  restHours,
   SAMPLE_GRAMS,
+  type SampleRoast,
   type SessionDetail,
   type SessionResults,
+  sayDeviations,
 } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
 import PDFDocument from 'pdfkit';
@@ -25,6 +28,9 @@ export type ReportInput = {
   recipe: SessionDetail['recipe'];
   /** The newest look at the green beans of the lot. */
   grading?: Grading;
+  /** How the sample was roasted, and when the water went in. */
+  sample: SampleRoast | null;
+  pouredAt: Date | null;
   revealedAt: Date;
 };
 
@@ -67,6 +73,7 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
   score(doc, input);
   profile(doc, input);
   footer(doc, [
+    ...(input.sample ? describeSample(input.sample, input.pouredAt) : []),
     ...(input.grading ? [describeGrading(input.grading)] : []),
     `Code ${coffee.code}, cupped blind. Results of ${day.format(revealedAt)}. Form: ${protocol.name}.`,
     ...(input.recipe ? [`Each bowl: ${describeRecipe(input.recipe)}.`] : []),
@@ -192,6 +199,20 @@ function profile(doc: Doc, { coffee, protocol }: ReportInput) {
   line(doc, String(first.max), { ...small, x: track.x + track.width, align: 'right' });
 }
 
+/** The SCA asks to tell everyone when a sample was not roasted or rested by its standard. */
+function describeSample({ roast, roastedAt }: SampleRoast, pouredAt: Date | null): string[] {
+  const roasted = Date.parse(roastedAt);
+  const cupped = pouredAt?.getTime() ?? null;
+  const hours = cupped === null ? 0 : restHours(roasted, cupped);
+  const facts = [
+    `Sample roasted on ${day.format(roasted)}`,
+    ...(cupped === null ? [] : [`${hours} hour${hours === 1 ? '' : 's'} before the cupping`]),
+    ...(roast.color === null ? [] : [`color ${roast.color} (Agtron Gourmet, ground)`]),
+  ];
+  const outside = sayDeviations(roast, roasted, cupped);
+  return [`${facts.join(', ')}.`, ...(outside ? [outside] : [])];
+}
+
 function describeGrading({ green, gradedAt }: Grading) {
   const { category1, category2 } = judgeGreen(green);
   const on = day.format(new Date(gradedAt));
@@ -199,9 +220,12 @@ function describeGrading({ green, gradedAt }: Grading) {
 }
 
 function footer(doc: Doc, lines: string[]) {
-  const top = 824 - lines.length * 14;
+  // Many lines stand closer together, so that they stay below the profile.
+  const step = lines.length > 5 ? 12 : 14;
+  const top = 824 - lines.length * step;
   doc.rect(LEFT, top - 18, RIGHT - LEFT, 0.75).fill(COLOR.line);
   lines.forEach((text, index) => {
-    line(doc, text, { x: LEFT, y: top + index * 14, font: 'text', size: 9.5, color: COLOR.muted });
+    const y = top + index * step;
+    line(doc, text, { x: LEFT, y, font: 'text', size: 9.5, color: COLOR.muted });
   });
 }

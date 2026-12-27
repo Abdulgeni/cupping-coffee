@@ -8,6 +8,7 @@ import { Live } from '@/components/live';
 import { PhotoHeader } from '@/components/photo-header';
 import { Results } from '@/components/results';
 import { getResults, getSession, requireMember } from '@/lib/api';
+import { judgeSample } from '@/lib/roast-words';
 import { describeCoffee, litersOf, plural } from '@/lib/words';
 import lab from '@/photos/lab.jpg';
 import table from '@/photos/table.jpg';
@@ -67,6 +68,7 @@ function Table({ session }: { session: SessionDetail }) {
                 <span>
                   {coffee.identity.name}
                   <small>{describeCoffee(coffee.identity)}</small>
+                  <SampleWarning coffee={coffee} />
                 </span>
               )}
             </li>
@@ -141,5 +143,17 @@ function ClockCard({ session: { id, recipe, coffees, protocol } }: { session: Se
         Open the clock
       </Link>
     </div>
+  );
+}
+
+/** For the host, until the water is in: a sample that is not ready. */
+function SampleWarning({ coffee }: { coffee: SessionDetail['coffees'][number] }) {
+  if (!coffee.roast || coffee.pouredAt) return null;
+  const { state, title, text } = judgeSample(coffee.roast, Date.now());
+  if (state === 'ready') return null;
+  return (
+    <small className="sample-warning">
+      {title}. {text}
+    </small>
   );
 }

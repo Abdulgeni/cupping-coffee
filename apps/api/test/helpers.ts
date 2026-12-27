@@ -1,5 +1,6 @@
 import type { Sheet } from '@addis/protocols';
 import 'reflect-metadata';
+import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { Role } from '@addis/contracts';
 import { PGlite } from '@electric-sql/pglite';
@@ -46,6 +47,21 @@ globalThis.fetch = async (input, init) => {
   return Response.json({ access_token: 'access', id_token: code, token_type: 'Bearer' });
 };
 
+/**
+ * Fetch refuses some ports up to 10080, and Windows can hand one of those out for port 0.
+ * So the test picks a high port, and another one when that is taken.
+ */
+async function listen(app: Awaited<ReturnType<typeof createApp>>) {
+  for (;;) {
+    try {
+      return await app.listen(randomInt(20_000, 60_000), '127.0.0.1');
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException;
+      if (code !== 'EADDRINUSE' && code !== 'EACCES') throw error;
+    }
+  }
+}
+
 export async function testApp() {
   const { client, queries, db } = await testDb();
   const env = {
@@ -57,7 +73,7 @@ export async function testApp() {
   const auth = createAuth(db, env, fakeGoogle);
   await new MembersService(db, auth).setOwner(OWNER);
   const app = await createApp({ db, auth, webUrl: WEB }, { quiet: true });
-  await app.listen(0, '127.0.0.1');
+  await listen(app);
   const base = await app.getUrl();
 
   const call = (method: string, path: string, body?: unknown, cookie = '', from = '192.0.2.1') =>

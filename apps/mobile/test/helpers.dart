@@ -68,6 +68,29 @@ final class FakeServer {
   String? selamsRole = 'cupper';
   final List<String> calls = [];
 
+  /// The roasts of samples, by lot, and the newest first.
+  final Map<String, List<Json>> roasts = {};
+  int? roastRefusal;
+
+  /// The roast of the first coffee on the table.
+  Json? roastOnTable;
+
+  http.Response _roast(String lotId, String id, Json body) {
+    if (roastRefusal case final status?) return _json({}, status);
+    final all = roasts[lotId] ??= [];
+    final at = clock.now().subtract(Duration(milliseconds: body['ago'] as int));
+    all
+      ..removeWhere((roast) => roast['id'] == id)
+      ..add({
+        'id': id,
+        'roastedAt': at.toUtc().toIso8601String(),
+        'roastedBy': 'Hanna',
+        'roast': body['roast'],
+      })
+      ..sort((a, b) => '${b['roastedAt']}'.compareTo('${a['roastedAt']}'));
+    return http.Response('', 204);
+  }
+
   /// The gradings of green beans, by lot, and the newest first.
   final Map<String, List<Json>> gradings = {};
   int? gradingRefusal;
@@ -206,15 +229,18 @@ final class FakeServer {
               'cuppings': id == 'a1b2c3' ? 1 : 0,
               'latest': id == 'a1b2c3' ? _cupping : null,
               'green': gradings[id] == null ? null : {'isWithin': false},
+              'roast': roasts[id]?.first,
             },
       ]),
       ['v1', 'lots', final id, ...] when !lots.containsKey(id) => _json({}, 404),
       ['v1', 'lots', final id, 'gradings'] => _grade(id, body),
+      ['v1', 'lots', final id, 'roasts', final roastId] => _roast(id, roastId, body),
       ['v1', 'lots', final id] when request.method == 'GET' => _json({
         ...lots[id]!,
         'id': id,
         'cuppings': [if (id == 'a1b2c3') _cupping],
         'gradings': gradings[id] ?? const <Json>[],
+        'roasts': roasts[id] ?? const <Json>[],
       }),
       ['v1', 'lots', final id] => _changeLot(id, body),
       ['v1', 'sessions', 's1', 'coffees', final id, 'pour'] => _pour(request.method, id, body),
@@ -401,6 +427,7 @@ final class FakeServer {
           'id': id,
           'code': code,
           'identity': isHost || isRevealed ? _identities[id] : null,
+          'roast': id == 'c1' && (isHost || isRevealed) ? roastOnTable : null,
           'pouredAt': poured[id]?.toUtc().toIso8601String(),
         },
     ],

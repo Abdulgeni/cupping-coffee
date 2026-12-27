@@ -21,7 +21,8 @@ final class DraftCoffee {
     : name = json['name'] as String,
       origin = json['origin'] as String,
       process = json['process'] as String,
-      lotId = json['lotId'] as String?;
+      lotId = json['lotId'] as String?,
+      usesRoast = json['usesRoast'] as bool? ?? true;
 
   /// With a lot, the name and the origin are only what this screen shows.
   String name;
@@ -29,14 +30,23 @@ final class DraftCoffee {
   String process;
   String? lotId;
 
+  /// Off when the sample is from a roast that nobody wrote down.
+  bool usesRoast = true;
+
   bool get isEmpty => lotId == null && name.trim().isEmpty && origin.trim().isEmpty;
 
   /// The server knows the words of a lot itself.
-  Json toRequest() => lotId != null
-      ? {'lotId': lotId}
+  Json toRequest(String? Function(String lotId) roastOf) => lotId != null
+      ? {'lotId': lotId, 'roastId': usesRoast ? roastOf(lotId!) : null}
       : {'name': name.trim(), 'origin': origin.trim(), 'process': process};
 
-  Json toJson() => {'name': name, 'origin': origin, 'process': process, 'lotId': lotId};
+  Json toJson() => {
+    'name': name,
+    'origin': origin,
+    'process': process,
+    'lotId': lotId,
+    'usesRoast': usesRoast,
+  };
 }
 
 /// A table that is being set. Every change is kept on the phone.
@@ -120,11 +130,11 @@ final class SessionDraft extends ChangeNotifier {
 
   /// The request. The same table keeps its id when it is sent again after a lost
   /// answer, so the server does not make it twice. A changed table is a new one.
-  Json toRequest(String firstProtocolId) {
+  Json toRequest(String firstProtocolId, String? Function(String lotId) roastOf) {
     final table = {
       'name': name.trim(),
       'protocolId': protocolId ?? firstProtocolId,
-      'coffees': [for (final coffee in coffees) coffee.toRequest()],
+      'coffees': [for (final coffee in coffees) coffee.toRequest(roastOf)],
       'cupperIds': [...cupperIds],
       'recipe': recipe.recipe.toJson(),
     };

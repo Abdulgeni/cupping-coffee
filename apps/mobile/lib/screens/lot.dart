@@ -9,6 +9,8 @@ import '../core/lab.dart';
 import '../core/loader.dart';
 import '../core/lot.dart';
 import '../core/lots.dart';
+import '../core/roast.dart';
+import '../core/roasts.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
@@ -16,10 +18,12 @@ import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
 import '../widgets/green_result.dart';
 import '../widgets/photo_header.dart';
+import '../widgets/sample_card.dart';
 import '../widgets/share_pdf.dart';
 import 'grade.dart';
 import 'lot_form.dart';
 import 'new_session.dart';
+import 'roast.dart';
 import 'session.dart';
 
 /// One lot: what is known about it, and every cupping after its reveal.
@@ -40,6 +44,7 @@ class _LotScreenState extends State<LotScreen> {
 
   Lots get _lots => widget.lab.lots;
   Gradings get _gradings => widget.lab.gradings;
+  Roasts get _roasts => widget.lab.roasts;
   bool get _isWaiting => _lots.isWaiting(widget.lotId);
 
   @override
@@ -67,6 +72,7 @@ class _LotScreenState extends State<LotScreen> {
     _wasWaiting = _isWaiting;
     if (_isWaiting) return _lots.send();
     if (_gradings.hasWaiting) await _gradings.send();
+    if (_roasts.hasWaiting) await _roasts.send();
     await _loader.load();
   }
 
@@ -96,6 +102,7 @@ class _LotScreenState extends State<LotScreen> {
       action: 'Throw it away',
       run: () async {
         _gradings.discardFor(widget.lotId);
+        _roasts.discardFor(widget.lotId);
         _lots.discard(widget.lotId);
         return null;
       },
@@ -108,7 +115,7 @@ class _LotScreenState extends State<LotScreen> {
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListenableBuilder(
-        listenable: Listenable.merge([_loader, _lots, _gradings]),
+        listenable: Listenable.merge([_loader, _lots, _gradings, _roasts]),
         builder: (context, _) {
           final detail = _loader.value;
           // The words on this phone are the newest ones until the server has them.
@@ -207,6 +214,85 @@ class _LotScreenState extends State<LotScreen> {
     ];
   }
 
+  void _roast(Lot lot, [SampleRoast? known]) =>
+      _show(RoastScreen(lab: widget.lab, lot: lot, known: known));
+
+  List<Widget> _samples(Lot lot) {
+    final all = _roasts.allFor(lot.id);
+    final newest = all?.firstOrNull;
+    final now = DateTime.now();
+    return [
+      Semantics(header: true, child: Text('Sample roasts', style: title(34))),
+      const SizedBox(height: 12),
+      for (final sample in all ?? const <SampleRoast>[])
+        if (_roasts.refusalOf(sample.id) case final refusal?) ...[
+          Notice(
+            'The server did not take a roast. $refusal',
+            isProblem: true,
+            action: 'Throw it away',
+            onAction: () => _roasts.discard(sample.id),
+          ),
+          const SizedBox(height: 16),
+        ],
+      if (newest == null) ...[
+        if (all == null && _loader.failure == null)
+          const Skeleton()
+        else if (all == null)
+          const Notice('Older roasts are not on your phone yet. They need internet once.')
+        else
+          const Text(
+            'Roast a sample the day before the table. It has to rest 8 to 24 hours.',
+            style: quiet,
+          ),
+        const SizedBox(height: 16),
+        OutlineButton('Roast a sample', onPressed: () => _roast(lot)),
+      ] else ...[
+        SampleCard(newest),
+        const SizedBox(height: 18),
+        if (newest.roast.color case final color?)
+          RoastColorScale(color)
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton('Add the color', onPressed: () => _roast(lot, newest)),
+          ),
+        const SizedBox(height: 12),
+        for (final (name, value) in newest.roast.facts) _Fact(name, value),
+        if (newest.roast.remarks.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(newest.roast.remarks),
+          ),
+        const SizedBox(height: 10),
+        Text(
+          [
+            '${newest.sayRoasted(now)}'
+                '${newest.roastedBy == null ? '' : ', by ${newest.roastedBy}'}.',
+            if (_roasts.isWaiting(lot.id, newest.id))
+              'This is on your phone, and goes to the server when there is internet.',
+          ].join(' '),
+          style: quiet,
+        ),
+        Wrap(
+          spacing: 28,
+          children: [
+            LinkButton('Roast again', onPressed: () => _roast(lot)),
+            LinkButton('Change it', onPressed: () => _roast(lot, newest)),
+          ],
+        ),
+        for (final old in all!.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${old.sayRoasted(now)}'
+              '${old.roast.color == null ? '' : ', color ${short(old.roast.color!)}'}.',
+              style: quiet,
+            ),
+          ),
+      ],
+    ];
+  }
+
   List<Widget> _nothing() => [
     if (_loader.failure case final failure?)
       Notice(
@@ -285,6 +371,8 @@ class _LotScreenState extends State<LotScreen> {
       for (final (name, value) in lot.facts) _Fact(name, value),
       const SizedBox(height: 36),
       ..._green(lot, detail),
+      const SizedBox(height: 36),
+      ..._samples(lot),
       const SizedBox(height: 36),
       Semantics(header: true, child: Text('Every cupping', style: title(34))),
       const SizedBox(height: 12),

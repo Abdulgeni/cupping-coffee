@@ -4,6 +4,7 @@ import '../core/api.dart';
 import '../core/draft.dart';
 import '../core/lab.dart';
 import '../core/lot.dart';
+import '../core/roast.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/choices.dart';
@@ -94,7 +95,13 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
   Widget build(BuildContext context) => Scaffold(
     body: SingleChildScrollView(
       child: ListenableBuilder(
-        listenable: Listenable.merge([_draft, widget.lab.members, widget.lab.protocols]),
+        listenable: Listenable.merge([
+          _draft,
+          widget.lab.members,
+          widget.lab.protocols,
+          widget.lab.lots.inStore,
+          widget.lab.roasts,
+        ]),
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -158,6 +165,10 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
         key: ObjectKey(coffee),
         number: i + 1,
         coffee: coffee,
+        roast: switch (coffee.lotId) {
+          final lotId? => widget.lab.roasts.newestFor(lotId),
+          null => null,
+        },
         onChange: _draft.change,
         onChoose: () => _choose(i),
         onRemove: _draft.coffees.length == 1
@@ -279,6 +290,7 @@ class _CoffeeFields extends StatefulWidget {
     super.key,
     required this.number,
     required this.coffee,
+    required this.roast,
     required this.onChange,
     required this.onChoose,
     required this.onRemove,
@@ -286,6 +298,9 @@ class _CoffeeFields extends StatefulWidget {
 
   final int number;
   final DraftCoffee coffee;
+
+  /// The newest one of its lot. Null when nobody wrote one down.
+  final SampleRoast? roast;
   final void Function(VoidCallback edit) onChange;
   final VoidCallback onChoose;
   final VoidCallback? onRemove;
@@ -349,6 +364,7 @@ class _CoffeeFieldsState extends State<_CoffeeFields> {
         children: [
           Text(coffee.name, style: bold),
           Text(coffee.origin, style: quiet),
+          ..._roast(coffee),
           Wrap(
             spacing: 24,
             children: [
@@ -368,6 +384,43 @@ class _CoffeeFieldsState extends State<_CoffeeFields> {
       ),
     ),
   ];
+
+  /// Says whether the newest sample is ready, before it goes on the table.
+  List<Widget> _roast(DraftCoffee coffee) {
+    final roast = widget.roast;
+    if (roast == null) {
+      return const [
+        SizedBox(height: 10),
+        Text('No roast is written down for this lot.', style: quiet),
+      ];
+    }
+    void toggle() => widget.onChange(() => coffee.usesRoast = !coffee.usesRoast);
+    if (!coffee.usesRoast) {
+      return [
+        const SizedBox(height: 10),
+        const Text('The report will not say how it was roasted.', style: quiet),
+        LinkButton('Use the newest roast', onPressed: toggle),
+      ];
+    }
+    final now = DateTime.now();
+    final (:state, title: words, :text) = roast.judge(now);
+    final isReady = state == SampleState.ready;
+    return [
+      const SizedBox(height: 10),
+      Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$words. ',
+              style: isReady ? bold : bold.copyWith(color: Palette.defect),
+            ),
+            TextSpan(text: '${roast.sayRoasted(now)}.${isReady ? '' : ' $text'}'),
+          ],
+        ),
+      ),
+      LinkButton('It is another roast', onPressed: toggle),
+    ];
+  }
 
   List<Widget> _typed(DraftCoffee coffee) => [
     Labelled(

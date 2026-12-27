@@ -32,6 +32,7 @@ export default async function NewSessionPage({ searchParams }: Props) {
           protocols={protocols}
           lots={lots.items.toSorted((a, b) => a.name.localeCompare(b.name))}
           firstLotId={typeof lot === 'string' ? lot : undefined}
+          renderedAt={Date.now()}
           suggestedName={`${dayOf(new Date().toISOString())} table`}
         />
       </div>

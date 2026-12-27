@@ -1,4 +1,5 @@
 import 'package:addis_cupping/app.dart';
+import 'package:addis_cupping/core/roast.dart';
 import 'package:addis_cupping/core/table_tools.dart';
 import 'package:addis_cupping/widgets/bowl.dart';
 import 'package:addis_cupping/widgets/controls.dart';
@@ -384,8 +385,8 @@ void main() {
     final id = server.lots.keys.last;
     expect(server.lots[id], containsPair('region', 'Sidama'));
     expect(server.made.values.single['coffees'], [
-      {'lotId': id},
-      {'lotId': 'a1b2c3'},
+      {'lotId': id, 'roastId': null},
+      {'lotId': 'a1b2c3', 'roastId': null},
     ]);
     expect(again.account.lab!.hasUnsent, isFalse);
   });
@@ -853,6 +854,91 @@ void main() {
       await tap(tester, 'Save the grading');
       expect(tester.takeException(), isNull);
       expect(find.text('Over the SCA limits'), findsOneWidget);
+    });
+  });
+
+  group('roasting a sample', () {
+    Future<FakeServer> openLot(WidgetTester tester, {double textScale = 1}) async {
+      final server = FakeServer(role: 'judge');
+      await signedIn(tester, server, textScale: textScale);
+      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Kochere Hafursa');
+      return server;
+    }
+
+    testWidgets('the timer writes down the roast, and the color comes later', (tester) async {
+      final server = await openLot(tester);
+      await tap(tester, 'Roast a sample');
+      await tap(tester, 'Beans in');
+      await tester.pump(const Duration(minutes: 7, seconds: 40));
+      expect(find.text('7:40'), findsOneWidget);
+      await tap(tester, 'First crack');
+      // Somebody opens another screen, and comes back.
+      await goBack(tester);
+      await tester.pump(const Duration(minutes: 1));
+      await tap(tester, 'Roast a sample');
+      await tester.pump(const Duration(seconds: 50));
+      await tap(tester, 'Save the roast');
+      expect(find.textContaining('The roast is still running.'), findsOneWidget);
+      await tap(tester, 'Beans out');
+      await tap(tester, 'Save the roast');
+      expect(find.text('Still resting'), findsOneWidget);
+      final roast = server.roasts['a1b2c3']!.single['roast'] as Json;
+      expect(roast['firstCrack'], 460);
+      expect(roast['seconds'], inInclusiveRange(570, 573));
+
+      await tap(tester, 'Add the color');
+      await type(tester, 'Color (Agtron Gourmet)', '61.5');
+      await tap(tester, 'Save the roast');
+      expect(server.roasts['a1b2c3'], hasLength(1));
+      expect((server.roasts['a1b2c3']!.single['roast'] as Json)['color'], 61.5);
+      expect(find.text('Color 61.5', findRichText: true), findsOneWidget);
+      expect(find.textContaining('This is outside the SCA standard.'), findsOneWidget);
+    });
+
+    testWidgets('warns when a sample on the new table still has to rest', (tester) async {
+      await openLot(tester);
+      await tap(tester, 'Roast a sample');
+      await tap(tester, 'Save the roast');
+      await tap(tester, 'Cup this lot');
+      expect(find.textContaining('Still resting.', findRichText: true), findsOneWidget);
+      await tap(tester, 'It is another roast');
+      expect(find.text('The report will not say how it was roasted.'), findsOneWidget);
+    });
+
+    testWidgets('fits with the largest letters', (tester) async {
+      await openLot(tester, textScale: 2);
+      await tap(tester, 'Roast a sample');
+      await tap(tester, 'Beans in');
+      await tester.pump(const Duration(minutes: 12));
+      await tap(tester, 'Beans out');
+      await tap(tester, 'Save the roast');
+      expect(tester.takeException(), isNull);
+      expect(find.text('Still resting'), findsOneWidget);
+    });
+
+    testWidgets('the results say what was outside the standard', (tester) async {
+      final server = FakeServer()
+        ..isRevealed = true
+        ..roastOnTable = {
+          'id': 'r1',
+          'roastedAt': '2026-12-25T04:00:00.000Z',
+          'roastedBy': 'Hanna',
+          'roast': const Roast(color: 58).toJson(),
+        };
+      server.poured['c1'] = DateTime.utc(2026, 12, 25, 9);
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      expect(
+        find.text('Sample roasted on 25 December 2026, 5 hours before the cupping, color 58.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Outside the SCA standard: the color was 58, not 63; it rested 5 hours, not 8 to 24.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 }

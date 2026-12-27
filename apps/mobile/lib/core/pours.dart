@@ -51,7 +51,7 @@ final class Pours extends ChangeNotifier {
 
   /// The table with the taps of this phone, on the time of the server.
   List<Bowls> table(SessionDetail session) => [
-    for (final (:id, :code, identity: _, :pouredAt) in session.coffees)
+    for (final (:id, :code, identity: _, roast: _, :pouredAt) in session.coffees)
       (id: id, code: code, pouredAt: pouredAt ?? _taps[id]?.at.add(_api.ahead)),
   ];
 

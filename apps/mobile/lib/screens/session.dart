@@ -7,6 +7,7 @@ import '../core/lab.dart';
 import '../core/loader.dart';
 import '../core/models.dart';
 import '../core/recipe.dart';
+import '../core/roast.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
@@ -159,6 +160,7 @@ class _SessionScreenState extends State<SessionScreen> {
         final results? => [
           ResultsView(
             results,
+            table: session.coffees,
             onReport: (coffeeId) => widget.lab.report(session.id, coffeeId),
             onLot: widget.lab.member.maySetTable ? _openLot : null,
           ),
@@ -471,9 +473,22 @@ class _CodeCard extends StatelessWidget {
           Text(identity.name, style: bold),
           Text(describeCoffee(identity), style: quiet.copyWith(fontSize: 15)),
         ],
+        ?_warning(),
       ],
     ),
   );
+
+  /// For the host, until the water is in: a sample that is not ready.
+  Widget? _warning() {
+    final roast = coffee.roast;
+    if (roast == null || coffee.pouredAt != null) return null;
+    final (:state, title: words, text: _) = roast.judge(DateTime.now());
+    if (state == SampleState.ready) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text('$words.', style: const TextStyle(color: Palette.defect)),
+    );
+  }
 }
 
 class _Progress extends StatelessWidget {

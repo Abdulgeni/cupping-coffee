@@ -67,6 +67,24 @@ pnpm build       # production build
 - The drawings of the defects are ours: `apps/web/public/defects`. The app has them as
   pictures of 176 pixels in `apps/mobile/assets/defects`.
 
+## Roasting samples
+
+- Judges and admins write down each sample roast of a lot, on the website or in the app: when
+  the beans came out, the times, the weights, the color and what went wrong.
+- The limits come from SCA standard 102-2024: a color of 63 on the Agtron "Gourmet" scale,
+  and a rest of 8 to 24 hours until the water goes in. The standard gives no tolerance for
+  the color, so we use 1 point, from the protocol before it.
+- A sample outside the standard gives a warning, and never blocks a table. The standard asks
+  to report it to everyone, so the results and the PDF say it.
+- The rules are in `packages/contracts/src/roast.ts` and `apps/mobile/lib/core/roast.dart`.
+  Change both. Both run the cases in `packages/contracts/test/roast.json`.
+- `PUT /v1/lots/:id/roasts/:roastId` makes a roast or completes it, because the color is
+  measured later. After a revealed table used it, the server refuses changes with 423.
+- A coffee on a table keeps the roast that was chosen for it. Until the reveal the API sends
+  it only to the host, like the name.
+- The timer counts from the time at which the beans went in. It goes on when the page or the
+  app is closed.
+
 ## The recipe and the table clock
 
 - Every session has a recipe: what a bowl holds, the coffee and the water temperature, and

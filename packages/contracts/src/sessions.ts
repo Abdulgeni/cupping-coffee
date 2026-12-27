@@ -2,6 +2,7 @@ import { NotesSchema, ProtocolSchema, SheetSchema } from '@addis/protocols';
 import { z } from 'zod';
 import { pageOf } from './accounts.js';
 import { RecipeSchema, STANDARD_RECIPE } from './clock.js';
+import { SampleRoastSchema } from './roast.js';
 
 /** Cupping sessions. A coffee's name is null for everyone who must stay blind. */
 
@@ -20,7 +21,8 @@ export const CoffeeIdentitySchema = z.object({
 
 /** Either one of the lots, or a coffee that is typed in for this table only. */
 export const NewCoffeeSchema = z.union([
-  z.strictObject({ lotId: id }),
+  /** Without a roast, nobody knows how the sample was roasted. */
+  z.strictObject({ lotId: id, roastId: id.nullable().default(null) }),
   CoffeeIdentitySchema.omit({ lotId: true }).strict(),
 ]);
 
@@ -84,6 +86,8 @@ export const SessionDetailSchema = z.object({
       id,
       code: z.string(),
       identity: CoffeeIdentitySchema.nullable(),
+      /** As hidden as the name, because the time of a roast can give a coffee away. */
+      roast: SampleRoastSchema.nullable(),
       /** When the water went in. */
       pouredAt: z.iso.datetime().nullable(),
     }),

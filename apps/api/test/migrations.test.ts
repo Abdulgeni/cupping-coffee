@@ -8,6 +8,7 @@ import {
   greenGrading,
   invite,
   lot,
+  sampleRoast,
   scoreSheet,
   sessionCoffee,
   sessionCupper,
@@ -52,6 +53,21 @@ const seed = async () => {
     remarks: '',
     createdBy: 'u1',
   });
+  await t.db.insert(sampleRoast).values({
+    id: 'r1',
+    lotId: 'l1',
+    roast: {
+      greenGrams: 100,
+      roastedGrams: 86,
+      seconds: 570,
+      firstCrack: 456,
+      color: null,
+      problems: [],
+      remarks: '',
+    },
+    roastedBy: 'u1',
+    roastedAt: new Date(),
+  });
   await t.db.insert(greenGrading).values({
     id: 'g1',
     lotId: 'l1',
@@ -77,6 +93,7 @@ const seed = async () => {
     origin: 'Yirgacheffe',
     process: 'washed',
     pouredAt: new Date(),
+    roastId: 'r1',
   });
   await t.db.insert(sessionCupper).values({ sessionId: 's1', memberId: 'u1' });
   await t.db.insert(scoreSheet).values({

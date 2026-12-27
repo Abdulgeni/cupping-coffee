@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PageQuerySchema, pageOf } from './accounts.js';
 import { GradingSchema } from './green.js';
+import { SampleRoastSchema } from './roast.js';
 import { ProcessSchema } from './sessions.js';
 
 /** Coffee lots. Only judges and admins see them. */
@@ -79,11 +80,15 @@ export const LotSummarySchema = LotSchema.extend({
       isWithin: z.boolean(),
     })
     .nullable(),
+  /** The newest sample roast. */
+  roast: SampleRoastSchema.nullable(),
 });
 
 export const LotDetailSchema = LotSchema.extend({
   /** Newest first, and at most the last 20. The first one counts. */
   gradings: z.array(GradingSchema),
+  /** Newest first, and at most the last 20. */
+  roasts: z.array(SampleRoastSchema),
   /** Newest first, and at most the last 50. */
   cuppings: z.array(
     z.object({

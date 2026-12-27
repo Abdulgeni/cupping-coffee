@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../core/models.dart';
+import '../core/roast.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
@@ -21,9 +22,18 @@ String _notes(CoffeeResult coffee, Flavors flavors) =>
 typedef LoadReport = Future<({Uint8List? pdf, String? problem})> Function(String coffeeId);
 
 class ResultsView extends StatelessWidget {
-  const ResultsView(this.results, {super.key, required this.onReport, this.onLot});
+  const ResultsView(
+    this.results, {
+    super.key,
+    required this.table,
+    required this.onReport,
+    this.onLot,
+  });
 
   final Results results;
+
+  /// The coffees as they stood on the table, with their roasts.
+  final List<Coffee> table;
   final LoadReport onReport;
 
   /// Opens a lot. Null for people who do not see the lots.
@@ -50,7 +60,13 @@ class ResultsView extends StatelessWidget {
               const Text('The big number is the average of the blind cuppers.', style: quiet),
               const SizedBox(height: 16),
               for (final coffee in coffees)
-                _Row(coffee, results.cuppers, onReport: onReport, onLot: onLot),
+                _Row(
+                  coffee,
+                  results.cuppers,
+                  onTable: table.where((one) => one.id == coffee.id).firstOrNull,
+                  onReport: onReport,
+                  onLot: onLot,
+                ),
               if (notBlind.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -182,9 +198,16 @@ class _Winner extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.coffee, this.cuppers, {required this.onReport, required this.onLot});
+  const _Row(
+    this.coffee,
+    this.cuppers, {
+    required this.onTable,
+    required this.onReport,
+    required this.onLot,
+  });
 
   final CoffeeResult coffee;
+  final Coffee? onTable;
   final LoadReport onReport;
   final void Function(String lotId)? onLot;
   final List<({String id, String name, bool isBlind})> cuppers;
@@ -250,6 +273,8 @@ class _Row extends StatelessWidget {
                 ),
             ],
           ),
+          if (onTable case (:final roast?, :final pouredAt, id: _, code: _, identity: _)?)
+            _Sample(roast, pouredAt),
           Wrap(
             spacing: 24,
             children: [
@@ -267,6 +292,35 @@ class _Row extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How the sample was roasted. Anything outside the standard is said openly.
+class _Sample extends StatelessWidget {
+  const _Sample(this.sample, this.pouredAt);
+
+  final SampleRoast sample;
+  final DateTime? pouredAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final outside = sample.sayDeviations(pouredAt);
+    final facts = [
+      'Sample roasted on ${dateOf(sample.roastedAt)}',
+      if (pouredAt case final time?)
+        '${plural(restHours(sample.roastedAt, time), 'hour')} before the cupping',
+      if (sample.roast.color case final color?) 'color ${short(color)}',
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${facts.join(', ')}.', style: quiet),
+          if (outside.isNotEmpty) Text(outside, style: const TextStyle(color: Palette.defect)),
         ],
       ),
     );

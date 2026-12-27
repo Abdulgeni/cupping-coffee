@@ -1,4 +1,4 @@
-import type { Grade, Green, Process, Recipe, Role } from '@addis/contracts';
+import type { Grade, Green, Process, Recipe, Roast, Role } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
 import {
@@ -184,6 +184,26 @@ export const greenGrading = pgTable(
   ],
 );
 
+/** One roast of a sample. It can be completed later, because the color is measured later. */
+export const sampleRoast = pgTable(
+  'sample_roast',
+  {
+    id: text('id').primaryKey(),
+    lotId: text('lot_id')
+      .notNull()
+      .references(() => lot.id, { onDelete: 'cascade' }),
+    roast: jsonb('roast').$type<Roast>().notNull(),
+    roastedBy: text('roasted_by').references(() => user.id, { onDelete: 'set null' }),
+    roastedAt: time('roasted_at').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('sample_roast_lot_idx').on(t.lotId, t.roastedAt),
+    index('sample_roast_by_idx').on(t.roastedBy),
+  ],
+);
+
 export const cuppingSession = pgTable(
   'cupping_session',
   {
@@ -223,10 +243,13 @@ export const sessionCoffee = pgTable(
     process: text('process').$type<Process>().notNull(),
     // The words above are a copy, so a lot can change without changing old results.
     lotId: text('lot_id').references(() => lot.id),
+    // How the sample was roasted, when somebody wrote it down.
+    roastId: text('roast_id').references(() => sampleRoast.id, { onDelete: 'set null' }),
     // When the water went into its bowls.
     pouredAt: time('poured_at'),
   },
   (t) => [
+    index('session_coffee_roast_idx').on(t.roastId),
     index('session_coffee_lot_id_idx').on(t.lotId),
     uniqueIndex('session_coffee_code_idx').on(t.sessionId, t.code),
     uniqueIndex('session_coffee_position_idx').on(t.sessionId, t.position),

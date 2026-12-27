@@ -6,11 +6,13 @@ import {
   type NewSession as NewTable,
   type Process,
   ProcessSchema,
+  type SampleRoast,
 } from '@addis/contracts';
 import type { Protocol } from '@addis/protocols';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useRef, useState } from 'react';
+import { judgeSample, sayRoasted } from '@/lib/roast-words';
 import { problem, send } from '@/lib/send';
 import { describeLot, PROCESSES } from '@/lib/words';
 import { Field } from './field';
@@ -18,8 +20,18 @@ import { RecipeFields, readRecipe, rememberRecipe } from './recipe-fields';
 
 const MAX_COFFEES = 12;
 /** The lot is empty when the coffee is typed in. */
-type Row = { key: number; lotId: string; name: string; origin: string; process: Process };
-const blank = (key: number): Row => ({ key, lotId: '', name: '', origin: '', process: 'washed' });
+type Row = { key: number; lotId: string; name: string; origin: string; process: Process } & {
+  /** Off when the sample is from a roast that nobody wrote down. */
+  usesRoast: boolean;
+};
+const blank = (key: number): Row => ({
+  key,
+  lotId: '',
+  name: '',
+  origin: '',
+  process: 'washed',
+  usesRoast: true,
+});
 
 type Props = {
   me: Member;
@@ -29,9 +41,19 @@ type Props = {
   /** The lot that somebody wants to cup now. */
   firstLotId?: string;
   suggestedName: string;
+  /** The time of the server when it made this page. */
+  renderedAt: number;
 };
 
-export function NewSession({ me, members, protocols, lots, firstLotId, suggestedName }: Props) {
+export function NewSession({
+  me,
+  members,
+  protocols,
+  lots,
+  firstLotId,
+  suggestedName,
+  renderedAt,
+}: Props) {
   const router = useRouter();
   const nextKey = useRef(3);
   // The same table keeps its id when it is sent again after a lost answer.
@@ -43,6 +65,7 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
   const [cuppers, setCuppers] = useState<string[]>([]);
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
 
+  const roastOf = (lotId: string) => lots.find((lot) => lot.id === lotId)?.roast ?? null;
   const edit = (key: number, change: Partial<Row>) =>
     setCoffees((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
   const toggle = (id: string) => {
@@ -58,8 +81,10 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
     const table = {
       name: String(form.get('name')),
       protocolId: String(form.get('protocol')),
-      coffees: coffees.map(({ lotId, name, origin, process }) =>
-        lotId ? { lotId } : { name, origin, process },
+      coffees: coffees.map(({ lotId, usesRoast, name, origin, process }) =>
+        lotId
+          ? { lotId, roastId: (usesRoast && roastOf(lotId)?.id) || null }
+          : { name, origin, process },
       ),
       cupperIds: cuppers,
       recipe: readRecipe(form),
@@ -96,7 +121,7 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
                   <select
                     id={`lot-${coffee.key}`}
                     value={coffee.lotId}
-                    onChange={(e) => edit(coffee.key, { lotId: e.target.value })}
+                    onChange={(e) => edit(coffee.key, { lotId: e.target.value, usesRoast: true })}
                   >
                     <option value="">Type it in</option>
                     {lots.map((lot) => (
@@ -106,6 +131,15 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
                     ))}
                   </select>
                 </div>
+              )}
+              {coffee.lotId !== '' && (
+                <RowRoast
+                  roast={roastOf(coffee.lotId)}
+                  lotId={coffee.lotId}
+                  isUsed={coffee.usesRoast}
+                  now={renderedAt}
+                  onToggle={() => edit(coffee.key, { usesRoast: !coffee.usesRoast })}
+                />
               )}
               {coffee.lotId === '' && (
                 <>
@@ -220,5 +254,43 @@ export function NewSession({ me, members, protocols, lots, firstLotId, suggested
         </button>
       </section>
     </form>
+  );
+}
+
+type RowRoastProps = {
+  roast: SampleRoast | null;
+  lotId: string;
+  isUsed: boolean;
+  now: number;
+  onToggle: () => void;
+};
+
+/** Says whether the newest sample of a lot is ready, before it goes on the table. */
+function RowRoast({ roast, lotId, isUsed, now, onToggle }: RowRoastProps) {
+  if (!roast) {
+    return (
+      <p className="row-roast">
+        No roast is written down. <Link href={`/lots/${lotId}/roast`}>Write it down</Link>
+      </p>
+    );
+  }
+  if (!isUsed) {
+    return (
+      <p className="row-roast">
+        The report will not say how it was roasted.{' '}
+        <button type="button" onClick={onToggle}>
+          Use the newest roast
+        </button>
+      </p>
+    );
+  }
+  const { state, title, text } = judgeSample(roast, now);
+  return (
+    <p className="row-roast" data-state={state}>
+      <strong>{title}.</strong> {sayRoasted(roast, now)}. {state !== 'ready' && text}{' '}
+      <button type="button" onClick={onToggle}>
+        It is another roast
+      </button>
+    </p>
   );
 }

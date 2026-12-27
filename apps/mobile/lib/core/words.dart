@@ -50,6 +50,12 @@ String dateOf(DateTime time) {
   return '${t.day} ${_months[t.month - 1]} ${t.year}';
 }
 
+/// 26 December, 22:05
+String momentOf(DateTime time) {
+  final t = _inAddis(time);
+  return '${t.day} ${_months[t.month - 1]}, ${timeOf(time)}';
+}
+
 String timeOf(DateTime time) {
   final t = _inAddis(time);
   String two(int n) => '$n'.padLeft(2, '0');

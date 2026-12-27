@@ -12,6 +12,7 @@ import 'lots.dart';
 import 'models.dart';
 import 'pours.dart';
 import 'recipe.dart';
+import 'roasts.dart';
 import 'sheet_saver.dart';
 import 'sheet_state.dart';
 import 'words.dart';
@@ -69,6 +70,9 @@ final class Lab {
   /// What was found in green beans on this phone.
   late final gradings = Gradings(api: api, files: files, prefix: member.id, lots: lots);
 
+  /// How samples were roasted, written down on this phone.
+  late final roasts = Roasts(api: api, files: files, prefix: member.id, lots: lots);
+
   String _key(String name) => '${member.id}:cache:$name';
   String _sheetKey(String coffeeId) => '${member.id}:sheet:$coffeeId';
 
@@ -76,6 +80,7 @@ final class Lab {
   Future<void> refresh() async {
     if (pours.hasWaiting) unawaited(pours.send());
     if (member.maySetTable && gradings.hasWaiting) unawaited(gradings.send());
+    if (member.maySetTable && roasts.hasWaiting) unawaited(roasts.send());
     await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
     final open = sessions.value!.items.where((s) => !s.isRevealed && (s.mineLeft ?? 0) > 0);
@@ -242,7 +247,16 @@ final class Lab {
           'A new lot on this table has not reached the server yet. Try again in a moment.';
       return (id: null, problem: problem);
     }
-    final body = draft.toRequest(forms.first.id);
+    if (roasts.isSending(chosen)) await roasts.send();
+    if (roasts.isSending(chosen)) {
+      const problem = 'A new roast has not reached the server yet. Try again in a moment.';
+      return (id: null, problem: problem);
+    }
+    // One that the server refused is not on the table.
+    final body = draft.toRequest(forms.first.id, (lotId) {
+      final newest = roasts.newestFor(lotId);
+      return newest == null || roasts.isWaiting(lotId, newest.id) ? null : newest.id;
+    });
     final answer = await api.send('POST', '/v1/sessions', body: body);
     if (!answer.ok) {
       const known = {
@@ -351,6 +365,7 @@ final class Lab {
   bool get hasUnsent =>
       lots.hasWaiting ||
       gradings.hasWaiting ||
+      roasts.hasWaiting ||
       pours.hasWaiting ||
       files.names.any(
         (name) => name.startsWith(_sheetKey('')) && files.read(name)?['isSaved'] != true,
@@ -375,6 +390,7 @@ final class Lab {
   void retry() {
     if (lots.hasWaiting) lots.send();
     if (gradings.hasWaiting) gradings.send();
+    if (roasts.hasWaiting) roasts.send();
     if (pours.hasWaiting) pours.send();
     for (final sheets in _savers.values) {
       sheets.retry();
@@ -389,6 +405,7 @@ final class Lab {
     if (_isDisposed) return;
     _isDisposed = true;
     gradings.dispose();
+    roasts.dispose();
     lots.dispose();
     pours.dispose();
     for (final loader in [sessions, members, protocols, invites]) {

@@ -2023,6 +2023,221 @@ a.form-card:hover {
   }
 }
 
+/* Roasting a sample */
+.roasting {
+  display: grid;
+  gap: 48px;
+  max-width: 860px;
+}
+.roasting .hint {
+  margin: 6px 0 20px;
+}
+.roasting > .button {
+  justify-self: start;
+}
+.roast-timer {
+  display: grid;
+  gap: 18px;
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: 12px;
+  background: var(--espresso);
+  color: var(--on-dark);
+}
+.roast-timer p {
+  margin: 0;
+}
+.roast-timer .roast-clock {
+  color: #fff;
+  font: 600 clamp(4.5rem, 14vw, 8rem) / 1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.roast-line {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.12);
+}
+.roast-line i {
+  display: block;
+  height: 100%;
+  min-width: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #aab183, #d9b25f 40vw, #8a5a2f 70vw);
+}
+.roast-line b {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 24px;
+  border-radius: 2px;
+  background: #fff;
+}
+.roast-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+.roast-timer .button.outline {
+  border-color: var(--gold);
+  background: none;
+  color: #fff;
+}
+.roast-timer .link {
+  color: var(--on-dark);
+}
+.roast-problems {
+  display: grid;
+  margin-bottom: 24px;
+}
+.roast-problems label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.roast-problems input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--gold-dark);
+}
+.roasts {
+  margin-bottom: 56px;
+}
+.roasts > p {
+  max-width: 62ch;
+}
+.roasts p a {
+  color: var(--espresso);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.roasts .facts {
+  margin: 20px 0;
+}
+.roasts summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.roasts details ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+.sample-state {
+  margin-bottom: 20px;
+  padding: 24px 28px;
+  border-radius: 12px;
+  background: var(--espresso);
+  color: var(--on-dark);
+}
+.sample-state h3 {
+  margin: 0 0 4px;
+  color: #fff;
+  font: 400 1.75rem / 1.15 var(--serif);
+}
+.sample-state p {
+  margin: 0;
+}
+.sample-state[data-state="ready"] h3 {
+  color: var(--gold-light);
+}
+.sample-state[data-state="bad"] {
+  background: var(--defect);
+  color: #fff;
+}
+.roast-color {
+  max-width: 460px;
+}
+.roast-color p {
+  margin: 0 0 14px;
+}
+.roast-color p[data-off] {
+  color: var(--defect);
+}
+.roast-color strong {
+  margin-left: 6px;
+  font-size: 1.5rem;
+}
+.roast-color small {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.roast-color div {
+  position: relative;
+  height: 28px;
+  margin-bottom: 26px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #cf9f66, #8f5b30 45%, #4a2814 75%, #20110a);
+}
+.roast-color i {
+  position: absolute;
+  top: -5px;
+  width: 12px;
+  height: 38px;
+  border: 3px solid var(--espresso);
+  border-radius: 7px;
+  background: #fff;
+  transform: translateX(-50%);
+}
+.roast-color i[data-target] {
+  top: 28px;
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-style: normal;
+}
+.roast-color i[data-target]::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 28px;
+  background: #fff;
+}
+.row-roast {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+}
+.row-roast strong {
+  color: var(--espresso);
+}
+.row-roast[data-state="bad"] strong,
+.row-roast[data-state="fresh"] strong,
+.row-roast[data-state="old"] strong {
+  color: var(--defect);
+}
+.row-roast a,
+.row-roast button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--espresso);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.sample {
+  margin-top: 48px;
+}
+.sample-warning,
+.code-cards .sample-warning {
+  color: var(--defect);
+}
+.code-cards .sample-warning {
+  margin-top: 6px;
+}
+
 /* The final score */
 .reveal {
   width: min(960px, 100vw - 32px);

@@ -1,0 +1,90 @@
+{
+  "rests": [
+    {
+      "rest": 0,
+      "state": "fresh",
+      "hours": 0
+    },
+    {
+      "rest": 28799999,
+      "state": "fresh",
+      "hours": 7
+    },
+    {
+      "rest": 28800000,
+      "state": "ready",
+      "hours": 8
+    },
+    {
+      "rest": 86400000,
+      "state": "ready",
+      "hours": 24
+    },
+    {
+      "rest": 86400001,
+      "state": "old",
+      "hours": 24
+    },
+    {
+      "rest": 259200000,
+      "state": "old",
+      "hours": 72
+    },
+    {
+      "rest": -5000,
+      "state": "fresh",
+      "hours": 0
+    }
+  ],
+  "deviations": [
+    {
+      "name": "a sample by the standard",
+      "color": 63,
+      "problems": [],
+      "rest": 68400000,
+      "says": ""
+    },
+    {
+      "name": "one point away",
+      "color": 64,
+      "problems": [],
+      "rest": 36000000,
+      "says": ""
+    },
+    {
+      "name": "nothing measured, and no time for the water",
+      "color": null,
+      "problems": [],
+      "rest": null,
+      "says": ""
+    },
+    {
+      "name": "too dark",
+      "color": 58,
+      "problems": [],
+      "rest": 43200000,
+      "says": "Outside the SCA standard: the color was 58, not 63."
+    },
+    {
+      "name": "half points",
+      "color": 61.5,
+      "problems": [],
+      "rest": 43200000,
+      "says": "Outside the SCA standard: the color was 61.5, not 63."
+    },
+    {
+      "name": "too fresh",
+      "color": null,
+      "problems": [],
+      "rest": 3600005,
+      "says": "Outside the SCA standard: it rested 1 hour, not 8 to 24."
+    },
+    {
+      "name": "everything at once",
+      "color": 70,
+      "problems": ["baked", "burnt"],
+      "rest": 180000000,
+      "says": "Outside the SCA standard: the roast was baked and burnt; the color was 70, not 63; it rested 50 hours, not 8 to 24."
+    }
+  ]
+}

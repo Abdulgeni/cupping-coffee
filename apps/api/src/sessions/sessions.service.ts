@@ -36,11 +36,13 @@ import {
   correction,
   cuppingSession,
   lot,
+  sampleRoast,
   sessionCoffee,
   sessionCupper,
   scoreSheet as sheets,
   user,
 } from '../db/schema.js';
+import { RoastsService } from '../lots/roasts.service.js';
 import { DB } from '../tokens.js';
 import { rankCoffees } from './results.js';
 
@@ -91,7 +93,10 @@ function check(protocol: Protocol, sheet: Sheet) {
 
 @Injectable()
 export class SessionsService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(RoastsService) private readonly roasts: RoastsService,
+  ) {}
 
   async create(input: NewSession, host: Member): Promise<{ id: string }> {
     const protocol = findProtocol(input.protocolId);
@@ -214,7 +219,7 @@ export class SessionsService {
 
   async detail(id: string, member: Member): Promise<SessionDetail> {
     const session = await this.visible(id, member);
-    const [coffees, cuppers, mine, corrections] = await Promise.all([
+    const [coffees, cuppers, mine, corrections, roasts] = await Promise.all([
       this.coffeesOf(id),
       this.db
         .select({ id: user.id, name: user.name, locked: count(sheets.lockedAt) })
@@ -234,6 +239,7 @@ export class SessionsService {
         .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))
         .where(and(eq(sessionCoffee.sessionId, id), eq(sheets.memberId, member.id))),
       this.openCorrections(id),
+      this.roasts.onTable(id),
     ]);
     const isHost = session.hostId === member.id;
     // The one place that decides who may know the names.
@@ -250,6 +256,7 @@ export class SessionsService {
         id: coffeeId,
         code,
         identity: maySeeNames ? { name, origin, process, lotId } : null,
+        roast: (maySeeNames && roasts.get(coffeeId)) || null,
         pouredAt: pouredAt?.toISOString() ?? null,
       })),
       cuppers: cuppers.map((cupper) => ({
@@ -446,15 +453,24 @@ export class SessionsService {
   }
 
   /** Looks up the coffees that come from the list of lots. */
-  private async identify(tx: Tx, coffees: NewCoffee[]): Promise<CoffeeIdentity[]> {
+  private async identify(
+    tx: Tx,
+    coffees: NewCoffee[],
+  ): Promise<(CoffeeIdentity & { roastId: string | null })[]> {
     const ids = coffees.flatMap((coffee) => ('lotId' in coffee ? coffee.lotId : []));
     const lots = await tx.select().from(lot).where(inArray(lot.id, ids));
+    const roastIds = coffees.flatMap((coffee) => ('lotId' in coffee && coffee.roastId) || []);
+    const roasts = await tx.select().from(sampleRoast).where(inArray(sampleRoast.id, roastIds));
     return coffees.map((coffee) => {
-      if (!('lotId' in coffee)) return { ...coffee, lotId: null };
+      if (!('lotId' in coffee)) return { ...coffee, lotId: null, roastId: null };
+      const { roastId } = coffee;
+      if (roastId && roasts.find(({ id }) => id === roastId)?.lotId !== coffee.lotId) {
+        throw new BadRequestException('One of the roasts does not exist');
+      }
       const found = lots.find(({ id }) => id === coffee.lotId);
       if (!found) throw new BadRequestException('One of the lots does not exist');
       const { id: lotId, name, region, place, process } = found;
-      return { name, origin: region || place, process, lotId };
+      return { name, origin: region || place, process, lotId, roastId };
     });
   }
 

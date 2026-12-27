@@ -35,6 +35,7 @@ export default async function CoffeePage({ params }: Props) {
         coffee={coffee}
         cuppers={cuppers}
         protocol={session.protocol}
+        onTable={session.coffees.find((c) => c.id === coffeeId)}
         lotId={member.role === 'cupper' ? null : coffee.identity.lotId}
         report={`/api/v1${home}/coffees/${encodeURIComponent(coffeeId)}/report`}
       />

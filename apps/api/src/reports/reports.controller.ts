@@ -32,7 +32,7 @@ export class ReportsController {
     @Param('coffeeId') coffeeId: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const { protocol, recipe, revealedAt } = await this.sessions.detail(id, member);
+    const { protocol, recipe, revealedAt, coffees: table } = await this.sessions.detail(id, member);
     const { coffees, cuppers } = await this.sessions.results(id, member);
     const coffee = coffees.find((c) => c.id === coffeeId);
     if (!coffee || !revealedAt) throw new NotFoundException('This coffee does not exist');
@@ -41,6 +41,7 @@ export class ReportsController {
     const blind = cuppers.filter((cupper) => cupper.isBlind).map((cupper) => cupper.id);
     const { lotId } = coffee.identity;
     const [grading] = lotId ? await this.gradings.of(lotId) : [];
+    const onTable = table.find((c) => c.id === coffeeId);
     const pdf = await coffeeReport({
       coffee: { ...coffee, average },
       facts: await this.factsOf(lotId),
@@ -48,6 +49,8 @@ export class ReportsController {
       protocol,
       recipe,
       ...(grading ? { grading } : {}),
+      sample: onTable?.roast ?? null,
+      pouredAt: onTable?.pouredAt ? new Date(onTable.pouredAt) : null,
       revealedAt: new Date(revealedAt),
     });
     return sendPdf(response, pdf, `${coffee.identity.name} cupping report`);
