@@ -121,6 +121,22 @@ pnpm build       # production build
   `packages/contracts/test/decision.json`.
 - The decision is not in the PDF for buyers.
 
+## How strong a coffee is
+
+- The host can ask the cuppers of a table to describe the coffees too: a strength from 0 to 15
+  for seven parts, up to two main tastes and up to two words for the mouthfeel. This follows
+  SCA standard 103-2024. It is off unless somebody asks for it, because it takes longer.
+- It never changes a score. Strong is not better, and the results say so.
+- The standard also has lists of flavors. The lab keeps its own flavor words for that, in one
+  list for the whole coffee.
+- Only blind cuppers count in the averages, as with the scores.
+- A new page or app wants every strength before a sheet can be locked. The server does not,
+  because an older phone app cannot send them. When such an app saves a sheet, the server keeps
+  the description that is there.
+- The rules are in `packages/contracts/src/description.ts` and
+  `apps/mobile/lib/core/description.dart`. Change both. Both run the cases in
+  `packages/contracts/test/description.json`.
+
 ## The recipe and the table clock
 
 - Every session has a recipe: what a bowl holds, the coffee and the water temperature, and

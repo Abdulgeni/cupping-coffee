@@ -24,10 +24,10 @@ export class CorrectionsService {
       const { session, current } = await this.sessions.openSheet(tx, id, coffeeId, member, true);
       if (session.status !== 'scoring') throw closed('The scoring is closed');
       if (current?.total == null) throw new ConflictException('This sheet is not locked');
-      const { id: sheetId, total, sheet, notes } = current;
+      const { id: sheetId, total, sheet, notes, description } = current;
       await tx
         .insert(correction)
-        .values({ id: randomUUID(), sheetId, reason, total, sheet, notes })
+        .values({ id: randomUUID(), sheetId, reason, total, sheet, notes, description })
         .onConflictDoUpdate({
           target: correction.sheetId,
           targetWhere: isNull(correction.openedAt),

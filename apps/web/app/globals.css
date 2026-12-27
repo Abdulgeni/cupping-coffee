@@ -1076,7 +1076,8 @@ a.form-card:hover {
   margin: 0 9px;
 }
 .profile strong {
-  font: 400 1.75rem / 1 var(--serif);
+  font: 600 1.375rem / 1 var(--sans);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .table-scroll {
@@ -2022,6 +2023,187 @@ a.form-card:hover {
     grid-row: auto;
     grid-column: 1;
     margin-top: 14px;
+  }
+}
+
+/* How strong a coffee is */
+.tile i {
+  width: calc(100% - 20px);
+  height: 5px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #dccdb8;
+}
+.tile i b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold-dark);
+}
+.rating-line {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.rating-line span + span {
+  color: #ebcf9f;
+  font-weight: 400;
+  text-align: right;
+}
+.strength {
+  margin-bottom: 26px;
+}
+.strength input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  touch-action: pan-y;
+}
+.strength input::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, var(--gold-dark), var(--gold-light)) 0 0 /
+    calc(17px + (100% - 34px) * var(--share)) 100% no-repeat,
+    var(--bark);
+}
+.strength input::-moz-range-track {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--bark);
+}
+.strength input::-moz-range-progress {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+}
+.strength input::-webkit-slider-thumb {
+  width: 34px;
+  height: 34px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
+  appearance: none;
+}
+.strength input::-moz-range-thumb {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.strength[data-empty] input::-webkit-slider-runnable-track {
+  background: var(--bark);
+}
+.strength[data-empty] input::-webkit-slider-thumb {
+  opacity: 0;
+}
+.strength[data-empty] input::-moz-range-thumb {
+  opacity: 0;
+}
+.strength input:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--gold-light);
+}
+.strength-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 17px;
+  color: #ebcf9f;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+.strength-words span + span {
+  border-left: 1px solid rgb(255 255 255 / 0.22);
+}
+.describing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+}
+.describing legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+.describing small {
+  color: #ebcf9f;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.describing button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--bark);
+}
+.describing button[aria-pressed="true"] {
+  background: #f0c883;
+  color: var(--espresso);
+  font-weight: 600;
+}
+.describing button:disabled {
+  color: #a58c78;
+}
+.describes .hint {
+  margin: 0;
+}
+.taste-card {
+  margin-bottom: 20px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--espresso);
+  color: #fff;
+  text-align: center;
+}
+.taste-card svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+.taste-card p {
+  margin: 4px 0 6px;
+  font-size: 1.125rem;
+}
+.taste-card .ring,
+.taste-card line {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 0.8;
+}
+.taste-card .shape {
+  fill: rgb(240 200 131 / 0.42);
+  stroke: var(--gold-light);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.taste-card text {
+  fill: var(--on-dark);
+  font: 400 11px var(--sans);
+}
+@media (max-width: 860px) {
+  .rating-line,
+  .strength input,
+  .strength-words,
+  .describing {
+    margin-inline: 12px;
+  }
+  .strength input {
+    width: calc(100% - 24px);
   }
 }
 

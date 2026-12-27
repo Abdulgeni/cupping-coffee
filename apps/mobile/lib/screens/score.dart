@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app.dart';
+import '../core/description.dart';
 import '../core/lab.dart';
 import '../core/models.dart';
 import '../core/sheet_saver.dart';
@@ -75,7 +76,9 @@ class _ScoreScreenState extends State<ScoreScreen> {
   }
 
   Score _scoreOf(String id) => scoreSheet(_protocol, _sheets[id].content.sheet);
-  bool _isDone(String id) => _sheets[id].isLocked || _scoreOf(id) is CompleteScore;
+  bool _isDone(String id) =>
+      _sheets[id].isLocked ||
+      _scoreOf(id) is CompleteScore && (_sheets[id].content.description?.missing ?? []).isEmpty;
 
   void _goTo(String id) {
     setState(() => _coffeeId = id);
@@ -83,16 +86,32 @@ class _ScoreScreenState extends State<ScoreScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  void _edit(Sheet sheet) =>
-      _sheets.change(_coffeeId, (sheet: sheet, notes: _sheets[_coffeeId].content.notes));
+  void _edit({Sheet? sheet, List<String>? notes, Description? description}) {
+    final old = _sheets[_coffeeId].content;
+    _sheets.change(_coffeeId, (
+      sheet: sheet ?? old.sheet,
+      notes: notes ?? old.notes,
+      description: description ?? old.description,
+    ));
+  }
+
+  void _describe(String section, Description description) {
+    // It stays here, because the quality of this part comes next.
+    _active[_coffeeId] = section;
+    _edit(description: description);
+  }
 
   void _rate(String section, double value, {required bool advance}) {
     HapticFeedback.selectionClick();
-    final sheet = _sheets[_coffeeId].content.sheet;
+    final (:sheet, notes: _, :description) = _sheets[_coffeeId].content;
     final isNew = !sheet.ratings.containsKey(section);
+    // It goes on by itself only when both answers about this part are there.
+    final isHalf = description?.missing.contains(section) ?? false;
     final next = sheet.rate(section, value);
-    _active[_coffeeId] = advance && isNew ? firstOpen(_protocol, next) : section;
-    _edit(next);
+    _active[_coffeeId] = advance && isNew && !isHalf
+        ? firstOpen(_protocol, next, description)
+        : section;
+    _edit(sheet: next);
   }
 
   Future<void> _lock() async {
@@ -128,9 +147,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
     listenable: _sheets,
     builder: (context, _) {
       final entry = _sheets[_coffeeId];
-      final sheet = entry.content.sheet;
+      final (:sheet, :notes, :description) = entry.content;
+      final active = _active[_coffeeId] ?? firstOpen(_protocol, sheet, description);
       final flavors = AppScope.of(context).flavors;
-      final colors = flavors.colorsOf(entry.content.notes);
+      final colors = flavors.colorsOf(notes);
       final code = widget.session.coffees.firstWhere((c) => c.id == _coffeeId).code;
       final isFrozen = entry.isLocked || entry.status.isDead;
       return Scaffold(
@@ -173,10 +193,12 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   child: SheetEditor(
                     protocol: _protocol,
                     sheet: sheet,
-                    active: _active[_coffeeId] ?? firstOpen(_protocol, sheet),
+                    active: active,
+                    description: description,
+                    onDescribe: (description) => _describe(active, description),
                     onSelect: (id) => setState(() => _active[_coffeeId] = id),
                     onRate: _rate,
-                    onChange: _edit,
+                    onChange: (sheet) => _edit(sheet: sheet),
                   ),
                 ),
               ),
@@ -185,8 +207,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 child: NotesPicker(
                   key: ValueKey(_coffeeId),
                   flavors: flavors,
-                  chosen: entry.content.notes,
-                  onChange: (notes) => _sheets.change(_coffeeId, (sheet: sheet, notes: notes)),
+                  chosen: notes,
+                  onChange: (notes) => _edit(notes: notes),
                   bowl: Bowl(code: code, colors: colors, size: 200),
                 ),
               ),
@@ -242,7 +264,10 @@ class _ScoreScreenState extends State<ScoreScreen> {
     if (entry.status != SaveStatus.saved && entry.status != SaveStatus.saving) {
       return _saveWords[entry.status]!;
     }
+    final strengths = entry.content.description?.missing.length ?? 0;
     return switch (score) {
+      CompleteScore() when strengths > 0 =>
+        'Say how strong ${plural(strengths, 'part')} ${strengths == 1 ? 'is' : 'are'}',
       CompleteScore() => _saveWords[entry.status]!,
       IncompleteScore(:final missing) => switch (missing.where((m) => m != 'defectType').length) {
         0 => 'Choose the kind of defect',

@@ -91,6 +91,10 @@ final class FakeServer {
     return http.Response('', 204);
   }
 
+  /// Whether the cuppers also say how strong each part is, and what they found.
+  bool describes = false;
+  Json? described;
+
   /// The decisions, by lot, and the newest first.
   final Map<String, List<Json>> decisions = {};
 
@@ -395,13 +399,15 @@ final class FakeServer {
     final revision = mine['revision'] as int;
     final isRepeat =
         body['revision'] == revision - 1 &&
-        jsonEncode([body['sheet'], body['notes']]) == jsonEncode([mine['sheet'], mine['notes']]);
+        jsonEncode([body['sheet'], body['notes'], body['description']]) ==
+            jsonEncode([mine['sheet'], mine['notes'], mine['description']]);
     if (body['revision'] != revision && !isRepeat) return _json({}, 409);
     if (!isRepeat) {
       sheets[id] = {
         ...mine,
         'sheet': body['sheet'],
         'notes': body['notes'],
+        'description': body['description'] ?? mine['description'],
         'revision': revision + 1,
       };
     }
@@ -483,6 +489,7 @@ final class FakeServer {
     'isHost': isHost,
     'protocol': protocol,
     'recipe': recipe,
+    'describes': describes,
     'coffees': [
       for (final (id, code) in [('c1', '390'), ('c2', '598')])
         {
@@ -523,6 +530,7 @@ final class FakeServer {
             {'id': 'jasmine', 'count': 2},
             {'id': 'lemon', 'count': 1},
           ],
+          'described': id == 'c1' ? described : null,
           'profile': <String, num>{},
           'cups': {'clean': 5, 'total': 5},
           'scores': [

@@ -144,6 +144,7 @@ final class Lab {
   SheetSaver _open(SessionDetail session) => SheetSaver(
     start: session.mySheets ?? const [],
     empty: emptySheet(session.protocol),
+    describes: session.describes,
     save: (coffeeId, body) => api.send(
       'PUT',
       '/v1/sessions/${session.id}/sheets/$coffeeId',
@@ -269,7 +270,8 @@ final class Lab {
       return (id: null, problem: problem);
     }
     // One that the server refused is not on the table.
-    final body = draft.toRequest(forms.first.id, (lotId) {
+    final form = forms.where((form) => form.id == draft.protocolId).firstOrNull ?? forms.first;
+    final body = draft.toRequest(form, (lotId) {
       final newest = roasts.newestFor(lotId);
       return newest == null || roasts.isWaiting(lotId, newest.id) ? null : newest.id;
     });

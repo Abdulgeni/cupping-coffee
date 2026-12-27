@@ -1,10 +1,20 @@
-import type { CoffeeIdentity, SessionResults } from '@addis/contracts';
+import {
+  type CoffeeIdentity,
+  type Description,
+  describeTogether,
+  type SessionResults,
+} from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 
 type Coffee = CoffeeIdentity & { id: string; code: string };
 type Cupper = SessionResults['cuppers'][number];
 type Score = { total: number; notes: string[] };
-type LockedScore = Score & { coffeeId: string; cupperId: string; sheet: Sheet };
+type LockedScore = Score & {
+  coffeeId: string;
+  cupperId: string;
+  sheet: Sheet;
+  description: Description | null;
+};
 
 const mean = (values: number[]) =>
   values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -59,10 +69,12 @@ export function rankCoffees(
       ...summarize(counted),
       profile: profileOf(sheets),
       cups: countCups(sheets),
-      scores: own.map(({ cupperId, total, sheet }) => ({
+      described: describeTogether(counted.flatMap((score) => score.description ?? [])),
+      scores: own.map(({ cupperId, total, sheet, description }) => ({
         cupperId,
         total,
         ratings: sheet.ratings,
+        strengths: { ...description?.strengths },
       })),
     };
   });

@@ -1,10 +1,12 @@
 import 'package:cupping_protocols/cupping_protocols.dart';
 import 'package:flutter/material.dart';
 
+import '../core/description.dart';
 import '../core/sheet_state.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import 'choices.dart';
+import 'strength.dart';
 
 /// The ratings and the cups of one form, whatever the form is.
 class SheetEditor extends StatelessWidget {
@@ -16,10 +18,16 @@ class SheetEditor extends StatelessWidget {
     required this.onSelect,
     required this.onRate,
     required this.onChange,
+    this.description,
+    this.onDescribe,
   });
 
   final Protocol protocol;
   final Sheet sheet;
+
+  /// Null at a table where the coffees are not described.
+  final Description? description;
+  final void Function(Description description)? onDescribe;
 
   /// The rating that is open.
   final String active;
@@ -36,13 +44,21 @@ class SheetEditor extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: gap),
-          child: _Tiles(scales: scales, sheet: sheet, active: section.id, onSelect: onSelect),
+          child: _Tiles(
+            scales: scales,
+            sheet: sheet,
+            description: description,
+            active: section.id,
+            onSelect: onSelect,
+          ),
         ),
         const SizedBox(height: 16),
         _Rating(
           section: section,
           value: sheet.ratings[section.id],
           words: protocol.ratingWords,
+          description: strengthNames.containsKey(section.id) ? description : null,
+          onDescribe: onDescribe ?? (_) {},
           onRate: onRate,
         ),
         Padding(
@@ -91,10 +107,12 @@ class _Tiles extends StatelessWidget {
   const _Tiles({
     required this.scales,
     required this.sheet,
+    required this.description,
     required this.active,
     required this.onSelect,
   });
 
+  final Description? description;
   static const _across = 4;
   final List<ScaleSection> scales;
   final Sheet sheet;
@@ -119,12 +137,18 @@ class _Tiles extends StatelessWidget {
     final value = sheet.ratings[section.id];
     final isChosen = section.id == active;
     final shown = value == null ? '\u2013' : showRating(value, section);
+    final isDescribed = description != null && strengthNames.containsKey(section.id);
+    final strength = description?.strengths[section.id];
     return Choice(
       isChosen: isChosen,
       onTap: () => onSelect(section.id),
       color: isChosen ? Colors.white : Palette.crema,
       border: BorderSide(color: isChosen ? Palette.goldDark : Colors.transparent, width: 2),
-      label: '${section.label}, ${value == null ? 'not rated' : shown}',
+      label: [
+        section.label,
+        value == null ? 'not rated' : shown,
+        if (isDescribed) strength == null ? 'strength not rated' : 'strength $strength',
+      ].join(', '),
       minHeight: 76,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       child: Column(
@@ -135,10 +159,35 @@ class _Tiles extends StatelessWidget {
             const TextStyle(fontSize: 13, height: 1.15, color: Palette.muted),
           ),
           _Fitted(shown, bold.copyWith(fontSize: 24, height: 1.2)),
+          if (isDescribed) _StrengthBar((strength ?? 0) / maxStrength),
         ],
       ),
     );
   }
+}
+
+/// How strong a part is, below its number.
+class _StrengthBar extends StatelessWidget {
+  const _StrengthBar(this.share);
+
+  final double share;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 5,
+    margin: const EdgeInsets.fromLTRB(8, 3, 8, 0),
+    alignment: Alignment.centerLeft,
+    decoration: BoxDecoration(
+      color: const Color(0xffdccdb8),
+      borderRadius: BorderRadius.circular(3),
+    ),
+    child: FractionallySizedBox(
+      widthFactor: share,
+      child: Container(
+        decoration: BoxDecoration(color: Palette.goldDark, borderRadius: BorderRadius.circular(3)),
+      ),
+    ),
+  );
 }
 
 class _Rating extends StatelessWidget {
@@ -146,8 +195,14 @@ class _Rating extends StatelessWidget {
     required this.section,
     required this.value,
     required this.words,
+    required this.description,
+    required this.onDescribe,
     required this.onRate,
   });
+
+  /// Null when the strength of this part is not asked.
+  final Description? description;
+  final void Function(Description description) onDescribe;
 
   final ScaleSection section;
   final double? value;
@@ -185,13 +240,24 @@ class _Rating extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(section.label, style: title(30, color: Colors.white)),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(word, style: const TextStyle(color: Color(0xffebcf9f))),
-                ),
+                if (description == null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(word, style: const TextStyle(color: Color(0xffebcf9f))),
+                  ),
               ],
             ),
           ),
+          if (description case final description?) ...[
+            StrengthSlider(
+              key: ValueKey(section.id),
+              part: section.id,
+              label: section.label,
+              description: description,
+              onChange: onDescribe,
+            ),
+            RatingLine('How good is it?', value == null ? '' : word),
+          ],
           _Parts([
             for (final (i, step) in steps.indexed)
               _step(
@@ -216,6 +282,8 @@ class _Rating extends StatelessWidget {
                 ),
             ]),
           ],
+          if (description case final description?)
+            DescribingWords(part: section.id, description: description, onChange: onDescribe),
         ],
       ),
     );

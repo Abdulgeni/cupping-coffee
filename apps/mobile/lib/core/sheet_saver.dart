@@ -5,6 +5,7 @@ import 'package:cupping_protocols/cupping_protocols.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api.dart';
+import 'description.dart';
 import 'models.dart';
 
 enum SaveStatus {
@@ -25,7 +26,8 @@ enum SaveStatus {
   bool get isDead => this == stale || this == closed || this == refused;
 }
 
-typedef Content = ({Sheet sheet, List<String> notes});
+/// The description is null at a table where the coffees are not described.
+typedef Content = ({Sheet sheet, List<String> notes, Description? description});
 
 final class Entry {
   const Entry(this.content, this.revision, this.total, this.status);
@@ -45,20 +47,33 @@ abstract interface class SheetStore {
   void delete(String coffeeId);
 }
 
-Json _contentToJson(Content content) => {'sheet': content.sheet.toJson(), 'notes': content.notes};
+Json _contentToJson(Content content) => {
+  'sheet': content.sheet.toJson(),
+  'notes': content.notes,
+  'description': ?content.description?.toJson(),
+};
 Content _contentFromJson(Json json) => (
   sheet: Sheet.fromJson(json['sheet'] as Json),
   notes: (json['notes'] as List<dynamic>).cast<String>(),
+  description: json['description'] == null
+      ? null
+      : Description.fromJson(json['description'] as Json),
 );
 
 bool _isSame(Content a, Content b) {
+  List<Object?> sorted(Map<String, num> values) => [
+    for (final id in values.keys.toList()..sort()) [id, values[id]],
+  ];
   String flat(Content c) => jsonEncode([
     c.sheet.protocolId,
     c.sheet.protocolVersion,
-    for (final id in c.sheet.ratings.keys.toList()..sort()) [id, c.sheet.ratings[id]],
+    sorted(c.sheet.ratings),
     [for (final cup in c.sheet.cups) cup.toJson()],
     c.sheet.defectType,
     c.notes,
+    sorted(c.description?.strengths ?? const {}),
+    c.description?.tastes ?? const <String>[],
+    c.description?.feels ?? const <String>[],
   ]);
   return flat(a) == flat(b);
 }
@@ -81,13 +96,18 @@ final class SheetSaver extends ChangeNotifier {
     required Sheet empty,
     required this._save,
     required this._store,
+    bool describes = false,
     this.delay = const Duration(milliseconds: 500),
     this.retryDelay = const Duration(seconds: 4),
   }) {
     for (final mine in start) {
       final slot = _Slot(
         Entry(
-          (sheet: mine.sheet ?? empty, notes: mine.notes),
+          (
+            sheet: mine.sheet ?? empty,
+            notes: mine.notes,
+            description: describes ? mine.description ?? const Description() : null,
+          ),
           mine.revision,
           mine.total,
           SaveStatus.saved,

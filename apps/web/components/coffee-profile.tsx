@@ -11,6 +11,7 @@ import { roastFacts } from '@/lib/roast-words';
 import { dateOf, plural } from '@/lib/words';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
+import { TasteShape } from './taste-shape';
 
 type Props = {
   coffee: SessionResults['coffees'][number];
@@ -126,6 +127,16 @@ export function CoffeeProfile({ coffee, cuppers, protocol, onTable, lotId, repor
           <p className="hint">
             {coffee.cups.clean} of {coffee.cups.total} cups were clean and even.
           </p>
+        )}
+        {coffee.described && (
+          <TasteShape
+            described={coffee.described}
+            cuppers={coffee.scores.map(({ cupperId, strengths }) => ({
+              cupperId,
+              strengths,
+              isOpen: !isBlind(cupperId),
+            }))}
+          />
         )}
         {onTable?.roast && <Sample roast={onTable.roast} pouredAt={onTable.pouredAt} />}
       </section>

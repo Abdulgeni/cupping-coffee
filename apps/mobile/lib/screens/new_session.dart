@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/description.dart';
 import '../core/draft.dart';
 import '../core/lab.dart';
 import '../core/lot.dart';
@@ -185,6 +186,7 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
   List<Widget> _forms() {
     final forms = widget.lab.protocols.value ?? const [];
     final chosen = _draft.protocolId ?? forms.firstOrNull?.id;
+    final form = forms.where((form) => form.id == chosen).firstOrNull;
     return [
       const Text('Form', style: bold),
       if (forms.isEmpty) const Skeleton(height: 56),
@@ -195,6 +197,21 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
           isSingle: true,
           onTap: () => _draft.change(() => _draft.protocolId = form.id),
         ),
+      if (form != null && canDescribe(form)) ...[
+        const SizedBox(height: 28),
+        const Text('Describe the coffees too?', style: bold),
+        ChoiceRow(
+          'Yes, also say how strong each part is',
+          isChosen: _draft.describes,
+          onTap: () => _draft.change(() => _draft.describes = !_draft.describes),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Cuppers then add a strength from 0 to 15, the main tastes and the mouthfeel. '
+          'It takes longer, and it never changes the score.',
+          style: quiet,
+        ),
+      ],
     ];
   }
 

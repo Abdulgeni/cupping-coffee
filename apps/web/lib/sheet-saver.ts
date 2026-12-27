@@ -1,8 +1,18 @@
-import { type MySheet, SavedSheetSchema } from '@addis/contracts';
+import {
+  type Description,
+  EMPTY_DESCRIPTION,
+  type MySheet,
+  SavedSheetSchema,
+} from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import type { Answer } from './send';
 
-export type Content = { sheet: Sheet; notes: string[] };
+export type Content = {
+  sheet: Sheet;
+  notes: string[];
+  /** Only at a table where the coffees are described. */
+  description?: Description;
+};
 export type SaveStatus =
   | 'saved'
   | 'saving'
@@ -25,6 +35,8 @@ export type BackupStore = {
 
 type Options = {
   start: { coffeeId: string; entry: MySheet; empty: Sheet }[];
+  /** Whether the coffees are described at this table. */
+  describes?: boolean;
   save: (coffeeId: string, body: Content & { revision: number }) => Promise<Answer>;
   store: BackupStore;
   delay?: number;
@@ -40,17 +52,28 @@ type Slot = {
 };
 
 const isSame = (a: Content, b: Content) => {
-  const flat = ({ sheet, notes }: Content) =>
+  const sorted = (values: Record<string, number>) =>
+    Object.entries(values).toSorted(([x], [y]) => (x < y ? -1 : 1));
+  const flat = ({ sheet, notes, description = EMPTY_DESCRIPTION }: Content) =>
     JSON.stringify([
       sheet.protocolId,
       sheet.protocolVersion,
-      Object.entries(sheet.ratings).toSorted(([x], [y]) => (x < y ? -1 : 1)),
+      sorted(sheet.ratings),
       sheet.cups.map((cup) => [cup.mark, cup.failed]),
       sheet.defectType ?? null,
       notes,
+      sorted(description.strengths),
+      description.tastes,
+      description.feels,
     ]);
   return flat(a) === flat(b);
 };
+
+const contentOf = ({ sheet, notes, description }: Content): Content => ({
+  sheet,
+  notes,
+  ...(description ? { description } : {}),
+});
 
 const DEAD: SaveStatus[] = ['stale', 'closed', 'refused'];
 
@@ -66,7 +89,14 @@ export class SheetSaver {
     for (const { coffeeId, entry, empty } of options.start) {
       const { notes, revision, total } = entry;
       const sheet = entry.sheet ?? empty;
-      const start: Entry = { sheet, notes, revision, total, status: 'saved' };
+      const start: Entry = {
+        sheet,
+        notes,
+        ...(options.describes ? { description: entry.description ?? EMPTY_DESCRIPTION } : {}),
+        revision,
+        total,
+        status: 'saved',
+      };
       this.slots.set(coffeeId, { entry: start, sending: null });
     }
     this.publish();
@@ -129,7 +159,7 @@ export class SheetSaver {
         isSame(slot.entry, backup.sending);
       const fits = total === null && (revision === backup.revision || arrived);
       if (fits && !isSame(slot.entry, backup)) {
-        this.update(slot, { sheet: backup.sheet, notes: backup.notes, status: 'saving' });
+        this.update(slot, { ...contentOf(backup), status: 'saving' });
       } else {
         this.options.store.set(coffeeId, null);
       }
@@ -155,8 +185,8 @@ export class SheetSaver {
 
   private async push(coffeeId: string, slot: Slot) {
     while (!['saved', ...DEAD].includes(slot.entry.status)) {
-      const { sheet, notes, revision } = slot.entry;
-      slot.sending ??= { sheet, notes };
+      const { revision } = slot.entry;
+      slot.sending ??= contentOf(slot.entry);
       this.backUp(coffeeId, slot);
       const answer = await this.options.save(coffeeId, { ...slot.sending, revision });
       const saved = SavedSheetSchema.safeParse(answer.ok ? answer.data : null);
@@ -190,8 +220,8 @@ export class SheetSaver {
   }
 
   private backUp(coffeeId: string, { entry, sending }: Slot) {
-    const { sheet, notes, revision } = entry;
-    this.options.store.set(coffeeId, { sheet, notes, revision, sending });
+    const { revision } = entry;
+    this.options.store.set(coffeeId, { ...contentOf(entry), revision, sending });
   }
 
   private update(slot: Slot, change: Partial<Entry>) {

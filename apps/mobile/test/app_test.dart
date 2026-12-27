@@ -4,6 +4,7 @@ import 'package:addis_cupping/core/roast.dart';
 import 'package:addis_cupping/core/table_tools.dart';
 import 'package:addis_cupping/widgets/bowl.dart';
 import 'package:addis_cupping/widgets/controls.dart';
+import 'package:addis_cupping/widgets/strength.dart';
 import 'package:clock/clock.dart';
 import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 import 'package:flutter/material.dart';
@@ -1090,6 +1091,131 @@ void main() {
       await tap(tester, 'Save the decision');
       expect(tester.takeException(), isNull);
       expect(find.text('On hold'), findsOneWidget);
+    });
+  });
+
+  group('describing the coffees', () {
+    Finder slider() => find.byType(Slider);
+    Future<void> slide(WidgetTester tester, int strength) async {
+      await tester.ensureVisible(slider());
+      await tester.pumpAndSettle();
+      final box = tester.getRect(slider());
+      // The line begins and ends inside the widget, by the size of its shadow.
+      const edge = 26.0;
+      final x = box.left + edge + (box.width - 2 * edge) * strength / 15;
+      await tester.tapAt(Offset(x, box.center.dy));
+      await tester.pumpAndSettle();
+    }
+
+    /// The flavor notes further down have some of the same words.
+    Future<void> word(WidgetTester tester, String text) async {
+      final found = find.descendant(of: find.byType(DescribingWords), matching: find.text(text));
+      await tester.ensureVisible(found);
+      await tester.pumpAndSettle();
+      await tester.tap(found);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks how strong and how good, and keeps both without internet', (tester) async {
+      final server = FakeServer()..describes = true;
+      final phone = await signedIn(tester, server);
+      await openScoring(tester);
+      server.isOnline = false;
+      expect(find.text('Touch the line'), findsOneWidget);
+      // The quality first: it waits for the strength.
+      await tap(tester, '7');
+      expect(find.text('How strong is it?'), findsOneWidget);
+      await slide(tester, 0);
+      expect(find.text('0, low'), findsOneWidget);
+      for (final (part, strength) in [
+        ('Aroma', 9),
+        ('Flavor', 11),
+        ('Aftertaste', 8),
+        ('Acidity', 13),
+        ('Sweetness', 7),
+        ('Mouthfeel', 6),
+      ]) {
+        await tap(tester, part);
+        await slide(tester, strength);
+        expect(find.textContaining('$strength, '), findsOneWidget);
+        if (part == 'Flavor') {
+          await word(tester, 'Sweet');
+          await word(tester, 'Sour');
+          // A third one is not possible.
+          await word(tester, 'Bitter');
+        }
+        if (part == 'Mouthfeel') await word(tester, 'Smooth');
+        await tester.ensureVisible(find.text('7').last);
+        await tester.tap(find.text('7').last);
+        await tester.pumpAndSettle();
+      }
+      expect(slider(), findsNothing);
+      await tap(tester, '8');
+      expect(find.text('No connection. Kept on this phone.'), findsOneWidget);
+      phone.account.lab!.dispose();
+      await tester.pumpWidget(const SizedBox());
+
+      // Android closed the app, and the internet is back.
+      server.isOnline = true;
+      final again = phone.openAgain();
+      // It opens at the table again.
+      await open(tester, again);
+      await tester.pump(const Duration(seconds: 1));
+      final saved = server.sheets.values.firstWhere((sheet) => sheet['sheet'] != null);
+      expect(saved['description'], {
+        'strengths': {
+          'fragrance': 0,
+          'aroma': 9,
+          'flavor': 11,
+          'aftertaste': 8,
+          'acidity': 13,
+          'sweetness': 7,
+          'mouthfeel': 6,
+        },
+        'tastes': ['sweet', 'sour'],
+        'feels': ['smooth'],
+      });
+      again.account.lab!.dispose();
+    });
+
+    testWidgets('is not there at other tables, and nothing about it is sent', (tester) async {
+      final server = FakeServer();
+      final phone = await signedIn(tester, server);
+      await openScoring(tester);
+      expect(slider(), findsNothing);
+      await tap(tester, '7');
+      await tester.pump(const Duration(seconds: 1));
+      final saved = server.sheets.values.firstWhere((sheet) => sheet['sheet'] != null);
+      expect(saved['description'], isNull);
+      phone.account.lab!.dispose();
+    });
+
+    testWidgets('fits with the largest letters, also in the results', (tester) async {
+      final server = FakeServer()..describes = true;
+      final phone = await signedIn(tester, server, textScale: 2);
+      await openScoring(tester);
+      await tap(tester, 'Flavor');
+      await slide(tester, 12);
+      expect(tester.takeException(), isNull);
+      await goBack(tester);
+      await goBack(tester);
+      server
+        ..isRevealed = true
+        ..described = {
+          'cuppers': 2,
+          'strengths': {'acidity': 12.5, 'sweetness': 7},
+          'tastes': [
+            {'id': 'sweet', 'count': 2},
+          ],
+          'feels': <Json>[],
+        };
+      await tap(tester, 'Friday 25 December table');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('How strong it is'), findsOneWidget);
+      expect(find.text('Tastes sweet.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      phone.account.lab!.dispose();
     });
   });
 }

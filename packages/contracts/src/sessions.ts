@@ -2,6 +2,7 @@ import { NotesSchema, ProtocolSchema, SheetSchema } from '@addis/protocols';
 import { z } from 'zod';
 import { pageOf } from './accounts.js';
 import { RecipeSchema, STANDARD_RECIPE } from './clock.js';
+import { DescribedSchema, DescriptionSchema } from './description.js';
 import { SampleRoastSchema } from './roast.js';
 
 /** Cupping sessions. A coffee's name is null for everyone who must stay blind. */
@@ -39,6 +40,8 @@ export const NewSessionSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, 'The same person twice'),
   /** An older phone app does not send one. Then it is the standard recipe. */
   recipe: RecipeSchema.default(STANDARD_RECIPE),
+  /** Cuppers also say how strong each part is. An older phone app does not know this. */
+  describes: z.boolean().default(false),
 });
 
 export const SessionStatusSchema = z.enum(['scoring', 'revealed']);
@@ -61,6 +64,8 @@ export const MySheetSchema = z.object({
   coffeeId: id,
   sheet: SheetSchema.nullable(),
   notes: NotesSchema,
+  /** How strong each part is. Null when nothing was written down. */
+  description: DescriptionSchema.nullable(),
   /** Goes up with every save, so two devices cannot overwrite each other. */
   revision: z.number().int(),
   /** The final score, once this sheet is locked. */
@@ -81,6 +86,8 @@ export const SessionDetailSchema = z.object({
   protocol: ProtocolSchema,
   /** Null for a session from before the recipes. */
   recipe: RecipeSchema.nullable(),
+  /** Whether the cuppers also describe the coffees. */
+  describes: z.boolean(),
   coffees: z.array(
     z.object({
       id,
@@ -107,6 +114,8 @@ export const SessionDetailSchema = z.object({
 export const SaveSheetSchema = z.strictObject({
   sheet: SheetSchema,
   notes: NotesSchema,
+  /** Left out by an older phone app. Then the saved one stays. */
+  description: DescriptionSchema.optional(),
   revision: z.number().int().min(0),
 });
 export const LockSheetSchema = z.strictObject({ revision: z.number().int().min(1) });
@@ -128,7 +137,16 @@ export const SessionResultsSchema = z.object({
       profile: RatingsSchema,
       /** Cups that the blind cuppers found clean and even, out of all their cups. */
       cups: z.object({ clean: z.number().int(), total: z.number().int() }),
-      scores: z.array(z.object({ cupperId: id, total: z.number(), ratings: RatingsSchema })),
+      /** What the blind cuppers found together. Null when nobody described the coffee. */
+      described: DescribedSchema.nullable(),
+      scores: z.array(
+        z.object({
+          cupperId: id,
+          total: z.number(),
+          ratings: RatingsSchema,
+          strengths: RatingsSchema,
+        }),
+      ),
     }),
   ),
   /** A cupper who made the session knew the names, so their scores are not counted. */

@@ -1,17 +1,18 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import type {
-  CoffeeIdentity,
-  LockedSheet,
-  Member,
-  NewCoffee,
-  NewSession,
-  PageQuery,
-  SavedSheet,
-  SaveSheet,
-  SessionDetail,
-  SessionPage,
-  SessionResults,
+import {
+  type CoffeeIdentity,
+  canDescribe,
+  type LockedSheet,
+  type Member,
+  type NewCoffee,
+  type NewSession,
+  type PageQuery,
+  type SavedSheet,
+  type SaveSheet,
+  type SessionDetail,
+  type SessionPage,
+  type SessionResults,
 } from '@addis/contracts';
 import {
   findProtocol,
@@ -101,6 +102,9 @@ export class SessionsService {
   async create(input: NewSession, host: Member): Promise<{ id: string }> {
     const protocol = findProtocol(input.protocolId);
     if (!protocol) throw new BadRequestException('This form does not exist');
+    if (input.describes && !canDescribe(protocol)) {
+      throw new BadRequestException('This form cannot be described');
+    }
     const id = input.id ?? randomUUID();
     const codes = randomCodes(input.coffees.length);
     await this.db.transaction(async (tx) => {
@@ -119,6 +123,7 @@ export class SessionsService {
           protocolId: protocol.id,
           protocolVersion: protocol.version,
           recipe: input.recipe,
+          describes: input.describes,
           hostId: host.id,
           // Set here because the page cursor needs whole milliseconds.
           createdAt: new Date(),
@@ -252,6 +257,7 @@ export class SessionsService {
       isHost,
       protocol: protocolOf(session),
       recipe: session.recipe,
+      describes: session.describes,
       coffees: coffees.map(({ id: coffeeId, code, name, origin, process, lotId, pouredAt }) => ({
         id: coffeeId,
         code,
@@ -275,6 +281,7 @@ export class SessionsService {
               coffeeId: coffee.id,
               sheet: row?.sheet ?? null,
               notes: row?.notes ?? [],
+              description: row?.description ?? null,
               revision: row?.revision ?? 0,
               total: row?.total ?? null,
               correction: change ? (change.isAsked ? 'asked' : 'opened') : null,
@@ -290,7 +297,12 @@ export class SessionsService {
       const { session, current } = await this.openSheet(tx, id, coffeeId, member);
       const protocol = protocolOf(session);
       check(protocol, input.sheet);
-      const content = { sheet: input.sheet, notes: input.notes };
+      const { sheet, notes, description } = input;
+      if (description && !session.describes) {
+        throw new UnprocessableEntityException('The coffees are not described at this table');
+      }
+      // An older phone app sends no description, and then the saved one stays.
+      const content = { sheet, notes, ...(description ? { description } : {}) };
       if (!current) {
         if (input.revision !== 0) throw stale();
         const [added] = await tx
@@ -304,7 +316,14 @@ export class SessionsService {
       if (current.revision !== input.revision) {
         const isRepeat =
           current.revision === input.revision + 1 &&
-          isDeepStrictEqual({ sheet: current.sheet, notes: current.notes }, content);
+          isDeepStrictEqual(
+            {
+              sheet: current.sheet,
+              notes: current.notes,
+              ...(description ? { description: current.description } : {}),
+            },
+            content,
+          );
         if (isRepeat) return { revision: current.revision };
         throw stale();
       }
@@ -387,6 +406,7 @@ export class SessionsService {
           total: sheets.total,
           notes: sheets.notes,
           sheet: sheets.sheet,
+          description: sheets.description,
         })
         .from(sheets)
         .innerJoin(sessionCoffee, eq(sessionCoffee.id, sheets.coffeeId))

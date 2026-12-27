@@ -71,6 +71,13 @@
       "when": 1798336523502,
       "tag": "0009_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798402839738,
+      "tag": "0010_descriptions",
+      "breakpoints": true
     }
   ]
 }

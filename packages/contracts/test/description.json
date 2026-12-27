@@ -1,0 +1,184 @@
+{
+  "levels": [
+    {
+      "strength": 0,
+      "level": "Low"
+    },
+    {
+      "strength": 5,
+      "level": "Low"
+    },
+    {
+      "strength": 5.5,
+      "level": "Medium"
+    },
+    {
+      "strength": 10,
+      "level": "Medium"
+    },
+    {
+      "strength": 10.25,
+      "level": "High"
+    },
+    {
+      "strength": 15,
+      "level": "High"
+    }
+  ],
+  "missing": [
+    {
+      "strengths": {},
+      "missing": ["fragrance", "aroma", "flavor", "aftertaste", "acidity", "sweetness", "mouthfeel"]
+    },
+    {
+      "strengths": {
+        "fragrance": 0,
+        "aroma": 8,
+        "flavor": 9,
+        "acidity": 12,
+        "sweetness": 7
+      },
+      "missing": ["aftertaste", "mouthfeel"]
+    },
+    {
+      "strengths": {
+        "fragrance": 0,
+        "aroma": 8,
+        "flavor": 9,
+        "aftertaste": 7,
+        "acidity": 12,
+        "sweetness": 7,
+        "mouthfeel": 6
+      },
+      "missing": []
+    }
+  ],
+  "together": [
+    {
+      "name": "nobody",
+      "all": [],
+      "described": null,
+      "says": ""
+    },
+    {
+      "name": "somebody who only locked the scores does not count",
+      "all": [
+        {
+          "strengths": {},
+          "tastes": [],
+          "feels": []
+        },
+        {
+          "strengths": {},
+          "tastes": ["sweet"],
+          "feels": []
+        }
+      ],
+      "described": null,
+      "says": ""
+    },
+    {
+      "name": "two cuppers, and the taste that both found comes first",
+      "all": [
+        {
+          "strengths": {
+            "fragrance": 8,
+            "aroma": 9,
+            "flavor": 10,
+            "aftertaste": 7,
+            "acidity": 12,
+            "sweetness": 6,
+            "mouthfeel": 5
+          },
+          "tastes": ["sweet", "bitter"],
+          "feels": ["smooth"]
+        },
+        {
+          "strengths": {
+            "fragrance": 10,
+            "aroma": 9,
+            "flavor": 11,
+            "aftertaste": 8,
+            "acidity": 13,
+            "sweetness": 7,
+            "mouthfeel": 8
+          },
+          "tastes": ["sour", "sweet"],
+          "feels": ["smooth", "oily"]
+        }
+      ],
+      "described": {
+        "cuppers": 2,
+        "strengths": {
+          "fragrance": 9,
+          "aroma": 9,
+          "flavor": 10.5,
+          "aftertaste": 7.5,
+          "acidity": 12.5,
+          "sweetness": 6.5,
+          "mouthfeel": 6.5
+        },
+        "tastes": [
+          {
+            "id": "sweet",
+            "count": 2
+          },
+          {
+            "id": "sour",
+            "count": 1
+          },
+          {
+            "id": "bitter",
+            "count": 1
+          }
+        ],
+        "feels": [
+          {
+            "id": "smooth",
+            "count": 2
+          },
+          {
+            "id": "oily",
+            "count": 1
+          }
+        ]
+      },
+      "says": "Tastes sweet and sour. Feels smooth and oily."
+    },
+    {
+      "name": "a part that one of them left open",
+      "all": [
+        {
+          "strengths": {
+            "fragrance": 8,
+            "acidity": 12
+          },
+          "tastes": [],
+          "feels": []
+        },
+        {
+          "strengths": {
+            "acidity": 14
+          },
+          "tastes": [],
+          "feels": ["drying"]
+        }
+      ],
+      "described": {
+        "cuppers": 2,
+        "strengths": {
+          "fragrance": 8,
+          "acidity": 13
+        },
+        "tastes": [],
+        "feels": [
+          {
+            "id": "drying",
+            "count": 1
+          }
+        ]
+      },
+      "says": "Feels mouth-drying."
+    }
+  ]
+}

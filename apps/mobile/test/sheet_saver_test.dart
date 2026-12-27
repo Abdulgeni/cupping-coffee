@@ -22,7 +22,8 @@ final class _Store implements SheetStore {
 
 final _protocol = Protocol.fromJson(cva);
 final _empty = emptySheet(_protocol);
-Content _rated(double value) => (sheet: _empty.rate('flavor', value), notes: const []);
+Content _rated(double value) =>
+    (sheet: _empty.rate('flavor', value), notes: const [], description: null);
 MySheet _mine({int revision = 0, double? flavor, double? total}) => MySheet(
   coffeeId: 'c1',
   sheet: flavor == null ? null : _rated(flavor).sheet,

@@ -4,11 +4,14 @@ import {
   describeRecipe,
   type Grading,
   judgeGreen,
+  MAX_STRENGTH,
   restHours,
   SAMPLE_GRAMS,
   type SampleRoast,
   type SessionDetail,
   type SessionResults,
+  type Strength,
+  sayDescribed,
   sayDeviations,
 } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
@@ -163,6 +166,13 @@ function score(doc: Doc, { coffee, cuppers }: ReportInput) {
     y: 442,
   });
 
+  if (coffee.described) {
+    const words = sayDescribed(coffee.described);
+    // It ends before the flavors on the right.
+    const fits = fitText(doc, words, 'text', { width: 300, height: 15, from: 12, to: 8 });
+    line(doc, words, { ...small, y: 460, size: fits.size });
+  }
+
   const x = 366;
   coffee.notes.slice(0, 5).forEach(({ id }, index) => {
     const note = findNote(id);
@@ -178,6 +188,7 @@ function profile(doc: Doc, { coffee, protocol }: ReportInput) {
   const top = 520;
   const step = Math.min(26, 208 / scales.length);
   const track = { x: 150, width: RIGHT - 150 - 52 };
+  const { described } = coffee;
   line(doc, 'Profile', { x: LEFT, y: 490, font: 'title', size: 22, color: COLOR.espresso });
   scales.forEach((section, index) => {
     const value = coffee.profile[section.id];
@@ -187,6 +198,11 @@ function profile(doc: Doc, { coffee, protocol }: ReportInput) {
     line(doc, section.label, { x: LEFT, y, font: 'text', size: 12, color: COLOR.espresso });
     doc.roundedRect(track.x, y - 8, track.width, 8, 4).fill(COLOR.line);
     doc.roundedRect(track.x, y - 8, Math.max(8, track.width * share), 8, 4).fill(COLOR.goldDark);
+    const strength = described?.strengths[section.id as Strength];
+    if (strength !== undefined) {
+      const long = Math.max(3, (track.width * strength) / MAX_STRENGTH);
+      doc.roundedRect(track.x, y + 3, long, 3, 1.5).fill(COLOR.espresso);
+    }
     const digits = section.step < 1 ? 2 : 1;
     const at = { x: RIGHT, y, font: 'bold', size: 12, color: COLOR.espresso } as const;
     line(doc, value.toFixed(digits), { ...at, align: 'right' });
@@ -195,6 +211,10 @@ function profile(doc: Doc, { coffee, protocol }: ReportInput) {
   if (!first) return;
   const y = top + scales.length * step;
   const small = { y, font: 'text', size: 9.5, color: COLOR.muted } as const;
+  if (described) {
+    const legend = `The thin line is how strong it is, from 0 to ${MAX_STRENGTH}. Strong is not better.`;
+    line(doc, legend, { ...small, x: track.x + 18 });
+  }
   line(doc, String(first.min), { ...small, x: track.x });
   line(doc, String(first.max), { ...small, x: track.x + track.width, align: 'right' });
 }

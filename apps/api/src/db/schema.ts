@@ -1,5 +1,6 @@
 import type {
   Basis,
+  Description,
   EcxSheet,
   Facts,
   Grade,
@@ -268,6 +269,8 @@ export const cuppingSession = pgTable(
     protocolVersion: integer('protocol_version').notNull(),
     // Null for a session from before the recipes.
     recipe: jsonb('recipe').$type<Recipe>(),
+    // Whether the cuppers also say how strong each part is.
+    describes: boolean('describes').default(false).notNull(),
     status: text('status').$type<'scoring' | 'revealed'>().default('scoring').notNull(),
     hostId: text('host_id')
       .notNull()
@@ -338,6 +341,8 @@ export const scoreSheet = pgTable(
       .references(() => user.id),
     sheet: jsonb('sheet').$type<Sheet>().notNull(),
     notes: jsonb('notes').$type<string[]>().notNull(),
+    // Never part of the score. Null when nobody wrote it down.
+    description: jsonb('description').$type<Description>(),
     revision: integer('revision').notNull(),
     total: doublePrecision('total'),
     lockedAt: time('locked_at'),
@@ -367,6 +372,7 @@ export const correction = pgTable(
     total: doublePrecision('total').notNull(),
     sheet: jsonb('sheet').$type<Sheet>().notNull(),
     notes: jsonb('notes').$type<string[]>().notNull(),
+    description: jsonb('description').$type<Description>(),
     askedAt: time('asked_at').defaultNow().notNull(),
     openedAt: time('opened_at'),
     openedBy: text('opened_by').references(() => user.id, { onDelete: 'set null' }),

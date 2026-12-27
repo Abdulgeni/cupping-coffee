@@ -1,5 +1,6 @@
 import 'package:cupping_protocols/cupping_protocols.dart';
 
+import 'description.dart';
 import 'recipe.dart';
 import 'roast.dart';
 
@@ -101,6 +102,7 @@ final class MySheet {
     required this.notes,
     required this.revision,
     required this.total,
+    this.description,
     this.correction,
   });
 
@@ -108,6 +110,9 @@ final class MySheet {
     : coffeeId = json['coffeeId'] as String,
       sheet = json['sheet'] == null ? null : Sheet.fromJson(json['sheet'] as Json),
       notes = (json['notes'] as List<dynamic>).cast<String>(),
+      description = json['description'] == null
+          ? null
+          : Description.fromJson(json['description'] as Json),
       revision = json['revision'] as int,
       total = (json['total'] as num?)?.toDouble(),
       correction = switch (json['correction']) {
@@ -119,6 +124,9 @@ final class MySheet {
   final String coffeeId;
   final Sheet? sheet;
   final List<String> notes;
+
+  /// How strong each part is. Null when nothing was written down.
+  final Description? description;
   final int revision;
 
   /// The final score, once this sheet is locked.
@@ -151,6 +159,7 @@ final class SessionDetail {
       isHost = json['isHost'] as bool,
       protocol = Protocol.fromJson(json['protocol'] as Json),
       recipe = json['recipe'] == null ? null : Recipe.fromJson(json['recipe'] as Json),
+      describes = json['describes'] == true,
       coffees = [
         for (final c in _list(json['coffees']))
           (
@@ -190,6 +199,9 @@ final class SessionDetail {
 
   /// Null for a session from before the recipes.
   final Recipe? recipe;
+
+  /// Whether the cuppers also say how strong each part is.
+  final bool describes;
   final List<Coffee> coffees;
   final List<Cupper> cuppers;
   final List<MySheet>? mySheets;
@@ -204,6 +216,7 @@ typedef CoffeeResult = ({
   double? average,
   List<String> notes,
   Map<String, double> scores,
+  Described? described,
 });
 
 /// The score after it is null when the sheet was not locked again.
@@ -230,6 +243,7 @@ final class Results {
               for (final s in _list(c['scores']))
                 s['cupperId'] as String: (s['total'] as num).toDouble(),
             },
+            described: c['described'] == null ? null : Described.fromJson(c['described'] as Json),
           ),
       ],
       cuppers = [

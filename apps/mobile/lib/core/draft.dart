@@ -1,8 +1,9 @@
 import 'dart:convert';
 
-import 'package:cupping_protocols/cupping_protocols.dart' show Json;
+import 'package:cupping_protocols/cupping_protocols.dart' show Json, Protocol;
 import 'package:flutter/foundation.dart';
 
+import 'description.dart';
 import 'lot.dart';
 import 'new_id.dart';
 import 'recipe.dart';
@@ -68,6 +69,7 @@ final class SessionDraft extends ChangeNotifier {
       if (saved['recipe'] case final Json kept) this.recipe = RecipeDraft.fromJson(kept);
       name = saved['name'] as String;
       protocolId = saved['protocolId'] as String?;
+      describes = saved['describes'] == true;
       _sentId = saved['sentId'] as String?;
       _sentTable = saved['sentTable'] as String?;
       cupperIds.addAll(cuppers);
@@ -90,6 +92,9 @@ final class SessionDraft extends ChangeNotifier {
 
   /// Null until somebody chooses another form than the first.
   String? protocolId;
+
+  /// Whether the cuppers also say how strong each part is.
+  bool describes = false;
   String? _sentId;
   String? _sentTable;
 
@@ -130,13 +135,14 @@ final class SessionDraft extends ChangeNotifier {
 
   /// The request. The same table keeps its id when it is sent again after a lost
   /// answer, so the server does not make it twice. A changed table is a new one.
-  Json toRequest(String firstProtocolId, String? Function(String lotId) roastOf) {
+  Json toRequest(Protocol form, String? Function(String lotId) roastOf) {
     final table = {
       'name': name.trim(),
-      'protocolId': protocolId ?? firstProtocolId,
+      'protocolId': form.id,
       'coffees': [for (final coffee in coffees) coffee.toRequest(roastOf)],
       'cupperIds': [...cupperIds],
       'recipe': recipe.recipe.toJson(),
+      'describes': describes && canDescribe(form),
     };
     final content = jsonEncode(table);
     if (_sentId == null || _sentTable != content) {
@@ -150,6 +156,7 @@ final class SessionDraft extends ChangeNotifier {
   void _save() => _keep({
     'name': name,
     'protocolId': protocolId,
+    'describes': describes,
     'coffees': [for (final coffee in coffees) coffee.toJson()],
     'cupperIds': [...cupperIds],
     'recipe': recipe.toJson(),

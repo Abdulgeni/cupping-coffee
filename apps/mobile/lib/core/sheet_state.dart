@@ -1,5 +1,7 @@
 import 'package:cupping_protocols/cupping_protocols.dart';
 
+import 'description.dart';
+
 /// The rules for filling in a sheet. The same as on the website.
 
 Sheet emptySheet(Protocol protocol) => Sheet(
@@ -9,11 +11,15 @@ Sheet emptySheet(Protocol protocol) => Sheet(
   cups: List.filled(protocol.cups, const Cup()),
 );
 
-/// The first rating that is still open, or the last one.
-String firstOpen(Protocol protocol, Sheet sheet) =>
-    (protocol.scales.where((s) => !sheet.ratings.containsKey(s.id)).firstOrNull ??
-            protocol.scales.last)
-        .id;
+/// The first part that is still open, or the last one.
+String firstOpen(Protocol protocol, Sheet sheet, [Description? description]) {
+  final strengths = description?.missing ?? const [];
+  return (protocol.scales
+              .where((s) => !sheet.ratings.containsKey(s.id) || strengths.contains(s.id))
+              .firstOrNull ??
+          protocol.scales.last)
+      .id;
+}
 
 extension Editing on Sheet {
   Sheet _with({Map<String, double>? ratings, List<Cup>? cups, String? defectType}) => Sheet(

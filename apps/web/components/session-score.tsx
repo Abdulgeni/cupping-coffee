@@ -1,6 +1,11 @@
 'use client';
 
-import { LockedSheetSchema, type SessionDetail } from '@addis/contracts';
+import {
+  type Description,
+  LockedSheetSchema,
+  missingStrengths,
+  type SessionDetail,
+} from '@addis/contracts';
 import { noteColors, type Score, scoreSheet } from '@addis/protocols';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -58,6 +63,7 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
         save: (coffeeId, body) =>
           send('PUT', `/v1/sessions/${session.id}/sheets/${coffeeId}`, body),
         store: browserStore(memberId),
+        describes: session.describes,
       }),
   );
   const entries = useSyncExternalStore(saver.subscribe, saver.snapshot, saver.snapshot);
@@ -89,14 +95,23 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
 
   const code = coffees.find((c) => c.id === current)?.code ?? '';
   const isDone = (id: string) =>
-    entries.get(id)?.total != null || scores.get(id)?.status === 'complete';
+    entries.get(id)?.total != null ||
+    (scores.get(id)?.status === 'complete' && openStrengths(entries.get(id)).length === 0);
   const next = coffees.find((c) => !isDone(c.id));
-  const state = { sheet: entry.sheet, active: active[current] ?? firstOpen(protocol, entry.sheet) };
+  const state = { sheet: entry.sheet, active: active[current] ?? firstOpen(protocol, entry) };
   const update = (content: Partial<Content>) =>
-    saver.change(current, { sheet: entry.sheet, notes: entry.notes, ...content });
+    saver.change(current, {
+      sheet: entry.sheet,
+      notes: entry.notes,
+      ...(entry.description ? { description: entry.description } : {}),
+      ...content,
+    });
   const change = (action: SheetAction) => {
     const after = sheetReducer(protocol)(state, action);
-    setActive((all) => ({ ...all, [current]: after.active }));
+    // It goes on by itself only when both answers about this part are there.
+    const isHalf = openStrengths(entry).some((id) => id === state.active);
+    const next = action.type === 'rate' && isHalf ? state.active : after.active;
+    setActive((all) => ({ ...all, [current]: next }));
     if (after.sheet !== state.sheet) update({ sheet: after.sheet });
   };
   const goTo = (id: string) => {
@@ -165,7 +180,22 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
         </p>
       )}
       <div className="sheet-body" inert={entry.total !== null}>
-        <SheetEditor protocol={protocol} state={state} change={change} />
+        <SheetEditor
+          protocol={protocol}
+          state={state}
+          change={change}
+          {...(entry.description
+            ? {
+                describe: {
+                  description: entry.description,
+                  onChange: (description: Description) => {
+                    setActive((all) => ({ ...all, [current]: state.active }));
+                    update({ description });
+                  },
+                },
+              }
+            : {})}
+        />
       </div>
       <div inert={entry.total !== null}>
         <NotesPicker
@@ -228,9 +258,17 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
   );
 }
 
-function firstOpen(protocol: SessionDetail['protocol'], sheet: Entry['sheet']) {
+/** The parts whose strength is still open. None at a table where nothing is described. */
+const openStrengths = (entry: Entry | undefined) =>
+  entry?.description && entry.total === null ? missingStrengths(entry.description) : [];
+
+function firstOpen(protocol: SessionDetail['protocol'], entry: Entry) {
   const scales = protocol.sections.filter((s) => s.kind === 'scale');
-  return (scales.find((s) => sheet.ratings[s.id] === undefined) ?? scales.at(-1))?.id ?? '';
+  const open = scales.find(
+    ({ id }) =>
+      entry.sheet.ratings[id] === undefined || openStrengths(entry).some((part) => part === id),
+  );
+  return (open ?? scales.at(-1))?.id ?? '';
 }
 
 const totalOf = (entry: Entry, score: Score) => {
@@ -241,7 +279,12 @@ const totalOf = (entry: Entry, score: Score) => {
 function hintOf(entry: Entry, score: Score): string {
   if (entry.total !== null) return 'Locked';
   if (!['saved', 'saving'].includes(entry.status)) return SAVE_WORDS[entry.status];
-  if (score.status === 'complete') return SAVE_WORDS[entry.status];
+  const strengths = openStrengths(entry).length;
+  if (score.status === 'complete') {
+    return strengths > 0
+      ? `Say how strong ${plural(strengths, 'part')} ${strengths === 1 ? 'is' : 'are'}`
+      : SAVE_WORDS[entry.status];
+  }
   const open = score.missing.filter((m) => m !== 'defectType').length;
   return open === 0 ? 'Choose the kind of defect' : `${open} left to rate`;
 }

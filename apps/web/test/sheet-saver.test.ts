@@ -35,6 +35,7 @@ class FakeServer {
     coffeeId: 'c',
     sheet: this.content?.sheet ?? null,
     notes: this.content?.notes ?? [],
+    description: this.content?.description ?? null,
     revision: this.revision,
     total: null,
     correction: null,
@@ -154,4 +155,35 @@ it('does not change a locked sheet', async () => {
   await vi.advanceTimersByTimeAsync(5000);
   expect(server.calls).toBe(0);
   expect(now()).toMatchObject({ total: 79, sheet: empty });
+});
+
+it('keeps how strong a coffee is through a lost connection, and sends it only when asked', async () => {
+  const description = { strengths: { acidity: 12 }, tastes: ['sweet' as const], feels: [] };
+  const start = () => ({
+    start: [{ coffeeId: 'c', entry: server.mine(), empty }],
+    save: server.save,
+    store,
+    describes: true,
+  });
+  const first = new SheetSaver(start());
+  const close = first.subscribe(() => {});
+  expect(first.snapshot().get('c')?.description).toEqual({ strengths: {}, tastes: [], feels: [] });
+  server.mode = 'down';
+  first.change('c', { ...rated(7), description });
+  await vi.advanceTimersByTimeAsync(600);
+  close();
+  // The page is opened again, and the internet is back.
+  server.mode = 'ok';
+  const second = new SheetSaver(start());
+  second.subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(600);
+  expect(second.snapshot().get('c')?.status).toBe('saved');
+  expect(server.content?.description).toEqual(description);
+
+  server = new FakeServer();
+  store = memoryStore();
+  const { saver } = open();
+  saver.change('c', rated(6));
+  await vi.advanceTimersByTimeAsync(600);
+  expect(server.content).not.toHaveProperty('description');
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  canDescribe,
   type LotSummary,
   type Member,
   type NewSession as NewTable,
@@ -62,6 +63,10 @@ export function NewSession({
     const lotId = lots.find((lot) => lot.id === firstLotId)?.id ?? '';
     return [{ ...blank(0), lotId }, blank(1), blank(2)];
   });
+  const [protocolId, setProtocolId] = useState(protocols[0]?.id ?? '');
+  const [describes, setDescribes] = useState(false);
+  const form = protocols.find((protocol) => protocol.id === protocolId);
+  const mayDescribe = form !== undefined && canDescribe(form);
   const [cuppers, setCuppers] = useState<string[]>([]);
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
 
@@ -75,19 +80,20 @@ export function NewSession({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const fields = new FormData(event.currentTarget);
     if (cuppers.length === 0) return setState({ busy: false, error: 'Choose who will cup.' });
     setState({ busy: true });
     const table = {
-      name: String(form.get('name')),
-      protocolId: String(form.get('protocol')),
+      name: String(fields.get('name')),
+      protocolId,
       coffees: coffees.map(({ lotId, usesRoast, name, origin, process }) =>
         lotId
           ? { lotId, roastId: (usesRoast && roastOf(lotId)?.id) || null }
           : { name, origin, process },
       ),
       cupperIds: cuppers,
-      recipe: readRecipe(form),
+      recipe: readRecipe(fields),
+      describes: describes && mayDescribe,
     } satisfies NewTable;
     const content = JSON.stringify(table);
     if (sent.current.table !== content) {
@@ -214,7 +220,7 @@ export function NewSession({
         />
         <div className="field">
           <label htmlFor="protocol">Form</label>
-          <select id="protocol" name="protocol">
+          <select id="protocol" value={protocolId} onChange={(e) => setProtocolId(e.target.value)}>
             {protocols.map((protocol) => (
               <option key={protocol.id} value={protocol.id}>
                 {protocol.name}
@@ -222,6 +228,23 @@ export function NewSession({
             ))}
           </select>
         </div>
+        {mayDescribe && (
+          <fieldset className="cuppers describes">
+            <legend>Describe the coffees too?</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={describes}
+                onChange={(e) => setDescribes(e.target.checked)}
+              />
+              <span>Yes, also say how strong each part is</span>
+            </label>
+            <p className="hint">
+              Cuppers then add a strength from 0 to 15, the main tastes and the mouthfeel. It takes
+              longer, and it never changes the score.
+            </p>
+          </fieldset>
+        )}
         <RecipeFields />
         <fieldset className="cuppers">
           <legend>Who will cup?</legend>

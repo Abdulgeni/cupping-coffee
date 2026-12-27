@@ -13,6 +13,7 @@ import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
+import '../widgets/taste_shape.dart';
 
 const _numbers = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
@@ -273,6 +274,7 @@ class _Row extends StatelessWidget {
                 ),
             ],
           ),
+          if (coffee.described case final described?) TasteShape(described),
           if (onTable case (:final roast?, :final pouredAt, id: _, code: _, identity: _)?)
             _Sample(roast, pouredAt),
           Wrap(
