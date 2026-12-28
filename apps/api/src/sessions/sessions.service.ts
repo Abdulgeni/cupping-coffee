@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  type CodeStyle,
   type CoffeeIdentity,
   canDescribe,
   type LockedSheet,
@@ -9,10 +10,12 @@ import {
   type NewSession,
   type SavedSheet,
   type SaveSheet,
+  type SessionChange,
   type SessionDetail,
   type SessionPage,
   type SessionQuery,
   type SessionResults,
+  tagsFor,
 } from '@addis/contracts';
 import {
   findProtocol,
@@ -45,6 +48,7 @@ import {
 } from '../db/schema.js';
 import { RoastsService } from '../lots/roasts.service.js';
 import { DB } from '../tokens.js';
+import { isPartOf } from './blind.js';
 import { rankCoffees } from './results.js';
 
 export type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
@@ -53,15 +57,25 @@ type SessionRow = typeof cuppingSession.$inferSelect;
 export const closed = (message: string) => new HttpException(message, 423);
 const notFound = () => new NotFoundException('This session does not exist');
 
+/** Without vowels, so no code is a word, and without letters that look like another one. */
+const LETTERS = 'BCDFGHJKLMNPRSTVWXZ';
+const randomCode = {
+  digits: () => String(randomInt(100, 1000)),
+  letters: () => Array.from({ length: 3 }, () => LETTERS[randomInt(LETTERS.length)]).join(''),
+};
+
 /**
- * Random three-digit codes. Any two differ in at least two digits, so 114 and 144
- * never stand on the same table. One code rules out 27 others at most, which leaves
- * room for far more coffees than a session can have.
+ * Random codes. Any two differ in at least two signs, so 114 and 144 never stand on the
+ * same table. One code rules out 54 others at most, which leaves room for far more
+ * coffees than a session can have. A, B, C and 1, 2, 3 are safe too, because the coffees
+ * stand behind them in a random order.
  */
-function randomCodes(howMany: number): string[] {
+function codesFor(style: CodeStyle, howMany: number): string[] {
+  if (style === 'alphabet') return tagsFor('digits', howMany);
+  if (style === 'count') return tagsFor('alphabet', howMany);
   const codes: string[] = [];
   while (codes.length < howMany) {
-    const code = String(randomInt(100, 1000));
+    const code = randomCode[style]();
     const isClear = codes.every((other) => [...code].filter((d, i) => d !== other[i]).length > 1);
     if (isClear) codes.push(code);
   }
@@ -106,13 +120,19 @@ export class SessionsService {
       throw new BadRequestException('This form cannot be described');
     }
     const id = input.id ?? randomUUID();
-    const codes = randomCodes(input.coffees.length);
+    const { kind, category, heldAt, helperId } = input;
+    if (helperId === host.id) {
+      throw new BadRequestException('The helper has to be somebody else');
+    }
+    const team = [...new Set([...input.cupperIds, ...(helperId ? [helperId] : [])])];
+    const codes = codesFor(input.codes, input.coffees.length);
+    const tags = tagsFor(input.codes, input.coffees.length);
     await this.db.transaction(async (tx) => {
       const [known] = await tx
         .select({ total: count() })
         .from(user)
-        .where(and(inArray(user.id, input.cupperIds), isNull(user.leftAt)));
-      if (known?.total !== input.cupperIds.length) {
+        .where(and(inArray(user.id, team), isNull(user.leftAt)));
+      if (known?.total !== team.length) {
         throw new BadRequestException('One of the cuppers is not in the team');
       }
       const [made] = await tx
@@ -124,6 +144,10 @@ export class SessionsService {
           protocolVersion: protocol.version,
           recipe: input.recipe,
           describes: input.describes,
+          kind,
+          category,
+          heldAt: heldAt ? new Date(heldAt) : null,
+          helperId,
           hostId: host.id,
           // Set here because the page cursor needs whole milliseconds.
           createdAt: new Date(),
@@ -140,7 +164,13 @@ export class SessionsService {
         throw new ConflictException('This session already exists');
       }
       await tx.insert(sessionCoffee).values(
-        shuffled(await this.identify(tx, input.coffees)).map((coffee, position) => ({
+        // The tags follow the order in which the host chose the coffees. The codes never do.
+        shuffled(
+          (await this.identify(tx, input.coffees)).map((coffee, index) => ({
+            ...coffee,
+            tag: kind === 'double' ? (tags[index] ?? null) : null,
+          })),
+        ).map((coffee, position) => ({
           ...coffee,
           id: randomUUID(),
           sessionId: id,
@@ -157,7 +187,7 @@ export class SessionsService {
 
   /** Always four queries, however many sessions there are. */
   async list(member: Member, query: SessionQuery): Promise<SessionPage> {
-    const { limit, cursor, find, status } = query;
+    const { limit, cursor, find, status, category } = query;
     const rows = await this.db
       .select({ session: cuppingSession, cupperId: sessionCupper.memberId })
       .from(cuppingSession)
@@ -167,9 +197,8 @@ export class SessionsService {
       )
       .where(
         and(
-          member.role === 'admin'
-            ? undefined
-            : or(eq(cuppingSession.hostId, member.id), isNotNull(sessionCupper.memberId)),
+          isPartOf(member),
+          category ? eq(cuppingSession.category, category) : undefined,
           status ? eq(cuppingSession.status, status) : undefined,
           find ? ilike(cuppingSession.name, withWords(find)) : undefined,
           cursor ? olderThan(cuppingSession, cursor) : undefined,
@@ -214,6 +243,11 @@ export class SessionsService {
           name: session.name,
           status: session.status,
           createdAt: session.createdAt.toISOString(),
+          kind: session.kind,
+          category: session.category,
+          heldAt: session.heldAt?.toISOString() ?? null,
+          waitsForCodes: session.kind === 'double' && session.swappedAt === null,
+          isHelper: session.helperId === member.id,
           isHost: session.hostId === member.id,
           coffees: coffeeCount,
           locked: of(locked)?.total ?? 0,
@@ -227,8 +261,9 @@ export class SessionsService {
 
   async detail(id: string, member: Member): Promise<SessionDetail> {
     const session = await this.visible(id, member);
-    const [coffees, cuppers, mine, corrections, roasts] = await Promise.all([
+    const [coffees, helper, cuppers, mine, corrections, roasts] = await Promise.all([
       this.coffeesOf(id),
+      this.helperOf(session, member),
       this.db
         .select({ id: user.id, name: user.name, locked: count(sheets.lockedAt) })
         .from(sessionCupper)
@@ -251,13 +286,32 @@ export class SessionsService {
     ]);
     const isHost = session.hostId === member.id;
     // The one place that decides who may know the names.
-    const maySeeNames = isHost || session.status === 'revealed';
+    const isDone = session.status === 'revealed';
+    const maySeeNames = isDone || session.kind === 'open' || (isHost && session.kind === 'blind');
+    // Each of these two knows one half, and neither half says which name has which code.
+    const isTagged = session.kind === 'double' && !isDone;
+    const tagged = coffees
+      .map((coffee) => ({ ...coffee, tag: coffee.tag ?? '' }))
+      .toSorted((a, b) => a.tag.localeCompare(b.tag, 'en', { numeric: true }));
     return {
       id: session.id,
       name: session.name,
       status: session.status,
       revealedAt: session.revealedAt?.toISOString() ?? null,
+      kind: session.kind,
+      category: session.category,
+      heldAt: session.heldAt?.toISOString() ?? null,
       isHost,
+      helper,
+      nameTags:
+        isTagged && isHost
+          ? tagged.map(({ id: coffeeId, tag, name, origin, process, lotId }) => ({
+              tag,
+              identity: { name, origin, process, lotId },
+              roast: roasts.get(coffeeId) ?? null,
+            }))
+          : null,
+      codeTags: isTagged && helper?.isMe ? tagged.map(({ tag, code }) => ({ tag, code })) : null,
       protocol: protocolOf(session),
       recipe: session.recipe,
       describes: session.describes,
@@ -371,6 +425,27 @@ export class SessionsService {
     });
   }
 
+  async change(id: string, member: Member, change: SessionChange): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.hosted(tx, id, member);
+      const { name, category, heldAt } = change;
+      await tx
+        .update(cuppingSession)
+        .set({ name, category, heldAt: heldAt ? new Date(heldAt) : null })
+        .where(eq(cuppingSession.id, id));
+    });
+  }
+
+  /** The helper put the codes on. Saying it twice keeps the first time. */
+  async swapped(id: string, member: Member): Promise<void> {
+    const [found] = await this.db
+      .update(cuppingSession)
+      .set({ swappedAt: sql`coalesce(${cuppingSession.swappedAt}, now())` })
+      .where(and(eq(cuppingSession.id, id), eq(cuppingSession.helperId, member.id)))
+      .returning({ id: cuppingSession.id });
+    if (!found) throw notFound();
+  }
+
   /** Only for a session made by mistake: scores that are locked are never thrown away. */
   async remove(id: string, member: Member): Promise<void> {
     await this.db.transaction(async (tx) => {
@@ -433,12 +508,16 @@ export class SessionsService {
     ]);
     const ranking = rankCoffees(
       coffees,
-      cuppers.map((cupper) => ({ ...cupper, isBlind: cupper.id !== session.hostId })),
+      cuppers.map((cupper) => ({
+        ...cupper,
+        isBlind: session.kind !== 'blind' || cupper.id !== session.hostId,
+      })),
       scores.map((score) => ({ ...score, total: score.total ?? 0 })),
     );
     const isSameSheet = (a: { coffeeId: string; cupperId: string }, b: typeof a) =>
       a.coffeeId === b.coffeeId && a.cupperId === b.cupperId;
     return {
+      kind: session.kind,
       ...ranking,
       corrections: corrections.map(({ openedAt, ...change }, index) => {
         // The same sheet can be corrected twice: then this one ended where the next began.
@@ -497,6 +576,25 @@ export class SessionsService {
     });
   }
 
+  private async helperOf(
+    { helperId, swappedAt }: SessionRow,
+    member: Member,
+  ): Promise<SessionDetail['helper']> {
+    if (!helperId) return null;
+    const [found] = await this.db
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .where(eq(user.id, helperId));
+    return (
+      (found && {
+        ...found,
+        isMe: helperId === member.id,
+        doneAt: swappedAt?.toISOString() ?? null,
+      }) ??
+      null
+    );
+  }
+
   private coffeesOf(id: string) {
     return this.db
       .select()
@@ -514,10 +612,8 @@ export class SessionsService {
         sessionCupper,
         and(eq(sessionCupper.sessionId, cuppingSession.id), eq(sessionCupper.memberId, member.id)),
       )
-      .where(eq(cuppingSession.id, id));
-    const allowed =
-      found && (member.role === 'admin' || found.cupperId || found.session.hostId === member.id);
-    if (!allowed) throw notFound();
+      .where(and(eq(cuppingSession.id, id), isPartOf(member)));
+    if (!found) throw notFound();
     return found.session;
   }
 

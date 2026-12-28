@@ -19,6 +19,8 @@ import 'clock.dart';
 import 'lot.dart';
 import 'results.dart';
 import 'score.dart';
+import '../core/tables.dart';
+import '../widgets/tags.dart';
 
 /// One session: the table while people score, and the results after the reveal.
 class SessionScreen extends StatefulWidget {
@@ -120,7 +122,14 @@ class _SessionScreenState extends State<SessionScreen> {
                 lead: session == null
                     ? null
                     : [
-                        '${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}',
+                        [
+                          session.kind.title,
+                          ?session.category,
+                          session.protocol.name,
+                          plural(session.coffees.length, 'coffee'),
+                        ].join(', '),
+                        if (!isRevealed && session.heldAt != null)
+                          'Planned for ${plannedFor(session.heldAt!)}',
                         if (isRevealed) ?session.recipe?.toString(),
                       ].join('. '),
                 leading: const HeaderBack(),
@@ -188,6 +197,7 @@ class _SessionScreenState extends State<SessionScreen> {
           onAsk: _ask,
           onTakeBack: _takeBack,
           onClock: _clock,
+          onSwapped: () => widget.lab.swapped(session.id),
         ),
       ]),
     ];
@@ -243,6 +253,7 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _reveal() async {
     final session = _loader.value!;
+    final isOpen = session.kind == TableKind.open;
     final open = [
       for (final cupper in session.cuppers)
         if (cupper.locked < session.coffees.length) cupper.name,
@@ -253,15 +264,17 @@ class _SessionScreenState extends State<SessionScreen> {
     ];
     await confirm(
       context,
-      question: 'Reveal the coffees?',
+      question: isOpen ? 'Finish the table?' : 'Reveal the coffees?',
       details: [
-        'Everyone will see the names, and no score can change after this.',
+        isOpen
+            ? 'Everyone will see the results, and no score can change after this.'
+            : 'Everyone will see the names, and no score can change after this.',
         if (open.isNotEmpty)
           'Not finished: ${open.join(', ')}. Their open sheets will be left out.',
         if (waiting.isNotEmpty)
-          'Still wants to fix a mistake: ${waiting.join(', ')}. After the reveal it is too late.',
+          'Still wants to fix a mistake: ${waiting.join(', ')}. After this it is too late.',
       ].join('\n\n'),
-      action: 'Reveal now',
+      action: isOpen ? 'Finish it' : 'Reveal now',
       run: () => widget.lab.reveal(session.id),
     );
   }
@@ -278,8 +291,10 @@ class _Table extends StatelessWidget {
     required this.onAsk,
     required this.onTakeBack,
     required this.onClock,
+    required this.onSwapped,
   });
 
+  final Future<String?> Function() onSwapped;
   final SessionDetail session;
   final VoidCallback onScore;
   final VoidCallback onReveal;
@@ -298,17 +313,19 @@ class _Table extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Tags(session, onSwapped: onSwapped),
         Semantics(header: true, child: Text('On the table', style: title(26))),
         const SizedBox(height: 6),
-        Text(
-          session.isHost
-              ? 'Put each code beside its bowls. Only you can see the names.'
-              : 'The names stay hidden until the reveal.',
-          style: quiet,
-        ),
+        Text(switch (session.kind) {
+          TableKind.open => 'Everybody sees the names, so these scores do not count for a lot.',
+          TableKind.doubleBlind => 'Nobody knows which name has which code until the reveal.',
+          TableKind.blind when session.isHost =>
+            'Put each code beside its bowls. Only you can see the names.',
+          TableKind.blind => 'The names stay hidden until the reveal.',
+        }, style: quiet),
         const SizedBox(height: 20),
         _Codes(session.coffees),
-        if (session.isHost)
+        if (session.isHost || (session.helper?.isMe ?? false))
           Align(
             alignment: Alignment.centerLeft,
             child: SharePdf(
@@ -349,7 +366,10 @@ class _Table extends StatelessWidget {
         ..._corrections(),
         if (session.isHost) ...[
           const SizedBox(height: 12),
-          OutlineButton('Reveal the coffees', onPressed: hasLocked ? onReveal : null),
+          OutlineButton(
+            session.kind == TableKind.open ? 'Finish the table' : 'Reveal the coffees',
+            onPressed: hasLocked ? onReveal : null,
+          ),
           if (!hasLocked) LinkButton('Delete this session', onPressed: onDelete),
         ],
       ],

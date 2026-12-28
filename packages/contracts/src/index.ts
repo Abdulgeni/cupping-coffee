@@ -10,3 +10,4 @@ export * from './lots.js';
 export * from './roast.js';
 export * from './sessions.js';
 export * from './steps.js';
+export * from './tables.js';

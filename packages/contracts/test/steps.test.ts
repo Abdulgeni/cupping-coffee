@@ -5,6 +5,7 @@ import {
   type LotVerdict,
   marksOf,
   stepOf,
+  TableKindSchema,
   todosOf,
 } from '../src/index.js';
 
@@ -24,6 +25,8 @@ describe('what waits for somebody', () => {
   const screen: Home = {
     tables: home.tables.map((table) => ({
       ...table,
+      kind: TableKindSchema.parse(table.kind),
+      category: null,
       status: 'scoring',
       createdAt: '2026-12-28T08:00:00.000Z',
       coffees: 4,
@@ -36,7 +39,7 @@ describe('what waits for somebody', () => {
     latest: [],
   };
   const said = (mayDecide: boolean) =>
-    todosOf(screen, mayDecide).map((todo) =>
+    todosOf(screen, mayDecide, Date.parse(home.now)).map((todo) =>
       todo.kind === 'decide' ? `decide ${todo.lotId}` : `${todo.kind} ${todo.sessionId}`,
     );
 

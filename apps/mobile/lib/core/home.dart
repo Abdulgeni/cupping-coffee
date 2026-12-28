@@ -2,6 +2,7 @@ import 'package:cupping_protocols/cupping_protocols.dart' show Json;
 
 import 'models.dart';
 import 'steps.dart';
+import 'tables.dart';
 
 List<Json> _list(Object? value) => (value! as List<dynamic>).cast<Json>();
 
@@ -65,12 +66,17 @@ final class Home {
   final List<ToDecide> toDecide;
   final List<LatestCoffee> latest;
 
-  /// What waits for this person, the most urgent first: a cup gets cold, a cupper waits for an
+  /// What waits for this person, the most urgent first: a table needs its codes, a cup gets cold, a cupper waits for an
   /// answer, a table waits for its names, and a lot can wait until tomorrow. The website has
   /// the same rule in `packages/contracts/src/home.ts`, and `home.json` checks both.
-  List<Todo> todos({required bool mayDecide}) => [
+  List<Todo> todos({required bool mayDecide, required DateTime now}) => [
     for (final table in tables)
-      if (table.mineLeft case final left? when left > 0) ToScore(table.id, table.name, left),
+      if (table.waitsForCodes && table.isHelper && isDue(table.heldAt, now))
+        ToSwap(table.id, table.name),
+    for (final table in tables)
+      if (table.mineLeft case final left?
+          when left > 0 && !table.waitsForCodes && isDue(table.heldAt, now))
+        ToScore(table.id, table.name, left),
     for (final ask in asks) ToOpen(ask.sessionId, ask.name, ask.count),
     for (final table in tables)
       if (table.isHost && table.expected > 0 && table.locked == table.expected)
@@ -86,6 +92,11 @@ sealed class Todo {
   /// The session, or the lot.
   final String id;
   final String name;
+}
+
+/// The helper of a double-blind table has to put the codes on.
+final class ToSwap extends Todo {
+  const ToSwap(super.id, super.name);
 }
 
 final class ToScore extends Todo {

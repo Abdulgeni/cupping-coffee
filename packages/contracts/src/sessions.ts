@@ -4,6 +4,7 @@ import { PageQuerySchema, pageOf } from './accounts.js';
 import { RecipeSchema, STANDARD_RECIPE } from './clock.js';
 import { DescribedSchema, DescriptionSchema } from './description.js';
 import { SampleRoastSchema } from './roast.js';
+import { CategorySchema, CodeStyleSchema, TableKindSchema } from './tables.js';
 
 /** Cupping sessions. A coffee's name is null for everyone who must stay blind. */
 
@@ -27,21 +28,43 @@ export const NewCoffeeSchema = z.union([
   CoffeeIdentitySchema.omit({ lotId: true }).strict(),
 ]);
 
-export const NewSessionSchema = z.strictObject({
-  /** Chosen by the sender. Sending it again after a lost answer makes no second session. */
-  id: z.uuid().optional(),
+/** When the table takes place. Null means as soon as it is set. */
+const HeldAtSchema = z.iso.datetime().nullable();
+
+export const NewSessionSchema = z
+  .strictObject({
+    /** Chosen by the sender. Sending it again after a lost answer makes no second session. */
+    id: z.uuid().optional(),
+    name: text(80).min(1),
+    protocolId: id,
+    coffees: z.array(NewCoffeeSchema).min(1).max(12),
+    cupperIds: z
+      .array(id)
+      .min(1)
+      .max(20)
+      .refine((ids) => new Set(ids).size === ids.length, 'The same person twice'),
+    /** An older phone app does not send one. Then it is the standard recipe. */
+    recipe: RecipeSchema.default(STANDARD_RECIPE),
+    /** Cuppers also say how strong each part is. An older phone app does not know this. */
+    describes: z.boolean().default(false),
+    /** An older phone app does not send the four below. Then it is a blind table for now. */
+    kind: TableKindSchema.default('blind'),
+    codes: CodeStyleSchema.default('digits'),
+    category: CategorySchema.nullable().default(null),
+    heldAt: HeldAtSchema.default(null),
+    /** Swaps the tags for the codes at a double-blind table. */
+    helperId: id.nullable().default(null),
+  })
+  .refine(({ kind, helperId }) => (kind === 'double') === (helperId !== null), {
+    message: 'A double-blind table needs a helper, and no other table has one',
+    path: ['helperId'],
+  });
+
+/** What the host can still change after the table is set. */
+export const SessionChangeSchema = z.strictObject({
   name: text(80).min(1),
-  protocolId: id,
-  coffees: z.array(NewCoffeeSchema).min(1).max(12),
-  cupperIds: z
-    .array(id)
-    .min(1)
-    .max(20)
-    .refine((ids) => new Set(ids).size === ids.length, 'The same person twice'),
-  /** An older phone app does not send one. Then it is the standard recipe. */
-  recipe: RecipeSchema.default(STANDARD_RECIPE),
-  /** Cuppers also say how strong each part is. An older phone app does not know this. */
-  describes: z.boolean().default(false),
+  category: CategorySchema.nullable(),
+  heldAt: HeldAtSchema,
 });
 
 export const SessionStatusSchema = z.enum(['scoring', 'revealed']);
@@ -51,6 +74,12 @@ export const SessionSummarySchema = z.object({
   name: z.string(),
   status: SessionStatusSchema,
   createdAt: z.iso.datetime(),
+  kind: TableKindSchema,
+  category: CategorySchema.nullable(),
+  heldAt: HeldAtSchema,
+  /** A double-blind table where the helper has not put the codes on yet. */
+  waitsForCodes: z.boolean(),
+  isHelper: z.boolean(),
   isHost: z.boolean(),
   coffees: z.number().int(),
   /** Locked sheets of the whole panel, out of all that are expected. */
@@ -82,7 +111,29 @@ export const SessionDetailSchema = z.object({
   name: z.string(),
   status: SessionStatusSchema,
   revealedAt: z.iso.datetime().nullable(),
+  kind: TableKindSchema,
+  category: CategorySchema.nullable(),
+  heldAt: HeldAtSchema,
   isHost: z.boolean(),
+  /** Only at a double-blind table: who swaps the tags for the codes, and when that was done. */
+  helper: z
+    .object({ id, name: z.string(), isMe: z.boolean(), doneAt: z.iso.datetime().nullable() })
+    .nullable(),
+  /**
+   * Which name has which tag. Only for the host of a double-blind table. It has no code and
+   * no id of the coffee, so nothing here connects a name to a code.
+   */
+  nameTags: z
+    .array(
+      z.object({
+        tag: z.string(),
+        identity: CoffeeIdentitySchema,
+        roast: SampleRoastSchema.nullable(),
+      }),
+    )
+    .nullable(),
+  /** Which tag gets which code. Only for the helper, and without any name. */
+  codeTags: z.array(z.object({ tag: z.string(), code: z.string() })).nullable(),
   protocol: ProtocolSchema,
   /** Null for a session from before the recipes. */
   recipe: RecipeSchema.nullable(),
@@ -149,7 +200,11 @@ export const SessionResultsSchema = z.object({
       ),
     }),
   ),
-  /** A cupper who made the session knew the names, so their scores are not counted. */
+  kind: TableKindSchema,
+  /**
+   * Whether the scores of this cupper make the average. At a blind table the host knew the
+   * names, so those do not. At an open table everybody counts, but only inside that table.
+   */
   cuppers: z.array(z.object({ id, name: z.string(), isBlind: z.boolean() })),
   /** Sheets that were opened again after their lock, in the order in which it happened. */
   corrections: z.array(
@@ -172,12 +227,14 @@ export const SessionQuerySchema = PageQuerySchema.extend({
   /** Only the name of the table. Finding it by a coffee would tell what is on it. */
   find: text(80).default(''),
   status: SessionStatusSchema.optional(),
+  category: CategorySchema.optional(),
 });
 
 export type Process = z.infer<typeof ProcessSchema>;
 export type CoffeeIdentity = z.infer<typeof CoffeeIdentitySchema>;
 export type NewCoffee = z.infer<typeof NewCoffeeSchema>;
 export type NewSession = z.infer<typeof NewSessionSchema>;
+export type SessionChange = z.infer<typeof SessionChangeSchema>;
 export type SessionSummary = z.infer<typeof SessionSummarySchema>;
 export type SessionDetail = z.infer<typeof SessionDetailSchema>;
 export type MySheet = z.infer<typeof MySheetSchema>;

@@ -79,6 +79,17 @@ const longDay = new Intl.DateTimeFormat('en-GB', {
 });
 export const dateOf = (iso: string) => longDay.format(new Date(iso));
 
+const moment = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Africa/Addis_Ababa',
+});
+/** Monday 4 January at 09:00 */
+export const momentOf = (iso: string) => moment.format(new Date(iso));
+
 const hour = new Intl.DateTimeFormat('en-GB', {
   hour: 'numeric',
   hourCycle: 'h23',

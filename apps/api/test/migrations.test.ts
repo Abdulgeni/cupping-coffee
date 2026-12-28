@@ -40,6 +40,9 @@ const seed = async () => {
     protocolId: 'cva-affective',
     protocolVersion: 1,
     recipe: { milliliters: 150, grams: 8.25, celsius: 93, breakAfter: 4 },
+    kind: 'open',
+    category: 'arrival',
+    heldAt: new Date('2026-12-28T08:00:00Z'),
     hostId: 'u1',
   });
   await t.db.insert(lot).values({
@@ -182,4 +185,13 @@ it('refuses a role that does not exist', async () => {
 it('refuses a locked sheet without a score', async () => {
   const query = `update score_sheet set locked_at = now()`;
   await expect(t.client.query(query)).rejects.toThrow('score_sheet_lock_check');
+});
+
+it('refuses a double-blind table without a helper, or with the host as the helper', async () => {
+  await expect(t.client.query(`update cupping_session set kind = 'double'`)).rejects.toThrow(
+    'cupping_session_helper_check',
+  );
+  await expect(
+    t.client.query(`update cupping_session set kind = 'double', helper_id = host_id`),
+  ).rejects.toThrow('cupping_session_helper_check');
 });

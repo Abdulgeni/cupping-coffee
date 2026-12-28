@@ -1,4 +1,5 @@
 import {
+  categoryName,
   gradeName,
   harvestName,
   type LotSummary,
@@ -6,6 +7,7 @@ import {
   progressOf,
   STEPS,
   stepOf,
+  TABLE_KINDS,
   verdictName,
 } from '@addis/contracts';
 import { findNote } from '@addis/protocols';
@@ -78,7 +80,7 @@ export class SheetsController {
     @Param('id') id: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const { name, protocol, revealedAt } = await this.sessions.detail(id, member);
+    const { name, protocol, revealedAt, kind, category } = await this.sessions.detail(id, member);
     const { coffees, cuppers } = await this.sessions.results(id, member);
     const sections = protocol.sections.filter(({ kind }) => kind === 'scale');
     const rows = coffees.flatMap((coffee) =>
@@ -87,6 +89,8 @@ export class SheetsController {
         const { name: lot, origin, process } = coffee.identity;
         return [
           name,
+          TABLE_KINDS.find(({ id }) => id === kind)?.name ?? kind,
+          category ? categoryName(category) : '',
           dayOf(revealedAt),
           protocol.name,
           coffee.code,
@@ -103,10 +107,21 @@ export class SheetsController {
       }),
     );
     const head = [
-      ...['Table', 'Revealed', 'Form', 'Code', 'Coffee', 'Origin', 'Process', 'Cupper'],
-      'Counted, because blind',
+      ...[
+        'Table',
+        'Kind',
+        'Category',
+        'Revealed',
+        'Form',
+        'Code',
+        'Coffee',
+        'Origin',
+        'Process',
+        'Cupper',
+      ],
+      'Counted',
       ...sections.map((section) => section.label),
-      ...['Score', 'Average of the blind scores', 'Flavors of the panel'],
+      ...['Score', 'Average of the counted scores', 'Flavors of the panel'],
     ];
     return sendCsv(response, [head, ...rows], `${name} scores`);
   }

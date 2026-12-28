@@ -305,6 +305,32 @@
   margin-left: auto;
 }
 
+.work .confirm h2 {
+  margin-bottom: 18px;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips a {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chips a:hover {
+  background: var(--crema);
+}
+.chips a[aria-current] {
+  background: var(--espresso);
+  color: #fff;
+}
+
 /* Lists with one line for each thing */
 .rows {
   margin: 0;
@@ -345,6 +371,9 @@
 }
 .rows.sessions > li > a {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) auto;
+}
+.row-name small {
+  display: block;
 }
 .row-state {
   color: var(--muted);

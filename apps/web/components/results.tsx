@@ -1,4 +1,4 @@
-import type { SessionResults } from '@addis/contracts';
+import { type SessionResults, seedOfCode } from '@addis/contracts';
 import { noteColors } from '@addis/protocols';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -59,6 +59,12 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
             Download the scores for Excel
           </a>
         </div>
+        {results.kind === 'open' && (
+          <p className="notice">
+            Everybody knew the names at this table, so its scores do not count for a lot or for the
+            panel agreement.
+          </p>
+        )}
         <p className="hint">
           The big number is the panel average. The dots show each cupper, from {low} to {high}. Open
           a coffee for its profile and PDF report.
@@ -67,7 +73,7 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
           {coffees.map((coffee, index) => (
             <li key={coffee.id}>
               <Bowl
-                seed={Number(coffee.code)}
+                seed={seedOfCode(coffee.code)}
                 pixels={200}
                 colors={noteColors(topNotes(coffee))}
                 className="ranking-bowl"

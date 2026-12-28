@@ -24,7 +24,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  ne,
   or,
   sql,
 } from 'drizzle-orm';
@@ -41,6 +40,7 @@ import {
   sessionCoffee,
   sessionCupper,
 } from '../db/schema.js';
+import { isBlindScore, isRevealed } from '../sessions/blind.js';
 import { profileOf, summarize } from '../sessions/results.js';
 import { DB } from '../tokens.js';
 import { DecisionsService } from './decisions.service.js';
@@ -49,14 +49,6 @@ import { GradingsService } from './gradings.service.js';
 import { RoastsService } from './roasts.service.js';
 
 const HISTORY = 50;
-
-/** A lot page must never tell that the lot is on a table that is still blind. */
-const isRevealed = eq(cuppingSession.status, 'revealed');
-/** Whoever set the table knew the names. */
-const isBlindScore = and(
-  isNotNull(scoreSheet.lockedAt),
-  ne(scoreSheet.memberId, cuppingSession.hostId),
-);
 
 /** What a lot waits for: `stepOf` from the contracts, as the database says it. */
 const stepColumn = sql<Step>`case
@@ -85,7 +77,7 @@ const hasNews = sql`coalesce((
   ), '-infinity') < greatest((
     select max(${cuppingSession.revealedAt}) from ${sessionCoffee}
     join ${cuppingSession} on ${cuppingSession.id} = ${sessionCoffee.sessionId}
-    where ${sessionCoffee.lotId} = ${lot.id} and ${isRevealed}
+    where ${sessionCoffee.lotId} = ${lot.id} and ${isRevealed} and ${cuppingSession.kind} <> 'open'
   ), (
     select max(${greenGrading.gradedAt}) from ${greenGrading}
     where ${greenGrading.lotId} = ${lot.id}
@@ -294,6 +286,7 @@ export class LotsService {
     if (changed.length === 0) throw notFound();
   }
 
+  /** A lot page must never tell that the lot is on a table that is still blind. */
   async detail(id: string, member: Member): Promise<LotDetail> {
     const found = await this.find(id);
     const coffees = await this.db
@@ -329,6 +322,7 @@ export class LotsService {
           sessionId: mayOpen ? session.id : null,
           sessionName: session.name,
           revealedAt: session.revealedAt.toISOString(),
+          kind: session.kind,
           form: { id: session.protocolId, name: form?.name ?? session.protocolId },
           cuppers: counted.length,
           ...summarize(counted),

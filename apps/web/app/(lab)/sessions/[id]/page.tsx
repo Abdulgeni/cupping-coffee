@@ -1,15 +1,17 @@
-import { describeRecipe, type SessionDetail } from '@addis/contracts';
+import { categoryName, describeRecipe, type SessionDetail, TABLE_KINDS } from '@addis/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ChangeSession } from '@/components/change-session';
 import { MyCorrections, OpenSheet } from '@/components/corrections';
 import { HostActions } from '@/components/host-actions';
 import { Live } from '@/components/live';
 import { PageTop } from '@/components/page-top';
 import { Results } from '@/components/results';
+import { Tags } from '@/components/tags';
 import { getResults, getSession, requireMember } from '@/lib/api';
 import { judgeSample } from '@/lib/roast-words';
-import { describeCoffee, litersOf, plural } from '@/lib/words';
+import { describeCoffee, litersOf, momentOf, plural } from '@/lib/words';
 import lab from '@/photos/lab.jpg';
 import table from '@/photos/table.jpg';
 
@@ -30,13 +32,23 @@ export default async function SessionPage({ params }: Props) {
         focus={isRevealed ? '50% 74%' : undefined}
         title={session.name}
         lead={[
-          `${session.protocol.name}, ${plural(session.coffees.length, 'coffee')}`,
+          [
+            TABLE_KINDS.find(({ id }) => id === session.kind)?.name,
+            session.category && categoryName(session.category),
+            session.protocol.name,
+            plural(session.coffees.length, 'coffee'),
+          ]
+            .filter(Boolean)
+            .join(', '),
+          !isRevealed && session.heldAt && `Planned for ${momentOf(session.heldAt)}`,
           isRevealed && session.recipe && describeRecipe(session.recipe),
         ]
           .filter(Boolean)
           .join('. ')}
         back={{ href: '/sessions', name: 'Sessions' }}
-      />
+      >
+        {session.isHost && <ChangeSession session={session} />}
+      </PageTop>
       {isRevealed ? (
         <Results results={await getResults(id)} sessionId={id} />
       ) : (
@@ -52,13 +64,10 @@ function Table({ session }: { session: SessionDetail }) {
   return (
     <div className="page table">
       <Live session={session} />
-      <section>
+      <div>
+        <Tags session={session} now={Date.now()} />
         <h2>On the table</h2>
-        <p className="hint">
-          {session.isHost
-            ? 'Put each code beside its bowls. Only you can see the names.'
-            : 'The names stay hidden until the reveal.'}
-        </p>
+        <p className="hint">{tableHint(session)}</p>
         <ul className="code-cards">
           {session.coffees.map((coffee) => (
             <li key={coffee.id}>
@@ -73,7 +82,7 @@ function Table({ session }: { session: SessionDetail }) {
             </li>
           ))}
         </ul>
-        {session.isHost && (
+        {(session.isHost || session.helper?.isMe) && (
           <div className="print">
             <a href={`/api/v1/sessions/${session.id}/cards`} className="button outline" download>
               Download the table cards
@@ -84,7 +93,7 @@ function Table({ session }: { session: SessionDetail }) {
             </p>
           </div>
         )}
-      </section>
+      </div>
       <section>
         <ClockCard session={session} />
         <h2>The panel</h2>
@@ -123,6 +132,14 @@ function Table({ session }: { session: SessionDetail }) {
       </section>
     </div>
   );
+}
+
+function tableHint({ kind, isHost }: SessionDetail) {
+  if (kind === 'open') return 'Everybody sees the names, so these scores do not count for a lot.';
+  if (kind === 'double') return 'Nobody knows which name has which code until the reveal.';
+  return isHost
+    ? 'Put each code beside its bowls. Only you can see the names.'
+    : 'The names stay hidden until the reveal.';
 }
 
 /** What to prepare, and the way to the clock. */

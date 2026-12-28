@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../core/bowl_pixels.dart';
+import '../core/tables.dart';
 
 typedef DrawBowl = Future<Uint8List> Function(BowlOptions options);
 
@@ -73,7 +74,7 @@ class _BowlState extends State<Bowl> {
   }
 
   Future<ui.Image> _draw(int pixels) async {
-    final options = (colors: widget.colors, seed: int.tryParse(widget.code) ?? 0, pixels: pixels);
+    final options = (colors: widget.colors, seed: seedOfCode(widget.code), pixels: pixels);
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(
       await Bowl.draw(options),

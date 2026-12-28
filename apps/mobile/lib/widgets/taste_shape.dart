@@ -30,7 +30,7 @@ class TasteShape extends StatelessWidget {
           Text('How strong it is', style: title(24, color: Colors.white)),
           const SizedBox(height: 4),
           Text(
-            'From 0 to $maxStrength, the average of ${plural(described.cuppers, 'blind cupper')}. '
+            'From 0 to $maxStrength, the average of ${plural(described.cuppers, 'cupper')}. '
             'Strong is not better.',
             style: const TextStyle(color: Palette.onDark),
           ),

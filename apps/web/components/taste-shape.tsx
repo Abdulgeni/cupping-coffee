@@ -15,8 +15,8 @@ export function TasteShape({ described, cuppers }: { described: Described; cuppe
     <section className="taste">
       <h2>How strong it is</h2>
       <p className="hint">
-        From 0 to {MAX_STRENGTH}, the average of {plural(described.cuppers, 'blind cupper')}. Strong
-        is not better, and this never changes the score.
+        From 0 to {MAX_STRENGTH}, the average of {plural(described.cuppers, 'cupper')}. Strong is
+        not better, and this never changes the score.
       </p>
       <div className="taste-card">
         <svg viewBox="-180 -128 360 252" aria-hidden="true">

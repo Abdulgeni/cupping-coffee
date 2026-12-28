@@ -30,6 +30,7 @@ export default async function CoffeePage({ params }: Props) {
         back={{ href: home, name: session.name }}
       />
       <CoffeeProfile
+        isOpen={session.kind === 'open'}
         coffee={coffee}
         cuppers={cuppers}
         protocol={session.protocol}

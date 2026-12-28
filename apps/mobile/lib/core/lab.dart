@@ -217,6 +217,14 @@ final class Lab {
     return null;
   }
 
+  /// The helper put the codes on.
+  Future<String?> swapped(String sessionId) async {
+    final answer = await api.send('POST', '/v1/sessions/$sessionId/swapped');
+    if (!answer.ok) return problem(answer.status);
+    await detail(sessionId).load();
+    return null;
+  }
+
   Future<String?> reveal(String sessionId) async {
     final answer = await api.send('POST', '/v1/sessions/$sessionId/reveal');
     if (!answer.ok) {

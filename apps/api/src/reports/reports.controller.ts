@@ -32,12 +32,18 @@ export class ReportsController {
     @Param('coffeeId') coffeeId: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const { protocol, recipe, revealedAt, coffees: table } = await this.sessions.detail(id, member);
+    const {
+      protocol,
+      recipe,
+      revealedAt,
+      kind,
+      coffees: table,
+    } = await this.sessions.detail(id, member);
     const { coffees, cuppers } = await this.sessions.results(id, member);
     const coffee = coffees.find((c) => c.id === coffeeId);
     if (!coffee || !revealedAt) throw new NotFoundException('This coffee does not exist');
     const { average, scores } = coffee;
-    if (average === null) throw new ConflictException('Nobody scored this coffee blind');
+    if (average === null) throw new ConflictException('Nobody scored this coffee');
     const blind = cuppers.filter((cupper) => cupper.isBlind).map((cupper) => cupper.id);
     const { lotId } = coffee.identity;
     const [grading] = lotId ? await this.gradings.of(lotId) : [];
@@ -48,6 +54,7 @@ export class ReportsController {
       cuppers: scores.filter((score) => blind.includes(score.cupperId)).length,
       protocol,
       recipe,
+      kind,
       ...(grading ? { grading } : {}),
       sample: onTable?.roast ?? null,
       pouredAt: onTable?.pouredAt ? new Date(onTable.pouredAt) : null,

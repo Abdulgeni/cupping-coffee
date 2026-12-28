@@ -8,7 +8,7 @@ import { SessionList } from './session-list';
 
 /** What waits, how far the lots are, and what the lab found last. */
 export function HomePage({ home, role }: { home: Home; role: Role }) {
-  const todos = todosOf(home, role === 'admin');
+  const todos = todosOf(home, role === 'admin', Date.now());
   return (
     <div className="page home">
       {home.lots && <Way steps={home.lots.steps} />}
@@ -50,6 +50,13 @@ const idOf = (todo: Todo) => (todo.kind === 'decide' ? todo.lotId : todo.session
 
 function sayTodo(todo: Todo): { icon: IconName; href: string; title: string; text: string } {
   switch (todo.kind) {
+    case 'swap':
+      return {
+        icon: 'swap',
+        href: `/sessions/${todo.sessionId}`,
+        title: 'Put the codes on',
+        text: `${todo.name}. Nobody can score before that.`,
+      };
     case 'score':
       return {
         icon: 'score',

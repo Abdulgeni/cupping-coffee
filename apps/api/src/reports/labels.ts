@@ -129,11 +129,13 @@ export function tableCards(
           const right = x + width - PAD - size;
           const quiet = { font: 'text', color: COLOR.muted } as const;
           drawBrand(doc, { x: left, y: y + PAD - 2, size: 20, color: COLOR.espresso });
+          // Three wide letters need more room than three digits.
+          const room = { width: right - left - 8, height: 92, from: 82, to: 40 };
           line(doc, code, {
             x: left - 3,
             y: y + 128,
             font: 'title',
-            size: 82,
+            size: fitText(doc, code, 'title', room).size,
             color: COLOR.espresso,
           });
           write(

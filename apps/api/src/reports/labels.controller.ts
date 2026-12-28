@@ -45,7 +45,9 @@ export class LabelsController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
     const session = await this.sessions.detail(id, member);
-    if (!session.isHost) throw new NotFoundException('This session does not exist');
+    // The helper needs them most, because the helper puts the codes on.
+    if (!session.isHost && !session.helper?.isMe)
+      throw new NotFoundException('This session does not exist');
     const pdf = await tableCards(session, (coffeeId) =>
       this.link(`/sessions/${session.id}/score?coffee=${coffeeId}`),
     );

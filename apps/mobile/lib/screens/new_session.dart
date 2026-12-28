@@ -14,6 +14,7 @@ import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
 import 'lots.dart';
 import 'session.dart';
+import '../core/tables.dart';
 
 /// Setting the table: the coffees, the form and who will cup.
 class NewSessionScreen extends StatefulWidget {
@@ -114,6 +115,8 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    ..._kinds(),
+                    const SizedBox(height: 36),
                     ..._coffees(),
                     const SizedBox(height: 40),
                     Labelled(
@@ -125,6 +128,8 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
                         onChanged: (text) => _draft.change(() => _draft.name = text),
                       ),
                     ),
+                    const SizedBox(height: 24),
+                    ..._plan(),
                     const SizedBox(height: 28),
                     ..._forms(),
                     const SizedBox(height: 36),
@@ -152,12 +157,121 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
     ),
   );
 
+  List<Widget> _kinds() {
+    final me = widget.lab.member;
+    return [
+      Semantics(header: true, child: Text('What kind of table?', style: title(26))),
+      const SizedBox(height: 8),
+      for (final kind in TableKind.values)
+        ChoiceRow(
+          kind.title,
+          isChosen: _draft.kind == kind,
+          isSingle: true,
+          onTap: () => _draft.change(() => _draft.kind = kind),
+        ),
+      const SizedBox(height: 8),
+      Text(_draft.kind.text, style: quiet),
+      if (_draft.kind == TableKind.doubleBlind) ...[
+        const SizedBox(height: 24),
+        const Text('Who swaps the tags for the codes?', style: bold),
+        for (final member in [...?widget.lab.members.value])
+          if (member.id != me.id)
+            ChoiceRow(
+              member.name,
+              isChosen: _draft.helperId == member.id,
+              isSingle: true,
+              onTap: () => _draft.change(() => _draft.helperId = member.id),
+            ),
+        const SizedBox(height: 8),
+        const Text('The helper never sees the names, so the helper may cup too.', style: quiet),
+      ],
+    ];
+  }
+
+  /// When it is, what it is for, and how the codes look.
+  List<Widget> _plan() => [
+    const Text('When?', style: bold),
+    const SizedBox(height: 4),
+    Text(switch (_draft.heldAt) {
+      null => 'It starts now',
+      final time => plannedFor(time),
+    }),
+    Wrap(
+      spacing: 24,
+      children: [
+        LinkButton('Choose a day', onPressed: _pickTime),
+        if (_draft.heldAt != null)
+          LinkButton('Start now', onPressed: () => _draft.change(() => _draft.heldAt = null)),
+      ],
+    ),
+    const SizedBox(height: 20),
+    const Text('What is it for?', style: bold),
+    const SizedBox(height: 8),
+    _chips(
+      categories,
+      chosen: _draft.category,
+      // Another tap takes it off again.
+      onTap: (id) => _draft.category = _draft.category == id ? null : id,
+    ),
+    const SizedBox(height: 24),
+    const Text('Codes', style: bold),
+    const SizedBox(height: 8),
+    _chips(codeStyles, chosen: _draft.codes, onTap: (id) => _draft.codes = id),
+  ];
+
+  Widget _chips(
+    Map<String, String> choices, {
+    required String? chosen,
+    required void Function(String id) onTap,
+  }) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final MapEntry(key: id, value: name) in choices.entries)
+        Choice(
+          isChosen: chosen == id,
+          onTap: () => _draft.change(() => onTap(id)),
+          color: chosen == id ? Palette.chosen : Palette.crema,
+          radius: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: Text(name, style: chosen == id ? bold : null),
+        ),
+    ],
+  );
+
+  Future<void> _pickTime() async {
+    FocusScope.of(context).unfocus();
+    final now = labTime(DateTime.now());
+    final before = _draft.heldAt == null ? now : labTime(_draft.heldAt!);
+    final day = await showDatePicker(
+      context: context,
+      initialDate: before,
+      firstDate: before.isBefore(now) ? before : now,
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: before.hour, minute: before.minute),
+      helpText: 'Addis Ababa time',
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (time == null || !mounted) return;
+    _draft.change(() => _draft.heldAt = fromLabTime(day, time.hour, time.minute));
+  }
+
   List<Widget> _coffees() => [
     Semantics(header: true, child: Text('Coffees', style: title(26))),
     const SizedBox(height: 6),
-    const Text(
-      'Only you see these names until the reveal. Cuppers see codes. '
-      'What you type is kept on this phone.',
+    Text(
+      '${switch (_draft.kind) {
+        TableKind.blind => 'Only you see these names until the reveal. Cuppers see codes.',
+        TableKind.doubleBlind => 'You see these names with a tag, and never with their code, until the reveal.',
+        TableKind.open => 'Everybody at the table sees these names.',
+      }} What you type is kept on this phone.',
       style: quiet,
     ),
     const SizedBox(height: 12),
@@ -290,7 +404,7 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
           isChosen: _draft.cupperIds.contains(member.id),
           onTap: () => _draft.toggleCupper(member.id),
         ),
-      if (_draft.cupperIds.contains(me.id))
+      if (_draft.kind == TableKind.blind && _draft.cupperIds.contains(me.id))
         const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text(

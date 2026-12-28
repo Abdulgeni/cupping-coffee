@@ -1,5 +1,6 @@
 import type {
   Basis,
+  Category,
   Description,
   EcxSheet,
   Facts,
@@ -10,6 +11,7 @@ import type {
   Recipe,
   Roast,
   Role,
+  TableKind,
 } from '@addis/contracts';
 import type { Sheet } from '@addis/protocols';
 import { sql } from 'drizzle-orm';
@@ -271,16 +273,29 @@ export const cuppingSession = pgTable(
     recipe: jsonb('recipe').$type<Recipe>(),
     // Whether the cuppers also say how strong each part is.
     describes: boolean('describes').default(false).notNull(),
+    kind: text('kind').$type<TableKind>().default('blind').notNull(),
+    category: text('category').$type<Category>(),
+    // When the table takes place. Null means as soon as it was set.
+    heldAt: time('held_at'),
     status: text('status').$type<'scoring' | 'revealed'>().default('scoring').notNull(),
     hostId: text('host_id')
       .notNull()
       .references(() => user.id),
+    // Swaps the tags for the codes at a double-blind table, and says when that is done.
+    helperId: text('helper_id').references(() => user.id),
+    swappedAt: time('swapped_at'),
     createdAt: createdAt(),
     revealedAt: time('revealed_at'),
   },
   (t) => [
     check('cupping_session_status_check', sql`${t.status} in ('scoring', 'revealed')`),
+    check('cupping_session_kind_check', sql`${t.kind} in ('blind', 'double', 'open')`),
+    check(
+      'cupping_session_helper_check',
+      sql`(${t.kind} = 'double') = (${t.helperId} is not null) and ${t.helperId} is distinct from ${t.hostId}`,
+    ),
     index('cupping_session_host_id_idx').on(t.hostId),
+    index('cupping_session_helper_id_idx').on(t.helperId),
     index('cupping_session_created_idx').on(t.createdAt, t.id),
   ],
 );
@@ -293,6 +308,8 @@ export const sessionCoffee = pgTable(
       .notNull()
       .references(() => cuppingSession.id, { onDelete: 'cascade' }),
     code: text('code').notNull(),
+    // Only at a double-blind table: what stands on the sample until the helper puts the code on.
+    tag: text('tag'),
     // The order on the table. It is random, so it says nothing about the names.
     position: integer('position').notNull(),
     name: text('name').notNull(),

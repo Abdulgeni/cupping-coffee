@@ -6,6 +6,7 @@ import { GradingSchema } from './green.js';
 import { SampleRoastSchema } from './roast.js';
 import { ProcessSchema } from './sessions.js';
 import { type Progress, StepSchema } from './steps.js';
+import { TableKindSchema } from './tables.js';
 
 /** Coffee lots. Only judges and admins see them. */
 
@@ -105,6 +106,8 @@ export const LotDetailSchema = LotSchema.extend({
       sessionId: id.nullable(),
       sessionName: z.string(),
       revealedAt: z.iso.datetime(),
+      /** At an open table everybody knew the names, so it has no blind score. */
+      kind: TableKindSchema,
       form: z.object({ id, name: z.string() }),
       /** The average of the blind scores. Null when nobody scored it blind. */
       average: z.number().nullable(),

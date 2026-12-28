@@ -8,6 +8,7 @@ import {
   type Process,
   ProcessSchema,
   type SampleRoast,
+  type TableKind,
 } from '@addis/contracts';
 import type { Protocol } from '@addis/protocols';
 import Link from 'next/link';
@@ -18,6 +19,14 @@ import { problem, send } from '@/lib/send';
 import { describeLot, PROCESSES } from '@/lib/words';
 import { Field } from './field';
 import { RecipeFields, readRecipe, rememberRecipe } from './recipe-fields';
+import {
+  CodesField,
+  HelperField,
+  KindFields,
+  PlanFields,
+  readCodes,
+  readPlan,
+} from './table-fields';
 
 const MAX_COFFEES = 12;
 /** The lot is empty when the coffee is typed in. */
@@ -64,6 +73,7 @@ export function NewSession({
     return [{ ...blank(0), lotId }, blank(1), blank(2)];
   });
   const [protocolId, setProtocolId] = useState(protocols[0]?.id ?? '');
+  const [kind, setKind] = useState<TableKind>('blind');
   const [describes, setDescribes] = useState(false);
   const form = protocols.find((protocol) => protocol.id === protocolId);
   const mayDescribe = form !== undefined && canDescribe(form);
@@ -94,6 +104,10 @@ export function NewSession({
       cupperIds: cuppers,
       recipe: readRecipe(fields),
       describes: describes && mayDescribe,
+      kind,
+      codes: readCodes(fields),
+      helperId: kind === 'double' ? String(fields.get('helperId')) : null,
+      ...readPlan(fields),
     } satisfies NewTable;
     const content = JSON.stringify(table);
     if (sent.current.table !== content) {
@@ -109,9 +123,10 @@ export function NewSession({
 
   return (
     <form className="new-session" onSubmit={submit}>
+      <KindFields kind={kind} onChange={setKind} />
       <section>
         <h2>Coffees</h2>
-        <p className="hint">Only you see these names until the reveal. Cuppers see codes.</p>
+        <p className="hint">{NAMES_HINT[kind]}</p>
         {lots.length === 0 && (
           <p className="hint">
             Tip: <Link href="/lots/new">save a coffee as a lot</Link>, and every table adds to its
@@ -218,6 +233,9 @@ export function NewSession({
           maxLength={80}
           required
         />
+        {kind === 'double' && <HelperField people={members.filter(({ id }) => id !== me.id)} />}
+        <PlanFields category={null} heldAt={null} />
+        <CodesField />
         <div className="field">
           <label htmlFor="protocol">Form</label>
           <select id="protocol" value={protocolId} onChange={(e) => setProtocolId(e.target.value)}>
@@ -262,7 +280,7 @@ export function NewSession({
             </label>
           ))}
         </fieldset>
-        {cuppers.includes(me.id) && (
+        {kind === 'blind' && cuppers.includes(me.id) && (
           <p className="hint">
             You know the names, so your own scores will be shown but not counted in the average.
           </p>
@@ -279,6 +297,12 @@ export function NewSession({
     </form>
   );
 }
+
+const NAMES_HINT: Record<TableKind, string> = {
+  blind: 'Only you see these names until the reveal. Cuppers see codes.',
+  double: 'You see these names with a tag, and never with their code, until the reveal.',
+  open: 'Everybody at the table sees these names.',
+};
 
 type RowRoastProps = {
   roast: SampleRoast | null;

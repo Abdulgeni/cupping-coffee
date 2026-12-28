@@ -6,6 +6,8 @@ import {
   NewSessionSchema,
   type SaveSheet,
   SaveSheetSchema,
+  type SessionChange,
+  SessionChangeSchema,
   type SessionQuery,
   SessionQuerySchema,
 } from '@addis/contracts';
@@ -17,6 +19,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -51,6 +54,22 @@ export class SessionsController {
   @HttpCode(204)
   remove(@CurrentMember() member: Member, @Param('id') id: string) {
     return this.sessions.remove(id, member);
+  }
+
+  @Patch(':id')
+  @HttpCode(204)
+  change(
+    @CurrentMember() member: Member,
+    @Param('id') id: string,
+    @Body({ schema: SessionChangeSchema }) body: SessionChange,
+  ) {
+    return this.sessions.change(id, member, body);
+  }
+
+  @Post(':id/swapped')
+  @HttpCode(204)
+  swapped(@CurrentMember() member: Member, @Param('id') id: string) {
+    return this.sessions.swapped(id, member);
   }
 
   @Get(':id/results')

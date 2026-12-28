@@ -7,6 +7,7 @@ import 'description.dart';
 import 'lot.dart';
 import 'new_id.dart';
 import 'recipe.dart';
+import 'tables.dart';
 
 /// One coffee of a table that is being set.
 final class DraftCoffee {
@@ -70,6 +71,11 @@ final class SessionDraft extends ChangeNotifier {
       name = saved['name'] as String;
       protocolId = saved['protocolId'] as String?;
       describes = saved['describes'] == true;
+      kind = TableKind.of(saved['kind']);
+      codes = saved['codes'] as String? ?? codes;
+      category = saved['category'] as String?;
+      helperId = saved['helperId'] as String?;
+      heldAt = DateTime.tryParse('${saved['heldAt']}');
       _sentId = saved['sentId'] as String?;
       _sentTable = saved['sentTable'] as String?;
       cupperIds.addAll(cuppers);
@@ -95,6 +101,19 @@ final class SessionDraft extends ChangeNotifier {
 
   /// Whether the cuppers also say how strong each part is.
   bool describes = false;
+  TableKind kind = TableKind.blind;
+
+  /// One of [codeStyles].
+  String codes = 'digits';
+
+  /// One of [categories]. Null when nobody said.
+  String? category;
+
+  /// Swaps the tags for the codes. Only a double-blind table has one.
+  String? helperId;
+
+  /// Null means now.
+  DateTime? heldAt;
   String? _sentId;
   String? _sentTable;
 
@@ -128,6 +147,9 @@ final class SessionDraft extends ChangeNotifier {
     final empty = coffees.indexWhere((coffee) => coffee.name.trim().isEmpty);
     if (empty >= 0) return 'Give coffee ${empty + 1} a name, or remove it.';
     if (recipe.missing case final missing?) return missing;
+    if (kind == TableKind.doubleBlind && helperId == null) {
+      return 'Choose who swaps the tags for the codes.';
+    }
     if (cupperIds.isEmpty) return 'Choose who will cup.';
     if (cupperIds.length > maxCuppers) return 'Choose $maxCuppers cuppers at most.';
     return null;
@@ -143,6 +165,11 @@ final class SessionDraft extends ChangeNotifier {
       'cupperIds': [...cupperIds],
       'recipe': recipe.recipe.toJson(),
       'describes': describes && canDescribe(form),
+      'kind': kind.id,
+      'codes': codes,
+      'category': category,
+      'heldAt': heldAt?.toUtc().toIso8601String(),
+      'helperId': kind == TableKind.doubleBlind ? helperId : null,
     };
     final content = jsonEncode(table);
     if (_sentId == null || _sentTable != content) {
@@ -157,6 +184,11 @@ final class SessionDraft extends ChangeNotifier {
     'name': name,
     'protocolId': protocolId,
     'describes': describes,
+    'kind': kind.id,
+    'codes': codes,
+    'category': category,
+    'helperId': helperId,
+    'heldAt': heldAt?.toUtc().toIso8601String(),
     'coffees': [for (final coffee in coffees) coffee.toJson()],
     'cupperIds': [...cupperIds],
     'recipe': recipe.toJson(),

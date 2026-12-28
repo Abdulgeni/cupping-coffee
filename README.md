@@ -57,7 +57,8 @@ pnpm build       # production build
 ## Cupping sessions
 
 - A judge or admin sets the table: the coffees, the form and who will cup. Every coffee
-  gets a random three-digit code, and any two codes differ in at least two digits.
+  gets a random code: three digits, three letters, or A, B, C and 1, 2, 3 for training. Any
+  two codes of three signs differ in at least two of them.
 - Until the reveal, the API sends the names only to the person who set the table. If that
   person also cups, those scores are shown in the results but not counted.
 - The sender picks the id of a new session, so a request that is sent twice after a lost
@@ -72,6 +73,21 @@ pnpm build       # production build
   Everyone at the table sees the record after the reveal. The record cannot be removed, and
   a session that has one cannot be deleted.
 - Opening a sheet raises its revision, so a phone that still has the locked copy drops it.
+
+## Blind, double-blind and open tables
+
+- Blind: the host knows the names, so the scores of the host do not count.
+- Double-blind: the host puts a tag on each sample and sees which name has which tag. A helper
+  sees which tag gets which code, puts the codes on, and says so. The API gives nobody both
+  halves before the reveal, so the scores of the host and the helper count too.
+- Open: everybody sees the names. The results have an average, but it never counts for a lot or
+  for the panel agreement. `apps/api/src/sessions/blind.ts` holds this rule for every query.
+- A table can have a date. It waits on the start screen from 12 hours before. Dates are chosen
+  and shown on the clock of Addis Ababa, whatever clock the computer or the phone has.
+- `PATCH /v1/sessions/:id` changes the name, the date and the purpose until the reveal. The kind,
+  the codes and the coffees stay as they are.
+- The rules are in `packages/contracts/src/tables.ts` and `apps/mobile/lib/core/tables.dart`.
+  Change both. Both run the cases in `packages/contracts/test/tables.json`.
 
 ## Grading green beans
 
@@ -189,7 +205,8 @@ pnpm build       # production build
 ## Labels and table cards
 
 - `GET /v1/lots/:id/labels?count=10` draws labels for sample bags, ten on an A4 page.
-  `GET /v1/sessions/:id/cards` draws one card for each code on a table, for the host only.
+  `GET /v1/sessions/:id/cards` draws one card for each code on a table, for the host and
+  the helper.
 - The cards hold only the code and the name of the session. A lot must never appear on them.
 - The printed codes are links to the website (`WEB_URL`), so any phone camera can read them.
   A label opens the lot, for judges and admins. A card opens the scoring at that coffee.

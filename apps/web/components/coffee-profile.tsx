@@ -4,6 +4,7 @@ import {
   type SessionDetail,
   type SessionResults,
   sayDeviations,
+  seedOfCode,
 } from '@addis/contracts';
 import { findNote, noteColors, type Protocol } from '@addis/protocols';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { Dots } from './dots';
 import { TasteShape } from './taste-shape';
 
 type Props = {
+  isOpen: boolean;
   coffee: SessionResults['coffees'][number];
   cuppers: SessionResults['cuppers'];
   protocol: Protocol;
@@ -24,10 +26,19 @@ type Props = {
   report: string;
 };
 
-export function CoffeeProfile({ coffee, cuppers, protocol, onTable, lotId, report }: Props) {
+export function CoffeeProfile({
+  isOpen,
+  coffee,
+  cuppers,
+  protocol,
+  onTable,
+  lotId,
+  report,
+}: Props) {
   const isBlind = (id: string) => cuppers.some((cupper) => cupper.id === id && cupper.isBlind);
   const nameOf = (id: string) => cuppers.find((cupper) => cupper.id === id)?.name ?? '';
   const counted = coffee.scores.filter((score) => isBlind(score.cupperId)).length;
+  const who = isOpen ? 'cupper' : 'blind cupper';
   const hasOpen = counted < coffee.scores.length;
   const notes = coffee.notes.slice(0, 5);
   const scales = protocol.sections.filter((section) => section.kind === 'scale');
@@ -36,12 +47,12 @@ export function CoffeeProfile({ coffee, cuppers, protocol, onTable, lotId, repor
     <div className="page coffee">
       <section className="coffee-score">
         <Bowl
-          seed={Number(coffee.code)}
+          seed={seedOfCode(coffee.code)}
           pixels={560}
           colors={noteColors(notes.map((note) => note.id))}
         />
         <strong>{coffee.average?.toFixed(2) ?? '\u2013'}</strong>
-        <p>{counted === 0 ? 'Nobody scored this coffee blind' : plural(counted, 'blind cupper')}</p>
+        <p>{counted === 0 ? 'Nobody scored this coffee' : plural(counted, who)}</p>
         {notes.length > 0 && (
           <ul className="note-list">
             {notes.map(({ id, count }) => (
@@ -70,7 +81,7 @@ export function CoffeeProfile({ coffee, cuppers, protocol, onTable, lotId, repor
       <section>
         <h2>Profile</h2>
         <p className="hint">
-          The number is the average of the blind cuppers. Each dot is one cupper.
+          The number is the average of the {who}s. Each dot is one cupper.
           {hasOpen && ' An open dot knew the name and is not counted.'}
         </p>
         <ul className="profile">

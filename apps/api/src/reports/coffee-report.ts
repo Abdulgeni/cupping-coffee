@@ -13,6 +13,8 @@ import {
   type Strength,
   sayDescribed,
   sayDeviations,
+  seedOfCode,
+  type TableKind,
 } from '@addis/contracts';
 import { findNote, noteColors } from '@addis/protocols';
 import PDFDocument from 'pdfkit';
@@ -29,6 +31,7 @@ export type ReportInput = {
   cuppers: number;
   protocol: SessionDetail['protocol'];
   recipe: SessionDetail['recipe'];
+  kind: TableKind;
   /** The newest look at the green beans of the lot. */
   grading?: Grading;
   /** How the sample was roasted, and when the water went in. */
@@ -78,13 +81,19 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
   footer(doc, [
     ...(input.sample ? describeSample(input.sample, input.pouredAt) : []),
     ...(input.grading ? [describeGrading(input.grading)] : []),
-    `Code ${coffee.code}, cupped blind. Results of ${day.format(revealedAt)}. Form: ${protocol.name}.`,
+    `Code ${coffee.code}, cupped ${KIND_WORDS[input.kind]}. Results of ${day.format(revealedAt)}. Form: ${protocol.name}.`,
     ...(input.recipe ? [`Each bowl: ${describeRecipe(input.recipe)}.`] : []),
     'An internal score by the Addis Exporter panel. It is not an SCA or Q certificate.',
   ]);
   doc.end();
   return done;
 }
+
+const KIND_WORDS: Record<TableKind, string> = {
+  blind: 'blind',
+  double: 'double-blind',
+  open: 'open, so everybody knew the names',
+};
 
 function header(doc: Doc, { coffee, facts }: ReportInput) {
   const { identity, code, notes } = coffee;
@@ -148,17 +157,19 @@ function header(doc: Doc, { coffee, facts }: ReportInput) {
   shade.stop(0.8, '#000000', 0.4).stop(1, '#000000', 0);
   doc.circle(BOWL.x, BOWL.y + 14, BOWL.radius + 24).fill(shade);
   const colors = noteColors(notes.slice(0, 5).map((note) => note.id));
-  const pixels = bowlPixels({ colors, seed: Number(code), pixels: BOWL.pixels });
+  const pixels = bowlPixels({ colors, seed: seedOfCode(code), pixels: BOWL.pixels });
   doc.image(toPng(pixels, BOWL.pixels), BOWL.x - BOWL.radius, BOWL.y - BOWL.radius, {
     width: BOWL.radius * 2,
   });
 }
 
-function score(doc: Doc, { coffee, cuppers }: ReportInput) {
+function score(doc: Doc, { coffee, cuppers, kind }: ReportInput) {
   const text = coffee.average.toFixed(2);
   const { size } = fitText(doc, text, 'title', { width: 230, height: 102, from: 92, to: 60 });
   line(doc, text, { x: LEFT - 3, y: 398, font: 'title', size, color: COLOR.espresso });
-  const by = cuppers === 1 ? 'Scored blind by one cupper' : `Average of ${cuppers} blind cuppers`;
+  const blind = kind === 'open' ? '' : ' blind';
+  const by =
+    cuppers === 1 ? `Scored${blind} by one cupper` : `Average of ${cuppers}${blind} cuppers`;
   const small = { x: LEFT, font: 'text', size: 12, color: COLOR.muted } as const;
   line(doc, by, { ...small, y: 424 });
   line(doc, `${coffee.cups.clean} of ${coffee.cups.total} cups clean and even`, {

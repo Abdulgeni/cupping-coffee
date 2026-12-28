@@ -317,7 +317,7 @@ void main() {
     expect(find.text('Coffee 3'), findsNothing);
     await tap(tester, 'Selam');
     await tap(tester, 'Hanna (you)');
-    expect(find.textContaining('You know the names'), findsOneWidget);
+    expect(find.textContaining('your own scores will be shown'), findsOneWidget);
 
     // The server makes the session, but the phone never hears about it.
     server.losesAnswers = true;
@@ -495,6 +495,107 @@ void main() {
       'Friday 25 December table cards.pdf %PDF',
       'Kochere Hafursa labels.pdf %PDF',
     ]);
+  });
+
+  group('the kinds of tables', () {
+    testWidgets('a judge sets a double-blind table with a helper', (tester) async {
+      final server = FakeServer(isHost: true, role: 'judge');
+      await signedIn(tester, server);
+      await tap(tester, 'New session');
+      await type(tester, 'Lot or farm name', 'Uraga');
+      await tap(tester, 'Remove');
+      await tap(tester, 'Remove');
+      await tap(tester, 'Hanna (you)');
+      expect(find.textContaining('your own scores will be shown'), findsOneWidget);
+      await tap(tester, 'Double-blind');
+      expect(find.textContaining('your own scores will be shown'), findsNothing);
+      await tap(tester, 'Set the table');
+      expect(find.text('Choose who swaps the tags for the codes.'), findsOneWidget);
+      // The first Selam is the helper. The second one could cup.
+      await tester.ensureVisible(find.text('Selam').first);
+      await tester.tap(find.text('Selam').first);
+      await tap(tester, 'Pre-shipment');
+      await tap(tester, 'KTR');
+      await tap(tester, 'Choose a day');
+      await tap(tester, 'OK');
+      await tap(tester, 'OK');
+      expect(find.text('Start now'), findsOneWidget);
+      await tap(tester, 'Set the table');
+      final sent = server.made.values.single;
+      expect(sent, containsPair('kind', 'double'));
+      expect(sent, containsPair('helperId', 'selam'));
+      expect(sent, containsPair('category', 'preshipment'));
+      expect(sent, containsPair('codes', 'letters'));
+      expect(sent['heldAt'], endsWith('Z'));
+    });
+
+    testWidgets('its host sees the tags, and no name beside a code', (tester) async {
+      await signedIn(tester, FakeServer(isHost: true, role: 'judge')..kind = 'double');
+      expect(find.text('Score 2 coffees'), findsNothing);
+      await tap(tester, 'Friday 25 December table');
+      expect(find.text('Put a tag on each sample'), findsOneWidget);
+      expect(find.text('Kochere'), findsOneWidget);
+      expect(find.textContaining('Selam puts them on'), findsOneWidget);
+      expect(find.text('Swap the tags for the codes'), findsNothing);
+    });
+
+    testWidgets('its helper puts the codes on, and never sees a name', (tester) async {
+      final server = FakeServer()
+        ..kind = 'double'
+        ..isHelper = true;
+      await signedIn(tester, server);
+      await tap(tester, 'Put the codes on');
+      expect(find.text('Kochere'), findsNothing);
+      server.isOnline = false;
+      await tap(tester, 'The codes are on');
+      expect(server.isSwapped, isFalse);
+      expect(find.text('The codes are on'), findsOneWidget);
+      server.isOnline = true;
+      await tap(tester, 'The codes are on');
+      expect(find.textContaining('The panel can score'), findsOneWidget);
+      await goBack(tester);
+      expect(find.text('Score 2 coffees'), findsOneWidget);
+    });
+
+    testWidgets('an open one shows the names, and only ends', (tester) async {
+      final server = FakeServer(isHost: true, role: 'judge')..kind = 'open';
+      for (final sheet in server.sheets.values) {
+        sheet['total'] = 90.0;
+      }
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      expect(find.text('Kochere'), findsOneWidget);
+      await tap(tester, 'Finish the table');
+      await tap(tester, 'Finish it');
+      expect(find.textContaining('Everybody knew the names'), findsOneWidget);
+    });
+
+    testWidgets('a planned one does not wait today', (tester) async {
+      final day = DateTime.now().add(const Duration(days: 7));
+      await signedIn(tester, FakeServer()..heldAt = day.toUtc().toIso8601String());
+      expect(find.text('Nothing waits for you.'), findsOneWidget);
+      expect(find.text('Planned'), findsOneWidget);
+    });
+
+    testWidgets('fit with the largest letters on a small phone', (tester) async {
+      for (final isHelper in [false, true]) {
+        final server = FakeServer(isHost: !isHelper, role: 'judge')
+          ..kind = 'double'
+          ..isHelper = isHelper;
+        await signedIn(tester, server, textScale: 2);
+        tester.view.physicalSize = const Size(320, 640);
+        await tester.pumpAndSettle();
+        await tap(tester, 'Sessions');
+        await tap(tester, 'Friday 25 December table');
+        await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+        await tester.pumpAndSettle();
+        await goBack(tester);
+        await tap(tester, 'New session');
+        await tap(tester, 'Double-blind');
+        await tap(tester, 'Competition');
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 
   group('the menu and the start screen', () {

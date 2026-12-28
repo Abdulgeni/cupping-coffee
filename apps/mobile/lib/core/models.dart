@@ -3,6 +3,7 @@ import 'package:cupping_protocols/cupping_protocols.dart';
 import 'description.dart';
 import 'recipe.dart';
 import 'roast.dart';
+import 'tables.dart';
 
 List<Json> _list(Object? value) => (value! as List<dynamic>).cast<Json>();
 
@@ -64,6 +65,11 @@ final class SessionSummary {
       name = json['name'] as String,
       isRevealed = json['status'] == 'revealed',
       createdAt = DateTime.parse(json['createdAt'] as String),
+      kind = TableKind.of(json['kind']),
+      category = categories[json['category']],
+      heldAt = DateTime.tryParse('${json['heldAt']}'),
+      waitsForCodes = json['waitsForCodes'] == true,
+      isHelper = json['isHelper'] == true,
       isHost = json['isHost'] as bool,
       coffees = json['coffees'] as int,
       locked = json['locked'] as int,
@@ -74,6 +80,17 @@ final class SessionSummary {
   final String name;
   final bool isRevealed;
   final DateTime createdAt;
+  final TableKind kind;
+
+  /// What it is for, in words. Null when nobody said.
+  final String? category;
+
+  /// When it takes place. Null means as soon as it was set.
+  final DateTime? heldAt;
+
+  /// A double-blind table where the helper has not put the codes on yet.
+  final bool waitsForCodes;
+  final bool isHelper;
   final bool isHost;
   final int coffees;
   final int locked;
@@ -149,6 +166,11 @@ typedef Coffee = ({
   SampleRoast? roast,
   DateTime? pouredAt,
 });
+
+/// Swaps the tags for the codes at a double-blind table.
+typedef Helper = ({String name, bool isMe, bool isDone});
+typedef NameTag = ({String tag, Identity identity, SampleRoast? roast});
+typedef CodeTag = ({String tag, String code});
 typedef Cupper = ({String id, String name, int locked, List<Ask> asks});
 
 final class SessionDetail {
@@ -157,6 +179,33 @@ final class SessionDetail {
       name = json['name'] as String,
       isRevealed = json['status'] == 'revealed',
       isHost = json['isHost'] as bool,
+      kind = TableKind.of(json['kind']),
+      category = categories[json['category']],
+      heldAt = DateTime.tryParse('${json['heldAt']}'),
+      helper = switch (json['helper']) {
+        final Json helper => (
+          name: helper['name'] as String,
+          isMe: helper['isMe'] as bool,
+          isDone: helper['doneAt'] != null,
+        ),
+        _ => null,
+      },
+      nameTags = json['nameTags'] == null
+          ? null
+          : [
+              for (final t in _list(json['nameTags']))
+                (
+                  tag: t['tag'] as String,
+                  identity: Identity.fromJson(t['identity'] as Json),
+                  roast: t['roast'] == null ? null : SampleRoast.fromJson(t['roast'] as Json),
+                ),
+            ],
+      codeTags = json['codeTags'] == null
+          ? null
+          : [
+              for (final t in _list(json['codeTags']))
+                (tag: t['tag'] as String, code: t['code'] as String),
+            ],
       protocol = Protocol.fromJson(json['protocol'] as Json),
       recipe = json['recipe'] == null ? null : Recipe.fromJson(json['recipe'] as Json),
       describes = json['describes'] == true,
@@ -195,6 +244,20 @@ final class SessionDetail {
   final String name;
   final bool isRevealed;
   final bool isHost;
+  final TableKind kind;
+
+  /// What it is for, in words. Null when nobody said.
+  final String? category;
+  final DateTime? heldAt;
+
+  /// Null at every table that is not double-blind.
+  final Helper? helper;
+
+  /// Which name has which tag. Only for the host of a double-blind table.
+  final List<NameTag>? nameTags;
+
+  /// Which tag gets which code. Only for the helper.
+  final List<CodeTag>? codeTags;
   final Protocol protocol;
 
   /// Null for a session from before the recipes.
@@ -231,7 +294,8 @@ typedef Correction = ({
 
 final class Results {
   Results.fromJson(Json json)
-    : coffees = [
+    : kind = TableKind.of(json['kind']),
+      coffees = [
         for (final c in _list(json['coffees']))
           (
             id: c['id'] as String,
@@ -261,6 +325,8 @@ final class Results {
             openedBy: c['openedBy'] as String?,
           ),
       ];
+
+  final TableKind kind;
 
   /// Best coffee first.
   final List<CoffeeResult> coffees;

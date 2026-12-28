@@ -1,9 +1,10 @@
 import { type Agreement, type Member, MIN_SHARED_COFFEES } from '@addis/contracts';
 import { protocols } from '@addis/protocols';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, gt, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { cuppingSession, scoreSheet, sessionCoffee, user } from '../db/schema.js';
+import { isBlindScore, isRevealed } from '../sessions/blind.js';
 import { DB } from '../tokens.js';
 
 const DAYS = 180;
@@ -34,15 +35,7 @@ export class AgreementService {
       .from(scoreSheet)
       .innerJoin(sessionCoffee, eq(sessionCoffee.id, scoreSheet.coffeeId))
       .innerJoin(cuppingSession, eq(cuppingSession.id, sessionCoffee.sessionId))
-      .where(
-        and(
-          eq(cuppingSession.status, 'revealed'),
-          gt(cuppingSession.revealedAt, since),
-          isNotNull(scoreSheet.lockedAt),
-          // Whoever set the table knew the names.
-          ne(scoreSheet.memberId, cuppingSession.hostId),
-        ),
-      )
+      .where(and(isRevealed, gt(cuppingSession.revealedAt, since), isBlindScore))
       .as('shared');
     const away = sql`${shared.total} - (${shared.sum} - ${shared.total}) / (${shared.cuppers} - 1)`;
     const rows = await this.db

@@ -34,6 +34,7 @@ import 'lot_form.dart';
 import 'new_session.dart';
 import 'roast.dart';
 import 'session.dart';
+import '../core/tables.dart';
 
 /// The parts of a lot, in the order in which the lab works.
 enum LotPart {
@@ -1015,7 +1016,7 @@ class _Cupping extends StatelessWidget {
                     Text(cupping.sessionName, style: bold.copyWith(fontSize: 17)),
                     Text(
                       '${dateOf(cupping.revealedAt)}, '
-                      '${plural(cupping.cuppers, 'blind cupper')}, ${cupping.form}',
+                      '${cupping.kind == TableKind.open ? 'an open table, so it does not count' : plural(cupping.cuppers, 'blind cupper')}, ${cupping.form}',
                       style: quiet,
                     ),
                     if (notes.isNotEmpty) Text(notes, style: quiet),

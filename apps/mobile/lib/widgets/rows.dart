@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/models.dart';
 import '../core/words.dart';
 import '../theme.dart';
+import '../core/tables.dart';
 
 /// The name of a part of a screen, with something to press at its end.
 class SectionTitle extends StatelessWidget {
@@ -92,7 +93,12 @@ class SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LineRow(
     title: session.name,
-    text: '${dayOf(session.createdAt)}, ${plural(session.coffees, 'coffee')}',
+    text: [
+      session.heldAt == null ? dayOf(session.createdAt) : plannedFor(session.heldAt!),
+      plural(session.coffees, 'coffee'),
+      ?session.category?.toLowerCase(),
+      if (session.kind != TableKind.blind) '${session.kind.title.toLowerCase()} table',
+    ].join(', '),
     onTap: onTap,
     below: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

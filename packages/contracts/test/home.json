@@ -1,14 +1,43 @@
 {
   "tables": [
-    { "id": "a", "name": "Scoring", "isHost": false, "locked": 2, "expected": 8, "mineLeft": 3 },
-    { "id": "b", "name": "Ready", "isHost": true, "locked": 4, "expected": 4, "mineLeft": null },
+    {
+      "id": "a",
+      "name": "Scoring",
+      "isHost": false,
+      "locked": 2,
+      "expected": 8,
+      "mineLeft": 3,
+      "heldAt": null,
+      "waitsForCodes": false,
+      "isHelper": false,
+      "kind": "blind",
+      "category": null
+    },
+    {
+      "id": "b",
+      "name": "Ready",
+      "isHost": true,
+      "locked": 4,
+      "expected": 4,
+      "mineLeft": null,
+      "heldAt": null,
+      "waitsForCodes": false,
+      "isHelper": false,
+      "kind": "blind",
+      "category": null
+    },
     {
       "id": "c",
       "name": "Not my table",
       "isHost": false,
       "locked": 4,
       "expected": 4,
-      "mineLeft": 0
+      "mineLeft": 0,
+      "heldAt": null,
+      "waitsForCodes": false,
+      "isHelper": false,
+      "kind": "blind",
+      "category": null
     },
     {
       "id": "d",
@@ -16,12 +45,69 @@
       "isHost": true,
       "locked": 1,
       "expected": 4,
-      "mineLeft": 0
+      "mineLeft": 0,
+      "heldAt": null,
+      "waitsForCodes": false,
+      "isHelper": false,
+      "kind": "blind",
+      "category": null
+    },
+    {
+      "id": "e",
+      "name": "Tags to swap",
+      "isHost": false,
+      "locked": 0,
+      "expected": 4,
+      "mineLeft": 4,
+      "heldAt": null,
+      "waitsForCodes": true,
+      "isHelper": true,
+      "kind": "double",
+      "category": null
+    },
+    {
+      "id": "f",
+      "name": "Waits for the helper",
+      "isHost": false,
+      "locked": 0,
+      "expected": 4,
+      "mineLeft": 4,
+      "heldAt": null,
+      "waitsForCodes": true,
+      "isHelper": false,
+      "kind": "double",
+      "category": null
+    },
+    {
+      "id": "g",
+      "name": "Next week",
+      "isHost": false,
+      "locked": 0,
+      "expected": 4,
+      "mineLeft": 4,
+      "heldAt": "2027-01-04T06:00:00.000Z",
+      "waitsForCodes": false,
+      "isHelper": false,
+      "kind": "blind",
+      "category": null
     }
   ],
-  "asks": [{ "sessionId": "d", "sessionName": "Others are busy", "count": 2 }],
-  "toDecide": [
-    { "id": "l1", "name": "Uraga", "region": "Guji", "process": "natural", "average": 88.25 }
+  "asks": [
+    {
+      "sessionId": "d",
+      "sessionName": "Others are busy",
+      "count": 2
+    }
   ],
-  "todos": ["score a", "ask d", "reveal b", "decide l1"]
+  "toDecide": [
+    {
+      "id": "l1",
+      "name": "Uraga",
+      "region": "Guji",
+      "process": "natural",
+      "average": 88.25
+    }
+  ],
+  "todos": ["swap e", "score a", "ask d", "reveal b", "decide l1"],
+  "now": "2026-12-28T08:00:00.000Z"
 }

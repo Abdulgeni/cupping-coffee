@@ -9,6 +9,7 @@ import {
   ROAST_COLOR,
   SAMPLE_GRAMS,
   STANDARD_RECIPE,
+  TABLE_KINDS,
 } from '@addis/contracts';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -47,13 +48,14 @@ export default async function StandardsPage() {
           </p>
         </section>
         <section>
-          <h2>The blind table</h2>
+          <h2>The table</h2>
           <ul>
-            <li>Every coffee gets a random code of three digits, in a random order.</li>
-            <li>
-              Only the person who set the table knows the names. That person may score, but the
-              score does not count.
-            </li>
+            {TABLE_KINDS.map(({ id, name, text }) => (
+              <li key={id}>
+                <strong>{name}.</strong> {text}
+              </li>
+            ))}
+            <li>The codes are random, and the coffees stand behind them in a random order.</li>
             <li>
               A locked sheet can only be opened again with a reason that the whole table reads.
             </li>

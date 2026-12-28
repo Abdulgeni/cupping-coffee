@@ -1,4 +1,4 @@
-import { SessionStatusSchema } from '@addis/contracts';
+import { CATEGORIES, CategorySchema, SessionStatusSchema } from '@addis/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Find } from '@/components/find';
@@ -23,13 +23,16 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
   const find = one(search.find).trim().slice(0, 80);
   const before = one(search.before);
   const status = SessionStatusSchema.safeParse(one(search.status)).data ?? '';
+  const category = CategorySchema.safeParse(one(search.category)).data ?? '';
   const { items, nextCursor } = await listSessions({
     limit: '20',
     find,
     ...(status && { status }),
+    ...(category && { category }),
     ...(before && { cursor: before }),
   });
-  const link = (change: Record<string, string>) => linkTo('/sessions', { find, status, ...change });
+  const link = (change: Record<string, string>) =>
+    linkTo('/sessions', { find, status, category, ...change });
   const mayStart = member.role !== 'cupper';
 
   return (
@@ -60,20 +63,33 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
             find={find}
             label="Find a session"
             placeholder="Name of the session"
-            keep={{ status }}
+            keep={{ status, category }}
           />
         </div>
+        <nav className="chips" aria-label="What the sessions are for">
+          {[{ id: '', name: 'Everything' }, ...CATEGORIES].map(({ id, name }) => (
+            <Link
+              key={name}
+              href={link({ category: id })}
+              aria-current={category === id ? 'page' : undefined}
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
         {items.length > 0 ? (
           <SessionList sessions={items} />
         ) : (
           <p className="notice">
             {find
               ? `Nothing found for \u201c${find}\u201d.`
-              : status === 'scoring'
-                ? 'No table is open.'
-                : mayStart
-                  ? 'No sessions yet. Set your first table.'
-                  : 'No sessions yet. Your judge will add you to one.'}
+              : category
+                ? 'No session is for this.'
+                : status === 'scoring'
+                  ? 'No table is open.'
+                  : mayStart
+                    ? 'No sessions yet. Set your first table.'
+                    : 'No sessions yet. Your judge will add you to one.'}
           </p>
         )}
         {(before || nextCursor) && (

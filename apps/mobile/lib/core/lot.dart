@@ -5,6 +5,7 @@ import 'ecx.dart';
 import 'green.dart';
 import 'roast.dart';
 import 'words.dart';
+import 'tables.dart';
 
 double? _decimal(Object? value) => (value as num?)?.toDouble();
 List<String> _noteIds(Object? notes) => [
@@ -157,6 +158,7 @@ final class LotCupping {
       sessionId = json['sessionId'] as String?,
       sessionName = json['sessionName'] as String,
       revealedAt = DateTime.parse(json['revealedAt'] as String),
+      kind = TableKind.of(json['kind']),
       form = (json['form'] as Json)['name'] as String,
       average = _decimal(json['average']),
       cuppers = json['cuppers'] as int,
@@ -168,6 +170,7 @@ final class LotCupping {
   final String? sessionId;
   final String sessionName;
   final DateTime revealedAt;
+  final TableKind kind;
   final String form;
   final double? average;
   final int cuppers;

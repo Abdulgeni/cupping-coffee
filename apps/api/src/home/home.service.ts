@@ -1,6 +1,6 @@
 import type { Home, Member } from '@addis/contracts';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import {
   correction,
@@ -10,6 +10,7 @@ import {
   sessionCupper,
 } from '../db/schema.js';
 import { LotsService } from '../lots/lots.service.js';
+import { isBlindScore, isPartOf, isRevealed } from '../sessions/blind.js';
 import { summarize } from '../sessions/results.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { DB } from '../tokens.js';
@@ -90,16 +91,7 @@ export class HomeService {
         sessionCupper,
         and(eq(sessionCupper.sessionId, cuppingSession.id), eq(sessionCupper.memberId, member.id)),
       )
-      .where(
-        and(
-          eq(cuppingSession.status, 'revealed'),
-          isNotNull(scoreSheet.lockedAt),
-          ne(scoreSheet.memberId, cuppingSession.hostId),
-          member.role === 'admin'
-            ? undefined
-            : or(eq(cuppingSession.hostId, member.id), isNotNull(sessionCupper.memberId)),
-        ),
-      )
+      .where(and(isRevealed, isBlindScore, isPartOf(member)))
       .groupBy(sessionCoffee.id, cuppingSession.id)
       .orderBy(desc(cuppingSession.revealedAt), desc(average), asc(sessionCoffee.code))
       .limit(LATEST);

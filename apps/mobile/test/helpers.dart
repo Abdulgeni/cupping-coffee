@@ -321,6 +321,7 @@ final class FakeServer {
       ),
       ['v1', 'sessions', 's1'] => _json(detail),
       ['v1', 'sessions', 's1', 'results'] => _json(results),
+      ['v1', 'sessions', 's1', 'swapped'] => _swap(),
       ['v1', 'sessions', 's1', 'reveal'] => _reveal(),
       ['v1', 'sessions', 's1', 'sheets', final id] => _save(id, body),
       ['v1', 'sessions', 's1', 'sheets', final id, 'lock'] => _lock(id, body),
@@ -365,6 +366,11 @@ final class FakeServer {
     made[body['id'] as String] = body;
     // The rest of the test looks at the one session that this server has.
     return _json({'id': 's1'}, 201);
+  }
+
+  http.Response _swap() {
+    isSwapped = true;
+    return http.Response('', 204);
   }
 
   http.Response _delete() {
@@ -465,7 +471,19 @@ final class FakeServer {
 
   int get _locked => sheets.values.where((sheet) => sheet['total'] != null).length;
 
+  /// Which kind of table it is, and whether Hanna is the helper of a double-blind one.
+  String kind = 'blind';
+  bool isHelper = false;
+  bool isSwapped = false;
+  String? heldAt;
+  bool get _isDouble => kind == 'double';
+  bool get _seesNames => isRevealed || kind == 'open' || (isHost && !_isDouble);
+
   Json get _summary => {
+    'kind': kind,
+    'heldAt': heldAt,
+    'waitsForCodes': _isDouble && !isSwapped,
+    'isHelper': isHelper,
     'id': 's1',
     'name': 'Friday 25 December table',
     'status': isRevealed ? 'revealed' : 'scoring',
@@ -530,6 +548,28 @@ final class FakeServer {
   }
 
   Json get detail => {
+    'kind': kind,
+    'heldAt': heldAt,
+    'helper': _isDouble
+        ? {
+            'id': 'h',
+            'name': isHelper ? 'Hanna' : 'Selam',
+            'isMe': isHelper,
+            'doneAt': isSwapped ? '2026-12-25T06:00:00.000Z' : null,
+          }
+        : null,
+    'nameTags': _isDouble && isHost && !isRevealed
+        ? [
+            {'tag': 'A', 'identity': _identities['c1'], 'roast': null},
+            {'tag': 'B', 'identity': _identities['c2'], 'roast': null},
+          ]
+        : null,
+    'codeTags': _isDouble && isHelper && !isRevealed
+        ? [
+            {'tag': 'A', 'code': '598'},
+            {'tag': 'B', 'code': '390'},
+          ]
+        : null,
     'id': 's1',
     'name': 'Friday 25 December table',
     'status': isRevealed ? 'revealed' : 'scoring',
@@ -543,8 +583,8 @@ final class FakeServer {
         {
           'id': id,
           'code': code,
-          'identity': isHost || isRevealed ? _identities[id] : null,
-          'roast': id == 'c1' && (isHost || isRevealed) ? roastOnTable : null,
+          'identity': _seesNames ? _identities[id] : null,
+          'roast': id == 'c1' && _seesNames ? roastOnTable : null,
           'pouredAt': poured[id]?.toUtc().toIso8601String(),
         },
     ],
@@ -567,6 +607,7 @@ final class FakeServer {
   };
 
   Json get results => {
+    'kind': kind,
     'coffees': [
       for (final (id, code, average) in [('c1', '390', 92.25), ('c2', '598', 88.25)])
         {

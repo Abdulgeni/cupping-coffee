@@ -3018,3 +3018,107 @@ a.form-card:hover {
     animation: none;
   }
 }
+
+/* What kind of table it is */
+.kinds {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.kinds legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font: 400 1.625rem / 1.2 var(--serif);
+}
+.kinds label {
+  display: flex;
+  gap: 14px;
+  padding: 18px 24px 20px 14px;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+.kinds label:has(input:checked) {
+  border-color: var(--gold-dark);
+  background: var(--crema);
+}
+.kinds input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--gold-dark);
+}
+.kinds span {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.kinds strong {
+  display: block;
+  color: var(--espresso);
+  font-size: 1.0625rem;
+}
+
+/* The two halves of a double-blind table */
+.tags,
+.tags-wait {
+  margin-bottom: 44px;
+}
+.tags ul {
+  margin: 0 0 20px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.tags li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+/* A paper tag with a hole for the string */
+.tags li > strong {
+  position: relative;
+  flex: none;
+  min-width: 66px;
+  padding: 8px 16px 8px 30px;
+  background: var(--gold-light);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  font: var(--numbers);
+  font-size: 1.5rem;
+  text-align: center;
+}
+.tags li > strong::before {
+  position: absolute;
+  top: calc(50% - 4px);
+  left: 13px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--porcelain);
+  content: "";
+}
+.tags small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.tag-code {
+  font: var(--numbers);
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 860px) {
+  .kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kinds label + label {
+    border-top: 1px solid var(--line);
+  }
+}

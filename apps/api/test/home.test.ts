@@ -297,7 +297,7 @@ describe('tables for Excel', () => {
     const [head = '', row = ''] = (
       await (await t.call('GET', path, undefined, hanna.cookie)).text()
     ).split('\r\n');
-    expect(head.split(',')).toHaveLength(row.split(',').length + 1);
+    expect(head.split(',')).toHaveLength(row.split(',').length);
     expect(row).toContain('Closed name');
     expect(row).toContain('Hanna,yes,7,7,7,7,7,7,7,7,');
     expect((await t.call('GET', path, undefined, other.cookie)).status).toBe(404);

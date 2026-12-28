@@ -1,0 +1,16 @@
+{
+  "now": "2026-12-28T08:00:00.000Z",
+  "due": [
+    { "heldAt": null, "is": true },
+    { "heldAt": "2026-12-20T08:00:00.000Z", "is": true },
+    { "heldAt": "2026-12-28T20:00:00.000Z", "is": true },
+    { "heldAt": "2026-12-28T20:00:01.000Z", "is": false }
+  ],
+  "seeds": [
+    { "code": "482", "seed": 482 },
+    { "code": "1", "seed": 1 },
+    { "code": "A", "seed": 1 },
+    { "code": "Z", "seed": 26 },
+    { "code": "KTR", "seed": 7974 }
+  ]
+}

@@ -5,6 +5,7 @@ import {
   LockedSheetSchema,
   missingStrengths,
   type SessionDetail,
+  seedOfCode,
 } from '@addis/contracts';
 import { noteColors, type Score, scoreSheet } from '@addis/protocols';
 import Image from 'next/image';
@@ -93,7 +94,8 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
   const colors = useMemo(() => noteColors(notes ?? []), [notes]);
   if (!entry || !score) return null;
 
-  const code = coffees.find((c) => c.id === current)?.code ?? '';
+  const coffee = coffees.find((c) => c.id === current);
+  const code = coffee?.code ?? '';
   const isDone = (id: string) =>
     entries.get(id)?.total != null ||
     (scores.get(id)?.status === 'complete' && openStrengths(entries.get(id)).length === 0);
@@ -163,13 +165,13 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
         </nav>
         <div className="sheet-title">
           <h1>{code}</h1>
-          <p>{session.name}</p>
+          <p>{(session.kind === 'open' && coffee?.identity?.name) || session.name}</p>
           {entry.total === null && (
             <ClockGuide session={session} coffeeId={current} renderedAt={renderedAt} />
           )}
         </div>
         <a href="#notes" className="sheet-bowl" aria-label="Choose flavor notes">
-          <Bowl seed={Number(code)} pixels={360} colors={colors} />
+          <Bowl seed={seedOfCode(code)} pixels={360} colors={colors} />
         </a>
       </header>
 
@@ -202,7 +204,7 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
           key={current}
           notes={entry.notes}
           onChange={(chosen) => update({ notes: chosen })}
-          bowl={<Bowl seed={Number(code)} pixels={520} colors={colors} />}
+          bowl={<Bowl seed={seedOfCode(code)} pixels={520} colors={colors} />}
         />
       </div>
 

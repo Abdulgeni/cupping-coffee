@@ -74,6 +74,21 @@ ThemeData buildTheme() {
         borderSide: BorderSide(color: Palette.goldDark, width: 2),
       ),
     ),
+    datePickerTheme: const DatePickerThemeData(
+      backgroundColor: Palette.porcelain,
+      surfaceTintColor: Colors.transparent,
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: Palette.porcelain,
+      dialBackgroundColor: Palette.crema,
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? Palette.chosen : Palette.crema,
+      ),
+      hourMinuteTextColor: Palette.espresso,
+    ),
+    textButtonTheme: const TextButtonThemeData(
+      style: ButtonStyle(foregroundColor: WidgetStatePropertyAll(Palette.espresso)),
+    ),
     dialogTheme: const DialogThemeData(
       backgroundColor: Palette.porcelain,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),

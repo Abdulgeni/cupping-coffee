@@ -40,8 +40,12 @@ void main() {
     'latest': <Json>[],
   };
   List<String> said(Home home, {required bool mayDecide}) => [
-    for (final todo in home.todos(mayDecide: mayDecide))
+    for (final todo in home.todos(
+      mayDecide: mayDecide,
+      now: DateTime.parse(cases['now'] as String),
+    ))
       switch (todo) {
+        ToSwap() => 'swap ${todo.id}',
         ToScore() => 'score ${todo.id}',
         ToOpen() => 'ask ${todo.id}',
         ToReveal() => 'reveal ${todo.id}',

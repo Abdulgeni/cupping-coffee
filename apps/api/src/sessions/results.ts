@@ -54,7 +54,7 @@ export function rankCoffees(
   coffees: Coffee[],
   cuppers: Cupper[],
   scores: LockedScore[],
-): Omit<SessionResults, 'corrections'> {
+): Omit<SessionResults, 'corrections' | 'kind'> {
   const blind = new Set(cuppers.filter((cupper) => cupper.isBlind).map((cupper) => cupper.id));
   const ranked = coffees.map(({ id, code, name, origin, process, lotId }) => {
     const own = cuppers.flatMap((cupper) =>

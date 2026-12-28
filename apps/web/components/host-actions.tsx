@@ -7,6 +7,22 @@ import { problem, send } from '@/lib/send';
 import { plural } from '@/lib/words';
 import { Confirm } from './confirm';
 
+/** At an open table nothing is left to reveal, so it only ends. */
+const REVEAL_WORDS = {
+  blind: {
+    button: 'Reveal the coffees',
+    title: 'Reveal the coffees?',
+    action: 'Reveal now',
+    text: 'Everyone will see the names, and no score can change after this.',
+  },
+  open: {
+    button: 'Finish the table',
+    title: 'Finish the table?',
+    action: 'Finish it',
+    text: 'Everyone will see the results, and no score can change after this.',
+  },
+};
+
 export function HostActions({ session }: { session: SessionDetail }) {
   const router = useRouter();
   const [asking, setAsking] = useState<'reveal' | 'delete'>();
@@ -15,6 +31,7 @@ export function HostActions({ session }: { session: SessionDetail }) {
   const waiting = session.cuppers.filter((cupper) => cupper.asks.length > 0);
   const locked = session.cuppers.reduce((sum, cupper) => sum + cupper.locked, 0);
 
+  const words = REVEAL_WORDS[session.kind === 'open' ? 'open' : 'blind'];
   const ask = (what: 'reveal' | 'delete') => {
     setState({ busy: false });
     setAsking(what);
@@ -38,7 +55,7 @@ export function HostActions({ session }: { session: SessionDetail }) {
         disabled={locked === 0}
         onClick={() => ask('reveal')}
       >
-        Reveal the coffees
+        {words.button}
       </button>
       {locked === 0 ? (
         <button type="button" className="link" onClick={() => ask('delete')}>
@@ -53,14 +70,14 @@ export function HostActions({ session }: { session: SessionDetail }) {
       )}
       {asking === 'reveal' && (
         <Confirm
-          title="Reveal the coffees?"
-          action="Reveal now"
+          title={words.title}
+          action={words.action}
           busy={state.busy}
           error={state.error}
           onConfirm={() => run('POST', '/reveal', router.refresh)}
           onClose={() => setAsking(undefined)}
         >
-          <p>Everyone will see the names, and no score can change after this.</p>
+          <p>{words.text}</p>
           {open.length > 0 && (
             <p>
               <strong>Not finished: {open.map((cupper) => cupper.name).join(', ')}.</strong> Their
@@ -72,7 +89,7 @@ export function HostActions({ session }: { session: SessionDetail }) {
               <strong>
                 Still wants to fix a mistake: {waiting.map((cupper) => cupper.name).join(', ')}.
               </strong>{' '}
-              After the reveal it is too late.
+              After this it is too late.
             </p>
           )}
         </Confirm>

@@ -14,6 +14,7 @@ import '../widgets/controls.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
 import '../widgets/taste_shape.dart';
+import '../core/tables.dart';
 
 const _numbers = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
@@ -58,7 +59,13 @@ class ResultsView extends StatelessWidget {
             children: [
               Semantics(header: true, child: Text('Every coffee', style: title(26))),
               const SizedBox(height: 6),
-              const Text('The big number is the average of the blind cuppers.', style: quiet),
+              Text(
+                results.kind == TableKind.open
+                    ? 'Everybody knew the names at this table, so its scores do not count for a '
+                          'lot or for the panel agreement.'
+                    : 'The big number is the average of the blind cuppers.',
+                style: quiet,
+              ),
               const SizedBox(height: 16),
               for (final coffee in coffees)
                 _Row(

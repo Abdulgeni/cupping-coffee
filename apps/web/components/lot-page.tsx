@@ -211,7 +211,11 @@ function Cuppings({ lot: { id, cuppings, isAway } }: { lot: LotDetail }) {
                 )}
               </h3>
               <p>
-                {dateOf(revealedAt)}, {plural(cupping.cuppers, 'blind cupper')}, {form.name}
+                {dateOf(revealedAt)},{' '}
+                {cupping.kind === 'open'
+                  ? 'an open table, so it does not count'
+                  : plural(cupping.cuppers, 'blind cupper')}
+                , {form.name}
               </p>
               {cupping.notes.length > 0 && (
                 <p>{noteNames(cupping.notes.slice(0, 5).map((note) => note.id))}</p>

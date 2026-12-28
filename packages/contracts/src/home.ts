@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CoffeeIdentitySchema, ProcessSchema, SessionSummarySchema } from './sessions.js';
+import { isDue } from './tables.js';
 
 /** The first screen: what waits for this person, and what the lab found last. */
 
@@ -43,22 +44,29 @@ export const HomeSchema = z.object({
 export type Home = z.infer<typeof HomeSchema>;
 
 export type Todo =
+  | { kind: 'swap'; sessionId: string; name: string }
   | { kind: 'score'; sessionId: string; name: string; left: number }
   | { kind: 'ask'; sessionId: string; name: string; count: number }
   | { kind: 'reveal'; sessionId: string; name: string }
   | { kind: 'decide'; lotId: string; name: string; average: number };
 
 /**
- * What waits for this person, the most urgent first: a cup gets cold, a cupper waits for an
+ * What waits for this person, the most urgent first: nobody can start before the codes are on, a cup gets cold, a cupper waits for an
  * answer, a table waits for its names, and a lot can wait until tomorrow. The phone app has
  * the same rule in `lib/core/home.dart`, and `test/home.json` checks both.
  */
-export function todosOf({ tables, asks, lots }: Home, mayDecide: boolean): Todo[] {
+export function todosOf({ tables, asks, lots }: Home, mayDecide: boolean, now: number): Todo[] {
   const isReady = (table: Home['tables'][number]) =>
     table.isHost && table.expected > 0 && table.locked === table.expected;
+  const due = tables.filter((table) => isDue(table.heldAt, now));
   return [
-    ...tables.flatMap(({ id: sessionId, name, mineLeft }) =>
-      mineLeft ? [{ kind: 'score' as const, sessionId, name, left: mineLeft }] : [],
+    ...due
+      .filter((table) => table.waitsForCodes && table.isHelper)
+      .map(({ id: sessionId, name }) => ({ kind: 'swap' as const, sessionId, name })),
+    ...due.flatMap(({ id: sessionId, name, mineLeft, waitsForCodes }) =>
+      mineLeft && !waitsForCodes
+        ? [{ kind: 'score' as const, sessionId, name, left: mineLeft }]
+        : [],
     ),
     ...asks.map(({ sessionId, sessionName, count: many }) => ({
       kind: 'ask' as const,

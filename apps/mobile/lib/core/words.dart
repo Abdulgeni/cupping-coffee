@@ -1,6 +1,7 @@
 import 'package:cupping_protocols/cupping_protocols.dart';
 
 import 'models.dart';
+import 'tables.dart';
 
 const processes = {
   'washed': 'Washed',
@@ -44,6 +45,9 @@ String dayOf(DateTime time) {
   return '${_days[t.weekday - 1]} ${t.day} ${_months[t.month - 1]}';
 }
 
+/// Monday 4 January at 09:00
+String plannedFor(DateTime time) => '${dayOf(time)} at ${timeOf(time)}';
+
 /// 26 December 2026
 String dateOf(DateTime time) {
   final t = _inAddis(time);
@@ -55,6 +59,13 @@ String momentOf(DateTime time) {
   final t = _inAddis(time);
   return '${t.day} ${_months[t.month - 1]}, ${timeOf(time)}';
 }
+
+/// A day and a time on the clock of the lab, whatever clock the phone has.
+DateTime fromLabTime(DateTime day, int hour, int minute) =>
+    DateTime.utc(day.year, day.month, day.day, hour - 3, minute);
+
+/// The time on the clock of the lab, for a date picker.
+DateTime labTime(DateTime time) => _inAddis(time);
 
 String timeOf(DateTime time) {
   final t = _inAddis(time);
@@ -117,6 +128,10 @@ String showRating(double value, ScaleSection section) =>
 
 String stateOf(SessionSummary session) {
   if (session.isRevealed) return 'Results are ready';
+  if (session.locked == 0 && !isDue(session.heldAt, DateTime.now())) return 'Planned';
+  if (session.waitsForCodes) {
+    return session.isHelper ? 'You put the codes on' : 'Waiting for the codes';
+  }
   final left = session.mineLeft ?? 0;
   if (left > 0) return 'You have ${plural(left, 'coffee')} to score';
   if (session.locked == session.expected) {

@@ -19,6 +19,7 @@ import '../widgets/photo_header.dart';
 import '../widgets/sheet_editor.dart';
 import '../widgets/table_ticker.dart';
 import 'clock.dart';
+import '../core/tables.dart';
 
 const _saveWords = {
   SaveStatus.saved: 'Saved',
@@ -370,7 +371,11 @@ class _Header extends StatelessWidget {
                       child: Text(code, style: number(48, color: Colors.white)),
                     ),
                     const SizedBox(height: 6),
-                    Text(session.name, style: const TextStyle(color: Palette.onDark)),
+                    Text(switch (session.coffees.firstWhere((c) => c.id == coffeeId).identity) {
+                      // At an open table the names are no secret.
+                      final identity? when session.kind == TableKind.open => identity.name,
+                      _ => session.name,
+                    }, style: const TextStyle(color: Palette.onDark)),
                     ?guide,
                   ],
                 ),

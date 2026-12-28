@@ -82,7 +82,7 @@ class HomeScreen extends StatelessWidget {
   );
 
   List<Widget> _all(Home home) {
-    final todos = home.todos(mayDecide: lab.member.isAdmin);
+    final todos = home.todos(mayDecide: lab.member.isAdmin, now: DateTime.now());
     final steps = home.steps;
     final hasLots = steps != null && steps.values.any((count) => count > 0);
     return [
@@ -127,6 +127,12 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _todo(Todo todo) => switch (todo) {
+    ToSwap(:final id, :final name) => LineRow(
+      icon: Icons.swap_horiz_rounded,
+      title: 'Put the codes on',
+      text: '$name. Nobody can score before that.',
+      onTap: () => _open(id),
+    ),
     ToScore(:final id, :final name, :final left) => LineRow(
       icon: Icons.edit_outlined,
       title: 'Score ${plural(left, 'coffee')}',
