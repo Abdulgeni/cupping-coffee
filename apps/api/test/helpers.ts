@@ -62,7 +62,7 @@ async function listen(app: Awaited<ReturnType<typeof createApp>>) {
   }
 }
 
-export async function testApp() {
+export async function testApp(options: { shareCva?: boolean } = {}) {
   const { client, queries, db } = await testDb();
   const env = {
     WEB_URL: WEB,
@@ -72,7 +72,7 @@ export async function testApp() {
   };
   const auth = createAuth(db, env, fakeGoogle);
   await new MembersService(db, auth).setOwner(OWNER);
-  const app = await createApp({ db, auth, webUrl: WEB }, { quiet: true });
+  const app = await createApp({ db, auth, webUrl: WEB, ...options }, { quiet: true });
   await listen(app);
   const base = await app.getUrl();
 

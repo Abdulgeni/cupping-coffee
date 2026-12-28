@@ -372,6 +372,23 @@ export const guestLink = pgTable(
   (t) => [index('guest_link_session_idx').on(t.sessionId)],
 );
 
+/** A link for a buyer to the report of one coffee. */
+export const reportLink = pgTable(
+  'report_link',
+  {
+    coffeeId: text('coffee_id')
+      .primaryKey()
+      .references(() => sessionCoffee.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    madeBy: text('made_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: time('expires_at').notNull(),
+  },
+  (t) => [index('report_link_by_idx').on(t.madeBy)],
+);
+
 export const scoreSheet = pgTable(
   'score_sheet',
   {

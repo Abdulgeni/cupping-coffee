@@ -24,6 +24,9 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Write "allowed" only after the SCA agreed that buyers may see CVA scores.
+      - key: CVA_SHARING
+        sync: false
       # Cloudflare stands before Render and writes the visitor's real address here.
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip

@@ -560,6 +560,39 @@ void main() {
       expect(find.textContaining('is left out by'), findsNothing);
     });
 
+    testWidgets('a judge sends a buyer a link to one coffee, and turns it off', (tester) async {
+      final server = FakeServer(role: 'judge')..isRevealed = true;
+      final phone = await signedIn(tester, server);
+      await tap(tester, 'Sessions');
+      await tap(tester, 'Friday 25 December table');
+      await tester.ensureVisible(find.text('Link for a buyer').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Link for a buyer').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('shows no scores'), findsOneWidget);
+      // Without internet nothing is made.
+      server.isOnline = false;
+      await tap(tester, 'Make a link');
+      expect(server.shared, isEmpty);
+      expect(find.byType(Notice), findsOneWidget);
+      server.isOnline = true;
+      await tap(tester, 'Make a link');
+      expect(server.shared, {'c1'});
+      await tap(tester, 'Send the link');
+      expect(phone.sharing.shared.single, contains('https://lab.test/report#secret-1'));
+      await tap(tester, 'Turn the link off');
+      await tap(tester, 'Turn off');
+      expect(server.shared, isEmpty);
+      expect(find.text('Make a link'), findsOneWidget);
+    });
+
+    testWidgets('a cupper gets no link for buyers', (tester) async {
+      await signedIn(tester, FakeServer()..isRevealed = true);
+      await tap(tester, 'Sessions');
+      await tap(tester, 'Friday 25 December table');
+      expect(find.text('Link for a buyer'), findsNothing);
+    });
+
     testWidgets('a cupper reads it and cannot change it', (tester) async {
       await signedIn(tester, FakeServer()..leftOut['hanna'] = 'Late');
       await tap(tester, 'Friday 25 December table');

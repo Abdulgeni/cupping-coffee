@@ -1,8 +1,9 @@
 import Link from 'next/link';
 
-export function Brand({ dark = false }: { dark?: boolean }) {
-  return (
-    <Link href="/" className="brand" data-dark={dark}>
+/** `isPlain` is for people without an account, who have no start page to go to. */
+export function Brand({ dark = false, isPlain = false }: { dark?: boolean; isPlain?: boolean }) {
+  const mark = (
+    <>
       <svg viewBox="0 0 100 100" width="48" height="48" aria-hidden="true">
         <defs>
           <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
@@ -22,6 +23,15 @@ export function Brand({ dark = false }: { dark?: boolean }) {
         </g>
       </svg>
       Addis Exporter
+    </>
+  );
+  return isPlain ? (
+    <span className="brand" data-dark={dark}>
+      {mark}
+    </span>
+  ) : (
+    <Link href="/" className="brand" data-dark={dark}>
+      {mark}
     </Link>
   );
 }

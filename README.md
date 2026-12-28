@@ -106,6 +106,21 @@ pnpm build       # production build
   the PDF and not the agreement. Everybody at the table reads who did it and why.
   `apps/api/src/sessions/blind.ts` holds this rule for every query.
 
+## A report link for buyers
+
+A judge or an admin can make a link to one revealed coffee, on its page on the website or in
+the app. The buyer opens it without an account and sees the flavors, the lot, the sample and
+the green beans, and can download the PDF. It names no cupper, no table and no other coffee.
+
+- The link is shown once and works for 90 days. A new link stops the old one, and it can be
+  turned off. It also stops when the person who made it leaves the team.
+- The page is live, so a later correction or a cupper left out changes what it shows.
+- Scores from the CVA form stay off the page and off its PDF. When the SCA has agreed, write
+  `allowed` as the value of `CVA_SHARING` under Environment in Render. Scores from the 2004
+  form are shown.
+- The PDF that the team downloads always has the scores. Ask the same question before sending
+  that one outside.
+
 ## Grading green beans
 
 - Judges and admins count the defects in 350 g of a lot, on the website or in the app. The 16

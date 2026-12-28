@@ -31,6 +31,7 @@ class ResultsView extends StatelessWidget {
     required this.onReport,
     this.onLot,
     this.onLeaveOut,
+    this.onShare,
   });
 
   final Results results;
@@ -44,6 +45,9 @@ class ResultsView extends StatelessWidget {
 
   /// Opens a lot. Null for people who do not see the lots.
   final void Function(String lotId)? onLot;
+
+  /// Opens the link for a buyer. Null for people who may not send one.
+  final void Function(String coffeeId, String name)? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,7 @@ class ResultsView extends StatelessWidget {
                   onTable: table.where((one) => one.id == coffee.id).firstOrNull,
                   onReport: onReport,
                   onLot: onLot,
+                  onShare: onShare,
                 ),
               if (notBlind.isNotEmpty)
                 Padding(
@@ -284,11 +289,13 @@ class _Row extends StatelessWidget {
     required this.onTable,
     required this.onReport,
     required this.onLot,
+    required this.onShare,
   });
 
   final CoffeeResult coffee;
   final Coffee? onTable;
   final LoadReport onReport;
+  final void Function(String coffeeId, String name)? onShare;
   final void Function(String lotId)? onLot;
   final List<ResultCupper> cuppers;
 
@@ -366,6 +373,15 @@ class _Row extends StatelessWidget {
                   name: pdfName(coffee.identity.name, 'cupping report'),
                   load: () => onReport(coffee.id),
                 ),
+              if (coffee.average != null)
+                if (onShare case final share?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: LinkButton(
+                      'Link for a buyer',
+                      onPressed: () => share(coffee.id, coffee.identity.name),
+                    ),
+                  ),
               if ((onLot, coffee.identity.lotId) case (final open?, final lotId?))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

@@ -13,6 +13,8 @@ const EnvSchema = z
     /** The header in which the host writes the visitor's real address. */
     CLIENT_IP_HEADER: z.preprocess(blankIsMissing, z.string().toLowerCase().optional()),
     MIGRATE_ON_START: z.stringbool().default(false),
+    /** Write "allowed" once the SCA agreed that buyers may see CVA scores. */
+    CVA_SHARING: z.preprocess(blankIsMissing, z.string().optional()),
     GOOGLE_CLIENT_ID: z.preprocess(blankIsMissing, z.string().optional()),
     GOOGLE_CLIENT_SECRET: z.preprocess(blankIsMissing, z.string().optional()),
   })

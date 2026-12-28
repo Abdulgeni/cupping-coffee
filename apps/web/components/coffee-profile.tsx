@@ -8,6 +8,7 @@ import {
 } from '@addis/contracts';
 import { findNote, noteColors, type Protocol } from '@addis/protocols';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { roastFacts } from '@/lib/roast-words';
 import { dateOf, plural } from '@/lib/words';
 import { Bowl } from './bowl';
@@ -24,6 +25,8 @@ type Props = {
   lotId: string | null;
   /** Where the PDF is. */
   report: string;
+  /** The link for a buyer, for judges and admins. */
+  share?: ReactNode;
 };
 
 export function CoffeeProfile({
@@ -34,6 +37,7 @@ export function CoffeeProfile({
   onTable,
   lotId,
   report,
+  share,
 }: Props) {
   const isBlind = (id: string) => cuppers.some((cupper) => cupper.id === id && cupper.isBlind);
   const nameOf = (id: string) => cuppers.find((cupper) => cupper.id === id)?.name ?? '';
@@ -77,6 +81,7 @@ export function CoffeeProfile({
             See the whole history of this lot
           </Link>
         )}
+        {counted > 0 && share}
       </section>
       <section>
         <h2>Profile</h2>

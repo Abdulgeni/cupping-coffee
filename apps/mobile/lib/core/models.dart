@@ -364,3 +364,24 @@ final class Results {
   /// Sheets that were opened again after their lock, in the order in which it happened.
   final List<Correction> corrections;
 }
+
+/// Whether a coffee has a link for a buyer.
+final class ShareState {
+  const ShareState({required this.withScores, this.madeBy, this.expiresAt});
+
+  factory ShareState.fromJson(Json json) {
+    final share = json['share'] as Json?;
+    return ShareState(
+      withScores: json['withScores'] as bool,
+      madeBy: share?['madeBy'] as String?,
+      expiresAt: share == null ? null : DateTime.parse(share['expiresAt'] as String),
+    );
+  }
+
+  /// False while the scores of the form stay in the lab.
+  final bool withScores;
+
+  /// Null when there is no link that works.
+  final String? madeBy;
+  final DateTime? expiresAt;
+}

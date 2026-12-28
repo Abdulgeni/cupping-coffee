@@ -60,6 +60,9 @@ final class FakeServer {
   final Map<String, String> guests = {};
   int links = 0;
 
+  /// Coffees that have a link for a buyer.
+  final Set<String> shared = {};
+
   /// Who the host left out, and why.
   final Map<String, String> leftOut = {};
 
@@ -326,6 +329,7 @@ final class FakeServer {
         200,
         headers: {'content-type': 'application/pdf'},
       ),
+      ['v1', 'sessions', 's1', 'coffees', final id, 'share'] => _sharing(request.method, id),
       ['v1', 'sessions', 's1'] => _json(detail),
       ['v1', 'sessions', 's1', 'results'] => _json(results),
       ['v1', 'sessions', 's1', 'swapped'] => _swap(),
@@ -391,6 +395,23 @@ final class FakeServer {
       'token': 'secret-$links',
       'link': 'https://lab.test/guest#secret-$links',
     }, 201);
+  }
+
+  http.Response _sharing(String method, String coffeeId) {
+    if (method == 'DELETE') {
+      shared.remove(coffeeId);
+      return http.Response('', 204);
+    }
+    if (method == 'POST') {
+      shared.add(coffeeId);
+      return _json({'link': 'https://lab.test/report#secret-${++links}'});
+    }
+    return _json({
+      'share': shared.contains(coffeeId)
+          ? {'madeBy': 'Abdu', 'expiresAt': '2027-03-28T08:00:00.000Z'}
+          : null,
+      'withScores': false,
+    });
   }
 
   http.Response _takeOff(String id) {

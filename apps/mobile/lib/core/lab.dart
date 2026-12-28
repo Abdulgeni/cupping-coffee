@@ -444,6 +444,35 @@ final class Lab {
     'There is no report for this coffee.',
   );
 
+  static String _share(String sessionId, String coffeeId) =>
+      '/v1/sessions/$sessionId/coffees/$coffeeId/share';
+
+  /// The link for a buyer of one coffee, as far as the server tells it. Never the link itself.
+  Future<({ShareState? share, String? problem})> shareState(
+    String sessionId,
+    String coffeeId,
+  ) async {
+    final answer = await api.get(_share(sessionId, coffeeId));
+    if (answer.data case final Json data when answer.ok) {
+      return (share: ShareState.fromJson(data), problem: null);
+    }
+    return (share: null, problem: problem(answer.status));
+  }
+
+  /// A new link. It is shown only this once, and the old one stops working.
+  Future<({String? link, String? problem})> makeShare(String sessionId, String coffeeId) async {
+    final answer = await api.send('POST', _share(sessionId, coffeeId));
+    if (answer.data case final Json data when answer.ok) {
+      return (link: data['link'] as String, problem: null);
+    }
+    return (link: null, problem: problem(answer.status));
+  }
+
+  Future<String?> removeShare(String sessionId, String coffeeId) async {
+    final answer = await api.send('DELETE', _share(sessionId, coffeeId));
+    return answer.ok ? null : problem(answer.status);
+  }
+
   /// The codes to print and put beside the bowls.
   Future<({Uint8List? pdf, String? problem})> cards(String sessionId) =>
       _pdf('/v1/sessions/$sessionId/cards', 'There are no cards for this table.');

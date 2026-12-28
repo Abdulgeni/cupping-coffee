@@ -38,6 +38,8 @@ export type ReportInput = {
   sample: SampleRoast | null;
   pouredAt: Date | null;
   revealedAt: Date;
+  /** False for a copy that leaves the building while its form may not. */
+  withScores: boolean;
 };
 
 const PAGE = { width: 595.28, height: 841.89, margin: 48 };
@@ -56,7 +58,7 @@ const day = new Intl.DateTimeFormat('en-GB', {
 
 /** One page about one coffee, for a buyer. It never names a cupper or another coffee. */
 export async function coffeeReport(input: ReportInput): Promise<Buffer> {
-  const { coffee, protocol, revealedAt } = input;
+  const { coffee, revealedAt } = input;
   const doc = new PDFDocument({
     size: 'A4',
     margin: 0,
@@ -78,15 +80,24 @@ export async function coffeeReport(input: ReportInput): Promise<Buffer> {
   header(doc, input);
   score(doc, input);
   profile(doc, input);
-  footer(doc, [
-    ...(input.sample ? describeSample(input.sample, input.pouredAt) : []),
-    ...(input.grading ? [describeGrading(input.grading)] : []),
-    `Code ${coffee.code}, cupped ${KIND_WORDS[input.kind]}. Results of ${day.format(revealedAt)}. Form: ${protocol.name}.`,
-    ...(input.recipe ? [`Each bowl: ${describeRecipe(input.recipe)}.`] : []),
-    'An internal score by the Addis Exporter panel. It is not an SCA or Q certificate.',
-  ]);
+  footer(doc, reportLines(input));
   doc.end();
   return done;
+}
+
+/** The small print: how the sample was made ready and cupped. */
+export function reportLines(input: ReportInput): string[] {
+  const { coffee, protocol, revealedAt, withScores } = input;
+  return [
+    ...(input.sample ? describeSample(input.sample, input.pouredAt) : []),
+    ...(input.grading ? [describeGrading(input.grading)] : []),
+    `Code ${coffee.code}, cupped ${KIND_WORDS[input.kind]}. Results of ${day.format(revealedAt)}.` +
+      (withScores ? ` Form: ${protocol.name}.` : ''),
+    ...(input.recipe ? [`Each bowl: ${describeRecipe(input.recipe)}.`] : []),
+    withScores
+      ? 'An internal score by the Addis Exporter panel. It is not an SCA or Q certificate.'
+      : 'By the Addis Exporter panel. This copy has no scores. It is not an SCA or Q certificate.',
+  ];
 }
 
 const KIND_WORDS: Record<TableKind, string> = {
@@ -163,13 +174,20 @@ function header(doc: Doc, { coffee, facts }: ReportInput) {
   });
 }
 
-function score(doc: Doc, { coffee, cuppers, kind }: ReportInput) {
-  const text = coffee.average.toFixed(2);
-  const { size } = fitText(doc, text, 'title', { width: 230, height: 102, from: 92, to: 60 });
-  line(doc, text, { x: LEFT - 3, y: 398, font: 'title', size, color: COLOR.espresso });
+function score(doc: Doc, { coffee, cuppers, kind, withScores }: ReportInput) {
   const blind = kind === 'open' ? '' : ' blind';
-  const by =
-    cuppers === 1 ? `Scored${blind} by one cupper` : `Average of ${cuppers}${blind} cuppers`;
+  const one = `${withScores ? 'Scored' : 'Tasted'}${blind} by one cupper`;
+  const many = withScores
+    ? `Average of ${cuppers}${blind} cuppers`
+    : `Tasted${blind} by ${cuppers} cuppers`;
+  const by = cuppers === 1 ? one : many;
+  if (withScores) {
+    const text = coffee.average.toFixed(2);
+    const { size } = fitText(doc, text, 'title', { width: 230, height: 102, from: 92, to: 60 });
+    line(doc, text, { x: LEFT - 3, y: 398, font: 'title', size, color: COLOR.espresso });
+  } else {
+    line(doc, 'In the cup', { x: LEFT, y: 392, font: 'title', size: 30, color: COLOR.espresso });
+  }
   const small = { x: LEFT, font: 'text', size: 12, color: COLOR.muted } as const;
   line(doc, by, { ...small, y: 424 });
   line(doc, `${coffee.cups.clean} of ${coffee.cups.total} cups clean and even`, {
@@ -194,7 +212,30 @@ function score(doc: Doc, { coffee, cuppers, kind }: ReportInput) {
   });
 }
 
-function profile(doc: Doc, { coffee, protocol }: ReportInput) {
+/** Without scores, only how strong each part is. That is a description and not a mark. */
+function strengths(doc: Doc, { coffee, protocol }: ReportInput) {
+  const found = protocol.sections.flatMap((section) => {
+    const strength = coffee.described?.strengths[section.id as Strength];
+    return strength === undefined ? [] : [{ label: section.label, strength }];
+  });
+  if (found.length === 0) return;
+  const track = { x: 150, width: RIGHT - 150 };
+  line(doc, 'How strong', { x: LEFT, y: 490, font: 'title', size: 22, color: COLOR.espresso });
+  found.forEach(({ label, strength }, index) => {
+    const y = 520 + index * 26;
+    const long = Math.max(8, (track.width * strength) / MAX_STRENGTH);
+    line(doc, label, { x: LEFT, y, font: 'text', size: 12, color: COLOR.espresso });
+    doc.roundedRect(track.x, y - 8, track.width, 8, 4).fill(COLOR.line);
+    doc.roundedRect(track.x, y - 8, long, 8, 4).fill(COLOR.goldDark);
+  });
+  const y = 520 + found.length * 26;
+  const legend = `From 0 to ${MAX_STRENGTH}. Strong is not better.`;
+  line(doc, legend, { x: track.x, y, font: 'text', size: 9.5, color: COLOR.muted });
+}
+
+function profile(doc: Doc, input: ReportInput) {
+  const { coffee, protocol } = input;
+  if (!input.withScores) return strengths(doc, input);
   const scales = protocol.sections.filter((section) => section.kind === 'scale');
   const top = 520;
   const step = Math.min(26, 208 / scales.length);

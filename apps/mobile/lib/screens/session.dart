@@ -16,6 +16,7 @@ import '../widgets/rows.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
 import 'ask_correction.dart';
+import 'buyer.dart';
 import 'clock.dart';
 import 'guests.dart';
 import 'leave_out.dart';
@@ -176,6 +177,7 @@ class _SessionScreenState extends State<SessionScreen> {
             onReport: (coffeeId) => widget.lab.report(session.id, coffeeId),
             onLot: widget.lab.member.maySetTable ? _openLot : null,
             onLeaveOut: session.isHost ? _leaveOut : null,
+            onShare: widget.lab.member.maySetTable ? _share : null,
           ),
         ],
         null => [
@@ -208,6 +210,18 @@ class _SessionScreenState extends State<SessionScreen> {
       ]),
     ];
   }
+
+  Future<void> _share(String coffeeId, String coffee) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => BuyerScreen(
+        lab: widget.lab,
+        sessionId: widget.sessionId,
+        coffeeId: coffeeId,
+        coffee: coffee,
+      ),
+    ),
+  );
 
   Future<void> _guests() => Navigator.push(
     context,

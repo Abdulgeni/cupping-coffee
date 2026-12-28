@@ -3229,3 +3229,94 @@ a.form-card:hover {
   grid-template-columns: 1fr auto;
   align-items: center;
 }
+
+/* The link for a buyer, under the score of a coffee. */
+.share {
+  justify-self: stretch;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.share h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+.share p {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.share .secret-link {
+  margin: 0 0 16px;
+  padding: 18px;
+}
+.share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.share-buttons + .hint {
+  margin: 12px 0 0;
+}
+
+/* The page of a buyer. */
+.shared-brand {
+  padding: 16px clamp(20px, 5vw, 72px);
+}
+.shared-wait {
+  min-height: 60vh;
+}
+.shared .coffee h2 {
+  margin: 0 0 12px;
+  font-size: 1.75rem;
+}
+.shared .coffee-score .button {
+  margin-top: 28px;
+}
+.shared-facts,
+.shared-profile {
+  margin: 0 0 40px;
+  padding: 0;
+  list-style: none;
+}
+.shared-facts li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.shared-words {
+  margin: 0 0 40px;
+  font-size: 1.125rem;
+}
+.shared-profile li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.shared-profile i {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--line);
+}
+.shared-profile b {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #a8692a;
+}
+.shared-profile strong {
+  text-align: right;
+}
+.shared-small {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.shared-small p {
+  margin: 0 0 8px;
+}

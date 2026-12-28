@@ -239,6 +239,13 @@ describe('a guest', () => {
     const answer = await t.call('GET', '/v1/me', undefined, 'addis-guest=nothing');
     expect(answer.status).toBe(401);
   });
+
+  it('still gets in with a good link after many wrong ones', async () => {
+    const guest = await guestOf((await set({})).id, 'Liya');
+    for (let i = 0; i < 101; i++) await enter(`${i}`.padEnd(43, 'x'));
+    expect((await enter('y'.repeat(43))).status).toBe(429);
+    expect((await enter(guest.token)).status).toBe(200);
+  });
 });
 
 describe('leaving a cupper out', () => {

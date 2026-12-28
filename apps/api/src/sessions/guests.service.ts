@@ -71,29 +71,29 @@ export class GuestsService {
     return found?.sessionId ?? null;
   }
 
-  /** Opens the table of a link. Wrong links are counted, and too many are refused for a while. */
+  /**
+   * Opens the table of a link. Wrong links are counted, and too many are refused for a while.
+   * A good link always opens, so nobody can shut the guests out by guessing.
+   */
   async enter(token: string): Promise<GuestTable> {
-    const now = Date.now();
-    const [wrong] = await this.db
-      .select({ count: rateLimit.count, last: rateLimit.lastRequest })
-      .from(rateLimit)
-      .where(eq(rateLimit.key, WRONG_KEY));
-    if (wrong && wrong.count >= MAX_WRONG && wrong.last > now - WINDOW_MS) {
-      throw new HttpException('Too many wrong links. Try again in ten minutes.', 429);
-    }
     const guest = await this.find(token);
     if (guest) return { sessionId: guest.sessionId };
+    const now = Date.now();
     const isOver = sql`${rateLimit.lastRequest} < ${now - WINDOW_MS}`;
-    await this.db
+    const [wrong] = await this.db
       .insert(rateLimit)
       .values({ id: randomUUID(), key: WRONG_KEY, count: 1, lastRequest: now })
       .onConflictDoUpdate({
         target: rateLimit.key,
         set: {
           count: sql`case when ${isOver} then 1 else ${rateLimit.count} + 1 end`,
-          lastRequest: now,
+          lastRequest: sql`case when ${isOver} then ${now} else ${rateLimit.lastRequest} end`,
         },
-      });
+      })
+      .returning({ count: rateLimit.count });
+    if (wrong && wrong.count > MAX_WRONG) {
+      throw new HttpException('Too many wrong links. Try again in ten minutes.', 429);
+    }
     throw new NotFoundException('This link does not work. Ask the host for a new one.');
   }
 

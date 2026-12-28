@@ -112,7 +112,8 @@ describe('a double-blind table', () => {
     const half = JSON.stringify(nameTags);
     for (const { id: coffeeId, code } of coffees) {
       expect(half).not.toContain(coffeeId);
-      expect(half).not.toContain(code);
+      // As a whole value: three digits can turn up inside a random id by chance.
+      expect(half).not.toContain(`"${code}"`);
     }
     const { codeTags } = await see(id, helper);
     expect(codeTags?.map(({ tag }) => tag)).toEqual(['A', 'B', 'C']);
@@ -121,7 +122,7 @@ describe('a double-blind table', () => {
     );
     // Not in the list of tables, and not on the first screen either.
     for (const path of ['/v1/home', '/v1/sessions']) {
-      expect(await raw(path, host)).not.toContain(codeTags?.[0]?.code);
+      expect(await raw(path, host)).not.toContain(`"${codeTags?.[0]?.code}"`);
     }
   });
 

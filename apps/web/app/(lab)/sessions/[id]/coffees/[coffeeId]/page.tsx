@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { CoffeeProfile } from '@/components/coffee-profile';
 import { PageTop } from '@/components/page-top';
-import { getResults, getSession, requireMember } from '@/lib/api';
+import { ShareReport } from '@/components/share-report';
+import { getResults, getSession, getShare, requireMember } from '@/lib/api';
 import { describeCoffee } from '@/lib/words';
 import spoons from '@/photos/spoons.jpg';
 
@@ -20,6 +21,8 @@ export default async function CoffeePage({ params }: Props) {
   const { coffees, cuppers } = await getResults(id);
   const coffee = coffees.find((c) => c.id === coffeeId);
   if (!coffee) notFound();
+  const mayShare = member.role !== 'cupper' && coffee.average !== null;
+  const share = mayShare ? await getShare(id, coffeeId) : null;
   return (
     <main>
       <PageTop
@@ -37,6 +40,7 @@ export default async function CoffeePage({ params }: Props) {
         onTable={session.coffees.find((c) => c.id === coffeeId)}
         lotId={member.role === 'cupper' ? null : coffee.identity.lotId}
         report={`/api/v1${home}/coffees/${encodeURIComponent(coffeeId)}/report`}
+        share={share && <ShareReport sessionId={id} coffeeId={coffeeId} state={share} />}
       />
     </main>
   );

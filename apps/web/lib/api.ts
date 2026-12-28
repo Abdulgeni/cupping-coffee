@@ -25,6 +25,8 @@ import {
   SessionPageSchema,
   type SessionResults,
   SessionResultsSchema,
+  type ShareState,
+  ShareStateSchema,
 } from '@addis/contracts';
 import { type Protocol, ProtocolPageSchema, ProtocolSchema } from '@addis/protocols';
 import { headers } from 'next/headers';
@@ -87,6 +89,11 @@ export const getSession = (id: string): Promise<SessionDetail | null> =>
   find(`/v1/sessions/${encodeURIComponent(id)}`, SessionDetailSchema);
 export const getResults = (id: string): Promise<SessionResults> =>
   read(`/v1/sessions/${encodeURIComponent(id)}/results`, SessionResultsSchema);
+export const getShare = (id: string, coffeeId: string): Promise<ShareState> =>
+  read(
+    `/v1/sessions/${encodeURIComponent(id)}/coffees/${encodeURIComponent(coffeeId)}/share`,
+    ShareStateSchema,
+  );
 export const getLot = (id: string): Promise<LotDetail | null> =>
   find(`/v1/lots/${encodeURIComponent(id)}`, LotDetailSchema);
 export const listLots = (query: Record<string, string>): Promise<LotPage> =>

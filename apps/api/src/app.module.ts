@@ -19,7 +19,10 @@ import { MembersController } from './members/members.controller.js';
 import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
 import { LabelsController } from './reports/labels.controller.js';
+import { ReportService } from './reports/report.service.js';
 import { ReportsController } from './reports/reports.controller.js';
+import { SharedReportController, SharesController } from './reports/shares.controller.js';
+import { SharesService } from './reports/shares.service.js';
 import { SheetsController } from './reports/sheets.controller.js';
 import { ScoresController } from './scores.controller.js';
 import { ClockController } from './sessions/clock.controller.js';
@@ -30,18 +33,20 @@ import { GuestEntryController, GuestsController } from './sessions/guests.contro
 import { GuestsService } from './sessions/guests.service.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
-import { AUTH, DB, WEB_URL } from './tokens.js';
+import { AUTH, DB, SHARE_CVA, WEB_URL } from './tokens.js';
 
 export type AppParts = {
   db: Db;
   auth: Auth;
   /** The address that people open, for the links in printed codes. */
   webUrl: string;
+  /** True once the SCA agreed that CVA scores may be shown to buyers. */
+  shareCva?: boolean;
 };
 
 @Module({})
 export class AppModule {
-  static with({ db, auth, webUrl }: AppParts): DynamicModule {
+  static with({ db, auth, webUrl, shareCva = false }: AppParts): DynamicModule {
     return {
       module: AppModule,
       controllers: [
@@ -60,12 +65,15 @@ export class AppModule {
         ReportsController,
         ScoresController,
         SessionsController,
+        SharedReportController,
+        SharesController,
         SheetsController,
       ],
       providers: [
         { provide: DB, useValue: db },
         { provide: AUTH, useValue: auth },
         { provide: WEB_URL, useValue: webUrl },
+        { provide: SHARE_CVA, useValue: shareCva },
         { provide: APP_GUARD, useClass: SessionGuard },
         AgreementService,
         ClockService,
@@ -78,7 +86,9 @@ export class AppModule {
         LotsService,
         RoastsService,
         MembersService,
+        ReportService,
         SessionsService,
+        SharesService,
       ],
     };
   }
