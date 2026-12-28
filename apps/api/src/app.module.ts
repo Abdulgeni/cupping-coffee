@@ -5,6 +5,8 @@ import { AgreementService } from './agreement/agreement.service.js';
 import type { Auth } from './auth/auth.js';
 import { SessionGuard } from './auth/guard.js';
 import type { Db } from './db/client.js';
+import { FormsController } from './forms/forms.controller.js';
+import { FormsService } from './forms/forms.service.js';
 import { HealthController } from './health.controller.js';
 import { HomeController } from './home/home.controller.js';
 import { HomeService } from './home/home.service.js';
@@ -53,6 +55,7 @@ export class AppModule {
         AgreementController,
         ClockController,
         CorrectionsController,
+        FormsController,
         GuestEntryController,
         GuestsController,
         HealthController,
@@ -80,6 +83,7 @@ export class AppModule {
         CorrectionsService,
         DecisionsService,
         EcxService,
+        FormsService,
         GradingsService,
         GuestsService,
         HomeService,

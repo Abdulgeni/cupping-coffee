@@ -14,7 +14,12 @@ export function menuFor(role: Role): { main: MenuItem[]; rest: MenuItem[] } {
     ],
     rest: [
       { href: '/panel', name: isCupper ? 'My agreement' : 'Panel agreement', icon: 'panel' },
-      ...(role === 'admin' ? [{ href: '/team', name: 'Team', icon: 'team' } as const] : []),
+      ...(role === 'admin'
+        ? ([
+            { href: '/team', name: 'Team', icon: 'team' },
+            { href: '/forms', name: 'Your own forms', icon: 'score' },
+          ] as const)
+        : []),
       { href: '/standards', name: 'Forms and standards', icon: 'standards' },
     ],
   };

@@ -17,13 +17,7 @@ import {
   type SessionResults,
   tagsFor,
 } from '@addis/contracts';
-import {
-  findProtocol,
-  InvalidSheetError,
-  type Protocol,
-  type Sheet,
-  scoreSheet,
-} from '@addis/protocols';
+import { InvalidSheetError, type Protocol, type Sheet, scoreSheet } from '@addis/protocols';
 import {
   BadRequestException,
   ConflictException,
@@ -60,6 +54,7 @@ import {
   scoreSheet as sheets,
   user,
 } from '../db/schema.js';
+import { type FormBook, FormsService } from '../forms/forms.service.js';
 import { RoastsService } from '../lots/roasts.service.js';
 import { DB } from '../tokens.js';
 import { isPartOf } from './blind.js';
@@ -122,8 +117,11 @@ function shuffled<T>(items: readonly T[]): T[] {
   return result;
 }
 
-function protocolOf(session: Pick<SessionRow, 'protocolId' | 'protocolVersion'>): Protocol {
-  const protocol = findProtocol(session.protocolId, session.protocolVersion);
+function protocolOf(
+  forms: FormBook,
+  session: Pick<SessionRow, 'protocolId' | 'protocolVersion'>,
+): Protocol {
+  const protocol = forms.find(session.protocolId, session.protocolVersion);
   if (!protocol) throw new Error(`Form ${session.protocolId} is missing`);
   return protocol;
 }
@@ -142,11 +140,15 @@ export class SessionsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(RoastsService) private readonly roasts: RoastsService,
+    @Inject(FormsService) private readonly forms: FormsService,
   ) {}
 
   async create(input: NewSession, host: Member): Promise<{ id: string }> {
-    const protocol = findProtocol(input.protocolId);
-    if (!protocol) throw new BadRequestException('This form does not exist');
+    const forms = await this.forms.book();
+    const protocol = forms.find(input.protocolId);
+    if (!protocol || forms.isRetired(input.protocolId)) {
+      throw new BadRequestException('This form does not exist');
+    }
     if (input.describes && !canDescribe(protocol)) {
       throw new BadRequestException('This form cannot be described');
     }
@@ -349,7 +351,7 @@ export class SessionsService {
             }))
           : null,
       codeTags: isTagged && helper?.isMe ? tagged.map(({ tag, code }) => ({ tag, code })) : null,
-      protocol: protocolOf(session),
+      protocol: protocolOf(await this.forms.book(), session),
       recipe: session.recipe,
       describes: session.describes,
       coffees: coffees.map(({ id: coffeeId, code, name, origin, process, lotId, pouredAt }) => ({
@@ -389,9 +391,11 @@ export class SessionsService {
 
   /** Saves an unfinished or finished sheet. Sending the same save twice is safe. */
   async save(id: string, coffeeId: string, member: Member, input: SaveSheet): Promise<SavedSheet> {
+    // Read before the transaction. A version that a table uses never changes.
+    const forms = await this.forms.book();
     return this.db.transaction(async (tx) => {
       const { session, current } = await this.openSheet(tx, id, coffeeId, member);
-      const protocol = protocolOf(session);
+      const protocol = protocolOf(forms, session);
       check(protocol, input.sheet);
       const { sheet, notes, description } = input;
       if (description && !session.describes) {
@@ -434,11 +438,12 @@ export class SessionsService {
 
   /** Makes a sheet final. Locking it again gives the same answer. */
   async lock(id: string, coffeeId: string, member: Member, revision: number): Promise<LockedSheet> {
+    const forms = await this.forms.book();
     return this.db.transaction(async (tx) => {
       const { session, current } = await this.openSheet(tx, id, coffeeId, member, true);
       if (current?.total != null) return { total: current.total };
       if (!current || current.revision !== revision) throw stale();
-      const score = check(protocolOf(session), current.sheet);
+      const score = check(protocolOf(forms, session), current.sheet);
       if (score.status !== 'complete') {
         throw new UnprocessableEntityException(`Not finished: ${score.missing.join(', ')}`);
       }

@@ -7,6 +7,7 @@ import type {
   Grade,
   Green,
   LotVerdict,
+  OwnFormContent,
   Process,
   Recipe,
   Roast,
@@ -442,4 +443,21 @@ export const correction = pgTable(
     index('correction_opened_by_idx').on(t.openedBy),
     uniqueIndex('correction_waiting_idx').on(t.sheetId).where(sql`${t.openedAt} is null`),
   ],
+);
+
+/**
+ * The forms that the lab made. Every version stays, because tables point at it, and a
+ * form that is no longer wanted is only retired.
+ */
+export const labForm = pgTable(
+  'lab_form',
+  {
+    id: text('id').notNull(),
+    version: integer('version').notNull(),
+    content: jsonb('content').$type<OwnFormContent>().notNull(),
+    madeBy: text('made_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: time('created_at').defaultNow().notNull(),
+    retiredAt: time('retired_at'),
+  },
+  (t) => [primaryKey({ columns: [t.id, t.version] }), index('lab_form_made_by_idx').on(t.madeBy)],
 );

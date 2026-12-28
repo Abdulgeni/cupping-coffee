@@ -11,7 +11,6 @@ import type {
   NewLot,
   Step,
 } from '@addis/contracts';
-import { findProtocol } from '@addis/protocols';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   and,
@@ -40,6 +39,7 @@ import {
   sessionCoffee,
   sessionCupper,
 } from '../db/schema.js';
+import { FormsService } from '../forms/forms.service.js';
 import { isBlindScore, isRevealed } from '../sessions/blind.js';
 import { profileOf, summarize } from '../sessions/results.js';
 import { DB } from '../tokens.js';
@@ -97,6 +97,7 @@ export class LotsService {
     @Inject(EcxService) private readonly ecx: EcxService,
     @Inject(RoastsService) private readonly roasts: RoastsService,
     @Inject(DecisionsService) private readonly decisions: DecisionsService,
+    @Inject(FormsService) private readonly forms: FormsService,
   ) {}
 
   /** Always seven queries, however many lots there are. */
@@ -187,12 +188,13 @@ export class LotsService {
           isBlindScore,
         ),
       );
+    const forms = await this.forms.book();
     return {
       lots: chosen.map((one) => {
         const own = tables.filter((row) => row.coffeeId === one.latest?.coffeeId);
         const [first] = own;
         if (!first) return { ...one, cup: null };
-        const form = findProtocol(first.protocolId, first.protocolVersion);
+        const form = forms.find(first.protocolId, first.protocolVersion);
         return {
           ...one,
           cup: {
@@ -305,6 +307,7 @@ export class LotsService {
       .orderBy(desc(cuppingSession.revealedAt), asc(sessionCoffee.id))
       .limit(HISTORY);
     const sheets = await this.blindSheets(coffees.map((coffee) => coffee.id));
+    const forms = await this.forms.book();
     return {
       ...toLot(found),
       gradings: await this.gradings.of(id),
@@ -316,7 +319,7 @@ export class LotsService {
         const counted = sheets.filter((sheet) => sheet.coffeeId === coffeeId);
         const mayOpen =
           member.role === 'admin' || session.hostId === member.id || cupperId !== null;
-        const form = findProtocol(session.protocolId, session.protocolVersion);
+        const form = forms.find(session.protocolId, session.protocolVersion);
         return {
           coffeeId,
           sessionId: mayOpen ? session.id : null,

@@ -1,9 +1,9 @@
 import { type Agreement, type Member, MIN_SHARED_COFFEES } from '@addis/contracts';
-import { protocols } from '@addis/protocols';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, count, eq, gt, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { cuppingSession, scoreSheet, sessionCoffee, user } from '../db/schema.js';
+import { FormsService } from '../forms/forms.service.js';
 import { isBlindScore, isRevealed } from '../sessions/blind.js';
 import { DB } from '../tokens.js';
 
@@ -11,7 +11,10 @@ const DAYS = 180;
 
 @Injectable()
 export class AgreementService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(FormsService) private readonly forms: FormsService,
+  ) {}
 
   /**
    * Compares every cupper with the average of the others on the same coffee. Their own
@@ -60,8 +63,9 @@ export class AgreementService {
       .groupBy(shared.protocolId, user.id, user.name)
       .orderBy(asc(user.name), asc(user.id));
 
+    const book = await this.forms.book();
     return {
-      forms: protocols.flatMap(({ id: protocolId, name }) => {
+      forms: book.all().flatMap(({ id: protocolId, name }) => {
         const cuppers = rows
           .filter((row) => row.protocolId === protocolId)
           .map(({ id, name, coffees, lean, distance }) => {

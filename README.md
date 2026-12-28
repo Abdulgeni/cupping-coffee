@@ -121,6 +121,16 @@ the green beans, and can download the PDF. It names no cupper, no table and no o
 - The PDF that the team downloads always has the scores. Ask the same question before sending
   that one outside.
 
+## Your own scoring forms
+
+An admin makes them on the website under **More**, then **Your own forms**: up to 12 parts
+on one scale, up to 3 checks on each cup, and 1 to 10 cups. The score is out of 100. A change
+makes a new version, and a session keeps the version it was set with. A form that is no
+longer used is only retired. The phone app needs no update.
+
+Going back to the version before this one: sessions that were set with a form of your own
+cannot be opened there. Nothing is lost, and they open again after the next update.
+
 ## Grading green beans
 
 - Judges and admins count the defects in 350 g of a lot, on the website or in the app. The 16

@@ -19,6 +19,8 @@ import {
   type MemberPage,
   MemberPageSchema,
   MemberSchema,
+  type OwnForm,
+  OwnFormsSchema,
   type SessionDetail,
   SessionDetailSchema,
   type SessionPage,
@@ -82,6 +84,9 @@ async function find<T>(path: string, schema: { parse: (data: unknown) => T }): P
   if (!response.ok) throw new Error(`The API answered ${response.status} for ${path}`);
   return schema.parse(await response.json());
 }
+
+export const listOwnForms = async (): Promise<OwnForm[]> =>
+  (await read('/v1/forms', OwnFormsSchema)).forms;
 
 export const getProtocol = (id: string): Promise<Protocol | null> =>
   find(`/v1/protocols/${encodeURIComponent(id)}`, ProtocolSchema);

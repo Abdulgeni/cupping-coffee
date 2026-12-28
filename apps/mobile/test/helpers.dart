@@ -15,6 +15,8 @@ dynamic readJson(String path) => jsonDecode(File(path).readAsStringSync());
 const _forms = '../../packages/protocols/src/data';
 final cva = readJson('$_forms/cva-affective.v1.json') as Json;
 final sca = readJson('$_forms/sca-2004.v1.json') as Json;
+/// A form that a lab made, as the server sends it.
+final house = (readJson('../../packages/contracts/test/forms.json') as Json)['protocol'] as Json;
 final flavors = Flavors.fromJson(readJson('assets/flavors.json') as List<dynamic>);
 
 /// Keeps the login in memory, like the phone keeps it in its vault.

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Comparison } from '@/components/comparison';
 import { PageTop } from '@/components/page-top';
-import { compareLots, listProtocols, requireMember } from '@/lib/api';
+import { compareLots, getProtocol, listProtocols, requireMember } from '@/lib/api';
 import { many, type Search } from '@/lib/search';
 import photo from '@/photos/lots.jpg';
 
@@ -17,6 +17,11 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const found = chosen.success
     ? await Promise.all([compareLots(chosen.data.ids), listProtocols()])
     : null;
+  // A form that is no longer used is not in the list, and its lots are still compared.
+  const used = new Set(found?.[0]?.lots.flatMap((lot) => lot.cup?.form.id ?? []));
+  const retired = await Promise.all(
+    [...used].filter((id) => !found?.[1].some((form) => form.id === id)).map(getProtocol),
+  );
   if (found && !found[0]) notFound();
   return (
     <main>
@@ -28,7 +33,10 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
       />
       <div className="page">
         {found?.[0] ? (
-          <Comparison lots={found[0].lots} protocols={found[1]} />
+          <Comparison
+            lots={found[0].lots}
+            protocols={[...found[1], ...retired.flatMap((form) => form ?? [])]}
+          />
         ) : (
           <div className="notice">
             <p>Choose at least two lots, and at most {MOST_COMPARED}.</p>

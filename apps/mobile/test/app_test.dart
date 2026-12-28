@@ -110,6 +110,27 @@ void main() {
     expect(find.textContaining('Abdu set this table'), findsOneWidget);
   });
 
+  testWidgets('scores with a form that the lab made, also with large letters', (tester) async {
+    final server = FakeServer(protocol: house);
+    await signedIn(tester, server, textScale: 2);
+    await openScoring(tester);
+    expect(find.text('5 left to rate'), findsOneWidget);
+    for (final part in ['Fragrance', 'Flavor', 'Acidity', 'Body', 'Overall']) {
+      // The first of the two is the small tile, so the second tap chooses the part.
+      await tester.ensureVisible(find.text(part).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(part).first);
+      await tester.pumpAndSettle();
+      await tap(tester, '8');
+      await tap(tester, '.50');
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('86.50'), findsOneWidget);
+    expect(server.sheets['c1']!['sheet']['protocolId'], 'own-test-form');
+    expect(tester.takeException(), isNull);
+  });
+
   Future<void> type(WidgetTester tester, String label, String text, {int at = 0}) async {
     final field = find.descendant(
       of: find.widgetWithText(Labelled, label).at(at),
