@@ -24,16 +24,29 @@ Color colorOf(String hex) => Color(0xff000000 | int.parse(hex.substring(1), radi
 TextStyle title(double size, {Color color = Palette.espresso}) =>
     TextStyle(fontFamily: 'Marcellus', fontSize: size, height: 1.08, color: color);
 
+/// For scores, codes and counts: letters of the same width, and a 0 that is no O.
+TextStyle number(double size, {Color color = Palette.espresso}) => TextStyle(
+  fontFamily: 'InstrumentSans',
+  fontSize: size,
+  height: 1.08,
+  letterSpacing: size * -0.03,
+  fontWeight: FontWeight.w600,
+  color: color,
+);
+
 const bold = TextStyle(fontWeight: FontWeight.w600);
 const quiet = TextStyle(color: Palette.muted);
 
 /// The space at both sides of every screen.
 const gap = 20.0;
 
+/// The corners of everything that is pressed or filled in.
+const corners = BorderRadius.all(Radius.circular(12));
+
 ThemeData buildTheme() {
   const border = OutlineInputBorder(
-    borderRadius: BorderRadius.all(Radius.circular(8)),
-    borderSide: BorderSide(color: Palette.muted),
+    borderRadius: BorderRadius.all(Radius.circular(10)),
+    borderSide: BorderSide(color: Color(0xffa98f76)),
   );
   return ThemeData(
     fontFamily: 'InstrumentSans',
@@ -57,7 +70,7 @@ ThemeData buildTheme() {
       border: border,
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
         borderSide: BorderSide(color: Palette.goldDark, width: 2),
       ),
     ),

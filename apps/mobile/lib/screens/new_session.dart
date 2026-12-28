@@ -153,7 +153,7 @@ class _NewSessionScreenState extends State<NewSessionScreen> {
   );
 
   List<Widget> _coffees() => [
-    Semantics(header: true, child: Text('Coffees', style: title(34))),
+    Semantics(header: true, child: Text('Coffees', style: title(26))),
     const SizedBox(height: 6),
     const Text(
       'Only you see these names until the reveal. Cuppers see codes. '

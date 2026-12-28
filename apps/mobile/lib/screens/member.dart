@@ -118,7 +118,7 @@ class _MemberScreenState extends State<MemberScreen> {
   );
 
   List<Widget> _roles() => [
-    Semantics(header: true, child: Text('Role', style: title(34))),
+    Semantics(header: true, child: Text('Role', style: title(26))),
     const SizedBox(height: 8),
     for (final MapEntry(key: id, value: words) in roles.entries)
       ChoiceRow(
@@ -144,7 +144,7 @@ class _MemberScreenState extends State<MemberScreen> {
   ];
 
   List<Widget> _password() => [
-    Semantics(header: true, child: Text('Forgot the password?', style: title(34))),
+    Semantics(header: true, child: Text('Forgot the password?', style: title(26))),
     const SizedBox(height: 8),
     if (_link case final link?) ...[
       const SizedBox(height: 8),

@@ -62,6 +62,13 @@ String timeOf(DateTime time) {
   return '${two(t.hour)}:${two(t.minute)}';
 }
 
+/// By the clock of the lab in Addis Ababa.
+String greetingAt(DateTime time) => switch (_inAddis(time).hour) {
+  >= 5 && < 12 => 'Good morning',
+  >= 12 && < 18 => 'Good afternoon',
+  _ => 'Good evening',
+};
+
 /// 7,200 and 10.8, the way buyers write them.
 String amount(num value) {
   final whole = value.truncate();

@@ -79,7 +79,7 @@ export function EcxForm({ lotId, start, from, source }: Props) {
     const answer = await send('POST', `/v1/lots/${lotId}/ecx`, body);
     if (!answer.ok) return setState({ busy: false, error: problem(answer.status) });
     keepDraft(lotId, from, null);
-    router.push(`/lots/${lotId}`);
+    router.push(`/lots/${lotId}?part=ecx`);
     router.refresh();
   };
 

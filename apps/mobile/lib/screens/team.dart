@@ -103,11 +103,11 @@ class _TeamScreenState extends State<TeamScreen> {
                   children: [
                     ..._inviteForm(),
                     const SizedBox(height: 44),
-                    Semantics(header: true, child: Text('In the lab', style: title(34))),
+                    Semantics(header: true, child: Text('In the lab', style: title(26))),
                     const SizedBox(height: 12),
                     ..._people(),
                     const SizedBox(height: 40),
-                    Semantics(header: true, child: Text('Waiting to join', style: title(34))),
+                    Semantics(header: true, child: Text('Waiting to join', style: title(26))),
                     const SizedBox(height: 12),
                     ..._waiting(),
                   ],
@@ -121,7 +121,7 @@ class _TeamScreenState extends State<TeamScreen> {
   );
 
   List<Widget> _inviteForm() => [
-    Semantics(header: true, child: Text('Invite someone', style: title(34))),
+    Semantics(header: true, child: Text('Invite someone', style: title(26))),
     const SizedBox(height: 16),
     Labelled(
       'Email',

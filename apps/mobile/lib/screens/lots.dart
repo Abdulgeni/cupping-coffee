@@ -1,29 +1,41 @@
 import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Step;
 
 import '../app.dart';
 import '../core/api.dart';
-import '../core/decision.dart';
 import '../core/lab.dart';
 import '../core/loader.dart';
 import '../core/lot.dart';
 import '../core/lots.dart';
+import '../core/steps.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
-import '../widgets/choices.dart';
 import '../widgets/controls.dart';
-import '../widgets/decision_card.dart';
 import '../widgets/freshness.dart';
 import '../widgets/photo_header.dart';
+import '../widgets/rows.dart';
+import '../widgets/step_marks.dart';
 import 'lot.dart';
 import 'lot_form.dart';
 
 /// The coffee lots. It also works as a list to choose one lot from.
 class LotsScreen extends StatefulWidget {
-  const LotsScreen({super.key, required this.lab, this.isChoosing = false});
+  const LotsScreen({
+    super.key,
+    required this.lab,
+    this.isChoosing = false,
+    this.isPlace = false,
+    this.step,
+  });
 
   final Lab lab;
+
+  /// One of the places in the menu, so there is no way back.
+  final bool isPlace;
+
+  /// Starts with the lots that wait for this step.
+  final Step? step;
 
   /// Gives the chosen [Lot] back to the screen before this one.
   final bool isChoosing;
@@ -35,6 +47,7 @@ class LotsScreen extends StatefulWidget {
 class _LotsScreenState extends State<LotsScreen> {
   final _find = TextEditingController();
   bool _isAway = false;
+  late Step? _step = widget.step;
 
   Lots get _lots => widget.lab.lots;
   Loader<LotPage> get _loader => _isAway ? _lots.putAway : _lots.inStore;
@@ -53,8 +66,12 @@ class _LotsScreenState extends State<LotsScreen> {
 
   Future<void> _load() => _isAway ? _lots.putAway.load() : _lots.load();
 
-  void _show({required bool isAway}) {
-    setState(() => _isAway = isAway);
+  void _show({bool isAway = false, Step? step}) {
+    if (_isAway == isAway) return setState(() => _step = step);
+    setState(() {
+      _isAway = isAway;
+      _step = step;
+    });
     _load();
   }
 
@@ -81,10 +98,19 @@ class _LotsScreenState extends State<LotsScreen> {
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListenableBuilder(
-        listenable: Listenable.merge([_lots, _lots.inStore, _lots.putAway, _find]),
+        listenable: Listenable.merge([
+          _lots,
+          _lots.inStore,
+          _lots.putAway,
+          widget.lab.gradings,
+          widget.lab.roasts,
+          widget.lab.decisions,
+          _find,
+        ]),
         builder: (context, _) {
           final items = (_isAway ? _loader.value?.items ?? const <LotSummary>[] : _lots.all)
               .where((item) => item.lot.matches(_find.text))
+              .where((item) => _step == null || widget.lab.progressOf(item).step == _step)
               .toList();
           return ListView(
             padding: EdgeInsets.zero,
@@ -94,12 +120,12 @@ class _LotsScreenState extends State<LotsScreen> {
                 photo: 'lots',
                 focus: const Alignment(0, 0.3),
                 title: widget.isChoosing ? 'Choose a lot' : 'Coffee lots',
-                leading: const HeaderBack(),
+                leading: widget.isPlace ? null : const HeaderBack(),
               ),
               SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(gap, 8, gap, 40),
+                  padding: const EdgeInsets.fromLTRB(gap, 14, gap, 40),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -116,9 +142,9 @@ class _LotsScreenState extends State<LotsScreen> {
                           prefixIcon: Icon(Icons.search_rounded, semanticLabel: 'Find a lot'),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 6),
                       if (!widget.isChoosing) _tabs(),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       if (!_isAway && _lots.hasWaiting) _waiting(),
                       Freshness(loader: _loader, onRetry: _load),
                       ..._list(items),
@@ -133,21 +159,27 @@ class _LotsScreenState extends State<LotsScreen> {
     ),
   );
 
-  Widget _tabs() => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final (isAway, words) in const [(false, 'In the store'), (true, 'Put away')])
-        Choice(
-          isChosen: _isAway == isAway,
-          onTap: () => _show(isAway: isAway),
-          color: _isAway == isAway ? Palette.chosen : Palette.crema,
-          radius: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-          child: Text(words, style: _isAway == isAway ? bold : null),
+  Widget _tabs() {
+    final waiting = [for (final item in _lots.all) widget.lab.progressOf(item).step];
+    return ChipLine(
+      chips: [
+        (
+          name: 'In the store',
+          count: waiting.length,
+          isChosen: !_isAway && _step == null,
+          onTap: _show,
         ),
-    ],
-  );
+        for (final step in Step.values)
+          (
+            name: step.list,
+            count: waiting.where((one) => one == step).length,
+            isChosen: _step == step,
+            onTap: () => _show(step: step),
+          ),
+        (name: 'Put away', count: null, isChosen: _isAway, onTap: () => _show(isAway: true)),
+      ],
+    );
+  }
 
   Widget _waiting() => Padding(
     padding: const EdgeInsets.only(bottom: 16),
@@ -174,6 +206,8 @@ class _LotsScreenState extends State<LotsScreen> {
           Notice(
             _isAway
                 ? 'No lot is put away.'
+                : _step != null
+                ? 'No lot waits for this step.'
                 : 'No lots yet. Add your first one, and every cupping builds its history.',
           ),
       ];
@@ -182,6 +216,7 @@ class _LotsScreenState extends State<LotsScreen> {
       for (final item in items)
         _Row(
           item,
+          progress: widget.lab.progressOf(item),
           note: _isAway ? null : _noteOf(item.lot.id),
           onTap: () => widget.isChoosing ? Navigator.pop(context, item.lot) : _open(item.lot.id),
         ),
@@ -201,9 +236,10 @@ class _LotsScreenState extends State<LotsScreen> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.item, {required this.note, required this.onTap});
+  const _Row(this.item, {required this.progress, required this.note, required this.onTap});
 
   final LotSummary item;
+  final Progress progress;
   final String? note;
   final VoidCallback onTap;
 
@@ -220,51 +256,56 @@ class _Row extends StatelessWidget {
           decoration: const BoxDecoration(
             border: Border(top: BorderSide(color: Palette.line)),
           ),
-          child: Row(
+          child: Column(
             children: [
-              Bowl(
-                code: lot.bowlCode,
-                colors: flavors.colorsOf(item.notes.take(Flavors.maxNotes)),
-                size: 60,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(lot.name, style: title(25)),
-                    const SizedBox(height: 4),
-                    Text(lot.about, style: quiet),
-                    if (lot.stock.isNotEmpty) Text(lot.stock, style: quiet),
-                    if (item.verdict case final verdict?)
-                      Text(verdictName(verdict), style: bold.copyWith(color: inkOf(verdict))),
-                    if (item.isGreenWithin case final isWithin?)
-                      Text(
-                        isWithin ? 'Green beans within the limits' : 'Green beans over the limits',
-                        style: TextStyle(color: isWithin ? null : Palette.defect),
-                      ),
-                    if (item.ecxGrade case final grade?)
-                      Text('Calculated ECX ${gradeName(grade).toLowerCase()}'),
-                    if (note case final note?) Text(note, style: bold),
-                  ],
-                ),
-              ),
-              if (average != null) ...[
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+              Row(
+                children: [
+                  Bowl(
+                    code: lot.bowlCode,
+                    colors: flavors.colorsOf(item.notes.take(Flavors.maxNotes)),
+                    size: 54,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(average.toStringAsFixed(2), style: title(32)),
-                        Text(plural(item.cuppings, 'cupping'), style: quiet),
+                        Text(lot.name, style: title(22)),
+                        const SizedBox(height: 3),
+                        Text(lot.about, style: quiet),
+                        if (lot.stock.isNotEmpty) Text(lot.stock, style: quiet),
+                        if (item.isGreenWithin == false)
+                          const Text(
+                            'Green beans over the limits',
+                            style: TextStyle(color: Palette.defect),
+                          ),
+                        if (item.ecxGrade case final grade?)
+                          Text('Calculated ECX ${gradeName(grade).toLowerCase()}', style: quiet),
+                        if (note case final note?) Text(note, style: bold),
                       ],
                     ),
                   ),
-                ),
-              ],
+                  if (average != null) ...[
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 96),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(average.toStringAsFixed(2), style: number(26)),
+                            const SizedBox(height: 2),
+                            Text(plural(item.cuppings, 'cupping'), style: quiet),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 14),
+              StepMarks(progress),
             ],
           ),
         ),

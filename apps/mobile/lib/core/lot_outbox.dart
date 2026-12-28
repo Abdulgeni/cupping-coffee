@@ -113,14 +113,14 @@ abstract class LotOutbox<T> extends ChangeNotifier {
     _changed();
   }
 
-  /// Whether something about this lot is still on its way.
-  bool _isSending(String lotId) => of(lotId).any((entry) => entry.value.refusal == null);
+  /// Whether this phone has something new about this lot that the server did not refuse.
+  bool hasNewFor(String lotId) => of(lotId).any((entry) => entry.value.refusal == null);
 
   /// It can only go after its lot, and after what it builds on.
   bool _mayGo(Waiting<T> waiting) =>
       waiting.refusal == null &&
       !lots.isWaiting(waiting.lotId) &&
-      !after.any((before) => before._isSending(waiting.lotId));
+      !after.any((before) => before.hasNewFor(waiting.lotId));
 
   MapEntry<String, Waiting<T>>? get _next =>
       _waiting.entries.where((entry) => _mayGo(entry.value)).firstOrNull;

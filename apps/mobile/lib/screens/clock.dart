@@ -240,7 +240,7 @@ class _Bowl extends StatelessWidget {
                 child: FittedBox(
                   child: Text(
                     coffee.code,
-                    style: title(60, color: isDue ? Palette.espresso : Colors.white),
+                    style: number(52, color: isDue ? Palette.espresso : Colors.white),
                   ),
                 ),
               ),

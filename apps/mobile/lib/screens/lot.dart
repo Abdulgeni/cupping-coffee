@@ -1,5 +1,5 @@
 import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Step;
 
 import '../app.dart';
 import '../core/api.dart';
@@ -15,6 +15,7 @@ import '../core/lot.dart';
 import '../core/lots.dart';
 import '../core/roast.dart';
 import '../core/roasts.dart';
+import '../core/steps.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
@@ -34,9 +35,31 @@ import 'new_session.dart';
 import 'roast.dart';
 import 'session.dart';
 
-/// One lot: what is known about it, and every cupping after its reveal.
+/// The parts of a lot, in the order in which the lab works.
+enum LotPart {
+  overview('Overview'),
+  green('Green beans'),
+  roast('Sample roasts'),
+  cup('Cuppings'),
+  ecx('ECX grade'),
+  decision('Decision');
+
+  const LotPart(this.words);
+
+  final String words;
+}
+
+/// One lot, with its way through the lab across the top.
 class LotScreen extends StatefulWidget {
-  const LotScreen({super.key, required this.lab, required this.lotId});
+  const LotScreen({
+    super.key,
+    required this.lab,
+    required this.lotId,
+    this.part = LotPart.overview,
+  });
+
+  /// The part to start with.
+  final LotPart part;
 
   final Lab lab;
   final String lotId;
@@ -47,6 +70,7 @@ class LotScreen extends StatefulWidget {
 
 class _LotScreenState extends State<LotScreen> {
   late final Loader<LotDetail> _loader = _lots.detail(widget.lotId);
+  late LotPart _part = widget.part;
   bool _isMoving = false;
   String? _problem;
 
@@ -88,9 +112,12 @@ class _LotScreenState extends State<LotScreen> {
     await _loader.load();
   }
 
-  Future<void> _show(Widget screen) async {
+  /// Comes back to the part of the lot that the screen is about.
+  Future<void> _show(Widget screen, [LotPart? part]) async {
     await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) await _load();
+    if (!mounted) return;
+    if (part != null) setState(() => _part = part);
+    await _load();
   }
 
   Future<void> _move(Lot lot) async {
@@ -162,7 +189,8 @@ class _LotScreenState extends State<LotScreen> {
     ),
   );
 
-  void _grade(Lot lot, [Green? from]) => _show(GradeScreen(lab: widget.lab, lot: lot, from: from));
+  void _grade(Lot lot, [Green? from]) =>
+      _show(GradeScreen(lab: widget.lab, lot: lot, from: from), LotPart.green);
 
   /// What waits on this phone, and what the server has. Newest first.
   List<Grading> _allGradings(Lot lot, LotDetail? detail) {
@@ -181,7 +209,7 @@ class _LotScreenState extends State<LotScreen> {
     final all = _allGradings(lot, detail);
     final newest = all.firstOrNull;
     return [
-      Semantics(header: true, child: Text('Green beans', style: title(34))),
+      Semantics(header: true, child: Text('Green beans', style: title(26))),
       const SizedBox(height: 12),
       for (final grading in waiting)
         if (_gradings.refusalOf(grading.id) case final refusal?) ...[
@@ -236,14 +264,14 @@ class _LotScreenState extends State<LotScreen> {
   }
 
   void _roast(Lot lot, [SampleRoast? known]) =>
-      _show(RoastScreen(lab: widget.lab, lot: lot, known: known));
+      _show(RoastScreen(lab: widget.lab, lot: lot, known: known), LotPart.roast);
 
   List<Widget> _samples(Lot lot) {
     final all = _roasts.allFor(lot.id);
     final newest = all?.firstOrNull;
     final now = DateTime.now();
     return [
-      Semantics(header: true, child: Text('Sample roasts', style: title(34))),
+      Semantics(header: true, child: Text('Sample roasts', style: title(26))),
       const SizedBox(height: 12),
       for (final sample in all ?? const <SampleRoast>[])
         if (_roasts.refusalOf(sample.id) case final refusal?) ...[
@@ -324,27 +352,38 @@ class _LotScreenState extends State<LotScreen> {
     ];
   }
 
-  List<Widget> _decision(Lot lot, LotDetail? detail) {
+  /// The decisions, newest first. One that the server refused does not stand.
+  List<Decision> _standing(Lot lot, LotDetail? detail) {
     final waiting = _decisions.waitingFor(lot.id);
-    final isLoaded = _isWaiting || detail != null;
-    final all = [
+    return [
       ...waiting,
       if (!_isWaiting)
         for (final decision in detail?.decisions ?? const <Decision>[])
           if (!waiting.any((one) => one.id == decision.id)) decision,
-    ];
-    // One that the server refused does not stand.
-    final standing = all.where((one) => _decisions.refusalOf(one.id) == null).toList();
+    ].where((one) => _decisions.refusalOf(one.id) == null).toList();
+  }
+
+  ({Basis basis, Facts facts}) _weigh(Lot lot, LotDetail? detail) => weigh(
+    gradings: _allGradings(lot, detail),
+    ecx: _allSheets(lot, detail),
+    cuppings: _isWaiting ? const [] : detail?.cuppings ?? const [],
+  );
+
+  void _decide(Lot lot, LotDetail? detail) {
+    final (:basis, :facts) = _weigh(lot, detail);
+    _show(DecideScreen(lab: widget.lab, lot: lot, basis: basis, facts: facts), LotPart.decision);
+  }
+
+  List<Widget> _decision(Lot lot, LotDetail? detail) {
+    final waiting = _decisions.waitingFor(lot.id);
+    final isLoaded = _isWaiting || detail != null;
+    final standing = _standing(lot, detail);
     final newest = standing.firstOrNull;
-    final (:basis, :facts) = weigh(
-      gradings: _allGradings(lot, detail),
-      ecx: _allSheets(lot, detail),
-      cuppings: _isWaiting ? const [] : detail?.cuppings ?? const [],
-    );
-    void decide() => _show(DecideScreen(lab: widget.lab, lot: lot, basis: basis, facts: facts));
+    final basis = _weigh(lot, detail).basis;
+    void decide() => _decide(lot, detail);
     final mayDecide = widget.lab.member.isAdmin && isLoaded;
     return [
-      Semantics(header: true, child: Text('Decision', style: title(34))),
+      Semantics(header: true, child: Text('Decision', style: title(26))),
       const SizedBox(height: 12),
       for (final decision in waiting)
         if (_decisions.refusalOf(decision.id) case final refusal?) ...[
@@ -411,9 +450,10 @@ class _LotScreenState extends State<LotScreen> {
         from: from,
         green: _allGradings(lot, detail).firstOrNull,
       ),
+      LotPart.ecx,
     );
     return [
-      Semantics(header: true, child: Text('ECX grade', style: title(34))),
+      Semantics(header: true, child: Text('ECX grade', style: title(26))),
       const SizedBox(height: 12),
       for (final grading in waiting)
         if (_ecx.refusalOf(grading.id) case final refusal?) ...[
@@ -490,9 +530,60 @@ class _LotScreenState extends State<LotScreen> {
     else ...const [Skeleton(height: 220), Skeleton()],
   ];
 
+  /// How far this lot is, together with what waits on this phone.
+  Progress _progress(Lot lot, LotDetail? detail) => Progress(
+    isGraded: _allGradings(lot, detail).any((one) => _gradings.refusalOf(one.id) == null),
+    isRoasted: (_roasts.allFor(lot.id) ?? const []).any((one) => _roasts.refusalOf(one.id) == null),
+    isCupped: !_isWaiting && (detail?.cuppings.any((one) => one.average != null) ?? false),
+    verdict: _standing(lot, detail).firstOrNull?.verdict,
+  );
+
+  /// What each part says in two words, and whether it is done.
+  (String, StepMark)? _saysOf(LotPart part, Lot lot, LotDetail? detail, Progress progress) {
+    final grading = _allGradings(lot, detail).firstOrNull;
+    final roast = _roasts.newestFor(lot.id)?.roast;
+    final average = detail?.cuppings.map((one) => one.average).nonNulls.firstOrNull;
+    final sheet = _allSheets(lot, detail).firstOrNull?.sheet;
+    final grade = sheet?.grade;
+    return switch (part) {
+      LotPart.overview => null,
+      LotPart.green => (
+        grading == null
+            ? 'Not graded yet'
+            : grading.green.reasons.isEmpty
+            ? 'Within the limits'
+            : 'Over the limits',
+        progress.markOf(Step.grade),
+      ),
+      LotPart.roast => (
+        roast == null
+            ? 'Not roasted yet'
+            : roast.color == null
+            ? 'Color not measured'
+            : 'Color ${short(roast.color!)}',
+        progress.markOf(Step.roast),
+      ),
+      LotPart.cup => (
+        average == null || _isWaiting ? 'Not cupped yet' : average.toStringAsFixed(2),
+        progress.markOf(Step.cup),
+      ),
+      LotPart.ecx => (
+        sheet == null
+            ? 'Not worked out'
+            : grade == null
+            ? 'Not complete'
+            : gradeName(grade),
+        grade == null ? StepMark.open : StepMark.done,
+      ),
+      LotPart.decision => (
+        progress.verdict == null ? 'Not decided' : verdictName(progress.verdict!),
+        progress.markOf(Step.decide),
+      ),
+    };
+  }
+
   List<Widget> _all(Lot lot, LotDetail? detail) {
-    final cuppings = _isWaiting ? const <LotCupping>[] : detail?.cuppings;
-    final scored = cuppings?.where((cupping) => cupping.average != null).firstOrNull;
+    final progress = _progress(lot, detail);
     return [
       if (_lots.refusalOf(lot.id) case final refusal?) ...[
         Notice(
@@ -501,32 +592,60 @@ class _LotScreenState extends State<LotScreen> {
           action: 'Throw it away',
           onAction: _discard,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
       ] else if (_isWaiting) ...[
         Notice(
           'This lot is kept on your phone, and goes to the server when there is internet.',
           action: 'Send now',
           onAction: _load,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
       ] else
         Freshness(loader: _loader, onRetry: _load),
+      _Parts(
+        chosen: _part,
+        onChoose: (part) => setState(() => _part = part),
+        saysOf: (part) => _saysOf(part, lot, detail, progress),
+      ),
+      const SizedBox(height: 24),
+      ...switch (_part) {
+        LotPart.overview => _overview(lot, detail, progress),
+        LotPart.green => _green(lot, detail),
+        LotPart.roast => _samples(lot),
+        LotPart.cup => _cuppings(lot, detail),
+        LotPart.ecx => _ecxGrade(lot, detail),
+        LotPart.decision => _decision(lot, detail),
+      },
+    ];
+  }
+
+  List<Widget> _overview(Lot lot, LotDetail? detail, Progress progress) {
+    final cuppings = _isWaiting ? const <LotCupping>[] : detail?.cuppings;
+    final scored = cuppings?.where((cupping) => cupping.average != null).firstOrNull;
+    final isLoaded = _isWaiting || detail != null;
+    return [
+      if (lot.isAway) ...[
+        const Notice('This lot is put away, so it is not offered for new tables.'),
+        const SizedBox(height: 24),
+      ] else if (isLoaded && progress.step != Step.done) ...[
+        _nextStep(lot, detail, progress.step),
+        const SizedBox(height: 28),
+      ],
       _Score(lot, scored, isLoading: cuppings == null && _loader.failure == null),
+      if (progress.verdict case final verdict?) ...[
+        const SizedBox(height: 20),
+        Center(child: FittedBox(child: Stamp(verdict))),
+      ],
       const SizedBox(height: 28),
       if (_problem case final problem?) ...[
         Notice(problem, isProblem: true),
         const SizedBox(height: 16),
       ],
-      if (lot.isAway)
-        const Notice('This lot is put away, so it is not offered for new tables.')
-      else
-        GoldButton(
-          'Cup this lot',
-          onPressed: () => _show(NewSessionScreen(lab: widget.lab, lot: lot)),
-        ),
-      const SizedBox(height: 4),
+      Semantics(header: true, child: Text('About this lot', style: title(26))),
+      const SizedBox(height: 12),
+      for (final (name, value) in lot.facts) _Fact(name, value),
+      const SizedBox(height: 8),
       Wrap(
-        alignment: WrapAlignment.center,
         spacing: 28,
         children: [
           LinkButton(
@@ -538,31 +657,64 @@ class _LotScreenState extends State<LotScreen> {
               lot.isAway ? 'Bring it back' : 'Put it away',
               onPressed: _isMoving ? null : () => _move(lot),
             ),
+          if (!_isWaiting)
+            SharePdf(
+              'Share labels for the bags',
+              busy: 'Drawing the labels\u2026',
+              name: pdfName(lot.name, 'labels'),
+              load: () => widget.lab.labels(lot.id),
+            ),
         ],
       ),
-      if (!_isWaiting)
-        Center(
-          child: SharePdf(
-            'Share labels for the bags',
-            busy: 'Drawing the labels\u2026',
-            name: pdfName(lot.name, 'labels'),
-            load: () => widget.lab.labels(lot.id),
+    ];
+  }
+
+  /// The one thing that this lot waits for.
+  Widget _nextStep(Lot lot, LotDetail? detail, Step step) {
+    final isForAdmin = step == Step.decide && !widget.lab.member.isAdmin;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      decoration: const BoxDecoration(color: Palette.roast, borderRadius: corners),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              isForAdmin ? 'An admin decides next' : step.todo,
+              style: title(24, color: Colors.white),
+            ),
           ),
-        ),
-      const SizedBox(height: 32),
-      ..._decision(lot, detail),
-      const SizedBox(height: 36),
-      Semantics(header: true, child: Text('About this lot', style: title(34))),
-      const SizedBox(height: 12),
-      for (final (name, value) in lot.facts) _Fact(name, value),
-      const SizedBox(height: 36),
-      ..._green(lot, detail),
-      const SizedBox(height: 36),
-      ..._samples(lot),
-      const SizedBox(height: 36),
-      ..._ecxGrade(lot, detail),
-      const SizedBox(height: 36),
-      Semantics(header: true, child: Text('Every cupping', style: title(34))),
+          const SizedBox(height: 6),
+          Text(switch (step) {
+            Step.grade => 'Count the defects in $sampleGrams g before anybody roasts a sample.',
+            Step.roast =>
+              'Roast it the day before the table, because it has to rest 8 to 24 hours.',
+            Step.cup => 'Put it on a table under a code, so nobody knows which coffee it is.',
+            Step.decide || Step.done => 'The blind score is there. Say what happens with this lot.',
+          }, style: const TextStyle(color: Palette.onDark)),
+          if (!isForAdmin) ...[
+            const SizedBox(height: 16),
+            GoldButton('Start', onPressed: () => _start(lot, detail, step)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _start(Lot lot, LotDetail? detail, Step step) => switch (step) {
+    Step.grade => _grade(lot),
+    Step.roast => _roast(lot),
+    Step.cup => _cup(lot),
+    Step.decide || Step.done => _decide(lot, detail),
+  };
+
+  void _cup(Lot lot) => _show(NewSessionScreen(lab: widget.lab, lot: lot));
+
+  List<Widget> _cuppings(Lot lot, LotDetail? detail) {
+    final cuppings = _isWaiting ? const <LotCupping>[] : detail?.cuppings;
+    return [
+      Semantics(header: true, child: Text('Every cupping', style: title(26))),
       const SizedBox(height: 12),
       if (cuppings == null)
         if (_loader.failure == null)
@@ -580,8 +732,87 @@ class _LotScreenState extends State<LotScreen> {
               null => null,
             },
           ),
+      if (!lot.isAway) ...[
+        const SizedBox(height: 20),
+        OutlineButton('Cup this lot', onPressed: () => _cup(lot)),
+      ],
     ];
   }
+}
+
+/// The parts of a lot next to each other. They slide when there are more than fit.
+class _Parts extends StatelessWidget {
+  const _Parts({required this.chosen, required this.onChoose, required this.saysOf});
+
+  final LotPart chosen;
+  final ValueChanged<LotPart> onChoose;
+  final (String, StepMark)? Function(LotPart) saysOf;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      children: [
+        for (final part in LotPart.values)
+          _Part(part, says: saysOf(part), isChosen: part == chosen, onTap: () => onChoose(part)),
+      ],
+    ),
+  );
+}
+
+class _Part extends StatelessWidget {
+  const _Part(this.part, {required this.says, required this.isChosen, required this.onTap});
+
+  final LotPart part;
+  final (String, StepMark)? says;
+  final bool isChosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: isChosen,
+    child: InkWell(
+      onTap: () {
+        onTap();
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 200),
+        );
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: isChosen ? Palette.goldDark : Palette.line, width: 3),
+          ),
+        ),
+        child: Row(
+          children: [
+            if (says case (_, final mark)) ...[_sign(mark), const SizedBox(width: 8)],
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(part.words, style: bold),
+                if (says case (final words, _)) Text(words, style: quiet.copyWith(fontSize: 14)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _sign(StepMark mark) => switch (mark) {
+    StepMark.done => const Icon(Icons.check_circle, color: Palette.goldDark, size: 24),
+    StepMark.next => const Icon(Icons.radio_button_checked, color: Palette.goldDark, size: 24),
+    StepMark.open => const Icon(Icons.radio_button_off, color: Color(0xffc9b295), size: 24),
+  };
 }
 
 class _Newest extends StatelessWidget {
@@ -704,7 +935,7 @@ class _Score extends StatelessWidget {
         Bowl(
           code: lot.bowlCode,
           colors: AppScope.of(context).flavors.colorsOf(notes.take(Flavors.maxNotes)),
-          size: 200,
+          size: 150,
         ),
         const SizedBox(height: 24),
         if (latest == null)
@@ -712,7 +943,7 @@ class _Score extends StatelessWidget {
         else ...[
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(latest.average!.toStringAsFixed(2), style: title(80)),
+            child: Text(latest.average!.toStringAsFixed(2), style: number(64)),
           ),
           const SizedBox(height: 6),
           Text(
@@ -796,7 +1027,7 @@ class _Cupping extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 96),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(cupping.average?.toStringAsFixed(2) ?? '\u2013', style: title(32)),
+                  child: Text(cupping.average?.toStringAsFixed(2) ?? '\u2013', style: number(26)),
                 ),
               ),
               if (onTap != null) const Icon(Icons.chevron_right_rounded, color: Palette.muted),

@@ -5,6 +5,7 @@ import { EcxGradingSchema, type Grade, GradeSchema } from './ecx.js';
 import { GradingSchema } from './green.js';
 import { SampleRoastSchema } from './roast.js';
 import { ProcessSchema } from './sessions.js';
+import { type Progress, StepSchema } from './steps.js';
 
 /** Coffee lots. Only judges and admins see them. */
 
@@ -116,6 +117,51 @@ export const LotDetailSchema = LotSchema.extend({
 export const LotQuerySchema = PageQuerySchema.extend({
   find: text(80).default(''),
   away: z.enum(['yes', 'no']).default('no'),
+  /** Only the lots that wait for this step. */
+  step: StepSchema.optional(),
+});
+
+/** The marks on the way of a lot, from its card or from its page. */
+export function progressOf(lot: LotSummary | LotDetail): Progress {
+  if ('gradings' in lot) {
+    return {
+      isGraded: lot.gradings.length > 0,
+      isRoasted: lot.roasts.length > 0,
+      isCupped: lot.cuppings.some(({ average }) => average !== null),
+      verdict: lot.decisions[0]?.verdict ?? null,
+    };
+  }
+  return {
+    isGraded: lot.green !== null,
+    isRoasted: lot.roast !== null,
+    isCupped: lot.latest !== null,
+    verdict: lot.verdict,
+  };
+}
+
+export const MOST_COMPARED = 4;
+export const CompareQuerySchema = z.object({
+  /** The ids of the lots, with commas between them. */
+  ids: z
+    .string()
+    .max(400)
+    .transform((list) => [...new Set(list.split(',').filter(Boolean))])
+    .pipe(z.array(id).min(2).max(MOST_COMPARED)),
+});
+/** Lots next to each other, in the order in which somebody chose them. */
+export const ComparisonSchema = z.object({
+  lots: z.array(
+    LotSummarySchema.extend({
+      /** The latest blind table. Null when nobody cupped the lot. */
+      cup: z
+        .object({
+          form: z.object({ id, name: z.string() }),
+          cuppers: z.number().int(),
+          profile: z.record(z.string(), z.number()),
+        })
+        .nullable(),
+    }),
+  ),
 });
 /** One A4 page has room for ten labels. */
 export const LABELS_ON_PAGE = 10;
@@ -141,5 +187,7 @@ export type Lot = z.infer<typeof LotSchema>;
 export type LotSummary = z.infer<typeof LotSummarySchema>;
 export type LotDetail = z.infer<typeof LotDetailSchema>;
 export type LotQuery = z.infer<typeof LotQuerySchema>;
+export type CompareQuery = z.infer<typeof CompareQuerySchema>;
+export type Comparison = z.infer<typeof ComparisonSchema>;
 export type LabelQuery = z.infer<typeof LabelQuerySchema>;
 export type LotPage = z.infer<typeof LotPageSchema>;

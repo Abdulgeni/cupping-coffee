@@ -4,10 +4,10 @@ import {
   type Member,
   type NewSession,
   NewSessionSchema,
-  type PageQuery,
-  PageQuerySchema,
   type SaveSheet,
   SaveSheetSchema,
+  type SessionQuery,
+  SessionQuerySchema,
 } from '@addis/contracts';
 import {
   Body,
@@ -29,7 +29,10 @@ export class SessionsController {
   constructor(@Inject(SessionsService) private readonly sessions: SessionsService) {}
 
   @Get()
-  list(@CurrentMember() member: Member, @Query({ schema: PageQuerySchema }) query: PageQuery) {
+  list(
+    @CurrentMember() member: Member,
+    @Query({ schema: SessionQuerySchema }) query: SessionQuery,
+  ) {
     return this.sessions.list(member, query);
   }
 

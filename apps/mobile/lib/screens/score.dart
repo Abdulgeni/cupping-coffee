@@ -367,7 +367,7 @@ class _Header extends StatelessWidget {
                   children: [
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(code, style: title(60, color: Colors.white)),
+                      child: Text(code, style: number(48, color: Colors.white)),
                     ),
                     const SizedBox(height: 6),
                     Text(session.name, style: const TextStyle(color: Palette.onDark)),
@@ -510,7 +510,7 @@ class _Footer extends StatelessWidget {
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(score, style: title(40)),
+                          child: Text(score, style: number(34)),
                         ),
                       ),
                       IconButton(

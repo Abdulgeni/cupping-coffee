@@ -14,6 +14,7 @@
   --gold-ink: #7d4c14;
   --green-ink: #3f5a2c;
   --serif: Marcellus, Georgia, serif;
+  --numbers: 500 1em / 1 "Instrument Sans Variable", system-ui, sans-serif;
   --sans: "Instrument Sans Variable", system-ui, sans-serif;
   color-scheme: light;
 }
@@ -153,8 +154,7 @@ button:disabled {
   position: relative;
   overflow: hidden;
 }
-.split-photo img,
-.photo-top > img {
+.split-photo img {
   object-fit: cover;
 }
 .curve-ground {
@@ -199,7 +199,6 @@ button:disabled {
 .field input,
 .field select,
 .field textarea,
-.find input,
 .secret-link input {
   width: 100%;
   height: 56px;
@@ -251,53 +250,7 @@ button:disabled {
   text-underline-offset: 4px;
 }
 
-/* Pages with a photo across the top */
-.photo-top {
-  position: relative;
-  min-height: 380px;
-  overflow: hidden;
-  background: var(--espresso);
-  color: #fff;
-}
-.photo-top::before {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: linear-gradient(90deg, rgb(27 16 10 / 0.94) 10%, rgb(27 16 10 / 0.35) 100%);
-  content: "";
-}
-.photo-top-words,
-.photo-top .curve-wide {
-  z-index: 2;
-}
-.photo-top-words {
-  position: relative;
-  padding: 24px clamp(20px, 5vw, 72px) 120px;
-}
-.photo-top nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 28px;
-}
-.photo-top nav .brand {
-  margin-right: auto;
-}
-.photo-top nav > a:not(.brand) {
-  padding: 10px 0;
-  color: #fff;
-  font-weight: 600;
-}
-.photo-top h1 {
-  margin-top: 64px;
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
-  overflow-wrap: anywhere;
-}
-.photo-top p {
-  margin: 12px 0 0;
-  color: var(--on-dark);
-  font-size: 1.1875rem;
-}
+/* Pages */
 .page {
   padding: 24px clamp(20px, 5vw, 72px) 72px;
 }
@@ -367,19 +320,6 @@ a.form-card:hover {
   margin-top: 10px;
   font-style: normal;
   font-weight: 600;
-}
-.form-card[data-ready="true"] {
-  background: var(--roast);
-  color: #fff;
-}
-.form-card[data-ready="true"]:hover {
-  background: var(--bark);
-}
-.form-card[data-ready="true"] span {
-  color: var(--on-dark);
-}
-.form-card[data-ready="true"] em {
-  color: #f0c883;
 }
 .team {
   display: grid;
@@ -603,7 +543,9 @@ a.form-card:hover {
   overflow-wrap: anywhere;
 }
 .code-cards strong {
-  font: 400 3.5rem / 0.95 var(--serif);
+  font: var(--numbers);
+  font-size: 2.75rem;
+  letter-spacing: -0.03em;
 }
 .code-cards span {
   font-weight: 600;
@@ -768,7 +710,9 @@ a.form-card:hover {
 .winner strong {
   margin: 28px 0 20px;
   color: #f0c883;
-  font: 400 clamp(5rem, 11vw, 10rem) / 0.85 var(--serif);
+  font: var(--numbers);
+  font-size: clamp(4.5rem, 9vw, 8rem);
+  letter-spacing: -0.03em;
 }
 .winner + .page {
   padding-top: 64px;
@@ -805,7 +749,9 @@ a.form-card:hover {
   color: var(--muted);
 }
 .ranking strong {
-  font: 400 3.25rem / 1 var(--serif);
+  font: var(--numbers);
+  font-size: 2.5rem;
+  letter-spacing: -0.03em;
 }
 .spread-line {
   position: relative;
@@ -862,22 +808,6 @@ a.form-card:hover {
 .tabs a[aria-current] {
   border-color: var(--gold);
   color: var(--espresso);
-}
-.find {
-  display: flex;
-  flex: 1 1 280px;
-  gap: 8px;
-  max-width: 460px;
-  margin-left: auto;
-}
-.find .button {
-  padding: 0 22px;
-}
-.ranking.lots li {
-  grid-template-columns: 88px minmax(0, 1fr) 200px 170px;
-}
-.ranking .latest {
-  text-align: right;
 }
 .lot-form {
   display: grid;
@@ -958,7 +888,9 @@ a.form-card:hover {
   margin: 0 9px;
 }
 .history strong {
-  font: 400 2.25rem / 1 var(--serif);
+  font: var(--numbers);
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
   text-align: right;
 }
 
@@ -1002,7 +934,9 @@ a.form-card:hover {
 }
 .coffee-score > strong {
   margin: 28px 0 8px;
-  font: 400 6rem / 0.9 var(--serif);
+  font: var(--numbers);
+  font-size: 4rem;
+  letter-spacing: -0.03em;
 }
 .coffee-score p {
   margin: 0;
@@ -1959,12 +1893,6 @@ a.form-card:hover {
   padding-left: 20px;
   color: var(--muted);
 }
-.ranking .green-mark {
-  color: var(--espresso);
-}
-.ranking .green-mark[data-over="true"] {
-  color: var(--defect);
-}
 @media (max-width: 900px) {
   .grading {
     grid-template-columns: minmax(0, 1fr);
@@ -2262,14 +2190,14 @@ a.form-card:hover {
 .decision details {
   margin-top: 14px;
 }
-.ranking .verdict-mark {
+.verdict-mark {
   color: var(--green-ink);
   font-weight: 600;
 }
-.ranking .verdict-mark[data-verdict="hold"] {
+.verdict-mark[data-verdict="hold"] {
   color: var(--gold-ink);
 }
-.ranking .verdict-mark[data-verdict="rejected"] {
+.verdict-mark[data-verdict="rejected"] {
   color: var(--defect);
 }
 .deciding {
@@ -2938,24 +2866,8 @@ a.form-card:hover {
     width: 38px;
     height: 38px;
   }
-  .photo-top nav {
-    column-gap: 18px;
-  }
-  /* With three links the logo gets its own line, or one link would drop alone. */
-  .photo-top nav:has(> :nth-child(4)) .brand {
-    flex-basis: 100%;
-  }
   .sheet-top > img {
     opacity: 0.42;
-  }
-  .photo-top {
-    min-height: 300px;
-  }
-  .photo-top-words {
-    padding-bottom: 84px;
-  }
-  .photo-top h1 {
-    margin-top: 40px;
   }
   .team {
     grid-template-columns: minmax(0, 1fr);
@@ -3002,19 +2914,6 @@ a.form-card:hover {
   }
   .spread {
     grid-column: 1 / -1;
-  }
-  .ranking.lots li {
-    grid-template-columns: 64px minmax(0, 1fr) auto;
-  }
-  .ranking.lots .stock {
-    grid-area: 2 / 2 / auto / -1;
-  }
-  .ranking.lots .latest {
-    grid-area: 1 / 3;
-  }
-  .find {
-    max-width: none;
-    order: 3;
   }
   .lot-fields {
     grid-template-columns: minmax(0, 1fr);

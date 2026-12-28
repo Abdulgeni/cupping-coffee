@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme.dart' as theme;
 import '../theme.dart' show Palette, gap;
 
-/// A photo across the top of a screen, with the gold curve under it.
+/// The name of a screen on a slice of a photo, with the gold curve under it.
 class PhotoHeader extends StatelessWidget {
   const PhotoHeader({
     super.key,
@@ -43,33 +43,35 @@ class PhotoHeader extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(left: 0, right: 0, bottom: -1, height: 60, child: GoldCurve()),
+          const Positioned(left: 0, right: 0, bottom: -1, height: 32, child: GoldCurve()),
           SafeArea(
             bottom: false,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 250, minWidth: double.infinity),
+              constraints: const BoxConstraints(minWidth: double.infinity),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(gap, 12, gap, 76),
+                padding: EdgeInsets.fromLTRB(gap, _hasLine ? 6 : 26, gap, 48),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(child: _leading),
-                        ...actions,
-                      ],
-                    ),
-                    const SizedBox(height: 28),
+                    if (_hasLine) ...[
+                      Row(
+                        children: [
+                          Expanded(child: _leading),
+                          ...actions,
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Semantics(
                       header: true,
-                      child: Text(title, style: theme.title(38, color: Colors.white)),
+                      child: Text(title, style: theme.title(32, color: Colors.white)),
                     ),
                     if (lead case final lead?)
                       Padding(
-                        padding: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.only(top: 6),
                         child: Text(
                           lead,
-                          style: const TextStyle(fontSize: 18, color: Palette.onDark),
+                          style: const TextStyle(fontSize: 17, color: Palette.onDark),
                         ),
                       ),
                   ],
@@ -81,6 +83,9 @@ class PhotoHeader extends StatelessWidget {
       ),
     ),
   );
+
+  /// The first line, with the way back or the brand.
+  bool get _hasLine => leading != null || actions.isNotEmpty;
 
   /// Gets smaller before it pushes the actions off the screen.
   Widget get _leading => Align(

@@ -154,7 +154,7 @@ class _DecideScreenState extends State<DecideScreen> {
 
   List<Widget> _head(String words, String hint) => [
     const SizedBox(height: 36),
-    Semantics(header: true, child: Text(words, style: title(34))),
+    Semantics(header: true, child: Text(words, style: title(26))),
     const SizedBox(height: 6),
     Text(hint, style: quiet),
     const SizedBox(height: 16),

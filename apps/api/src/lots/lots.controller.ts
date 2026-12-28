@@ -1,4 +1,6 @@
 import {
+  type CompareQuery,
+  CompareQuerySchema,
   type LotFields,
   LotFieldsSchema,
   type LotQuery,
@@ -56,6 +58,11 @@ export class LotsController {
   @Post()
   create(@Body({ schema: NewLotSchema }) body: NewLot, @CurrentMember() member: Member) {
     return this.lots.create(body, member);
+  }
+
+  @Get('compare')
+  compare(@Query({ schema: CompareQuerySchema }) { ids }: CompareQuery) {
+    return this.lots.compare(ids);
   }
 
   @Get(':id')

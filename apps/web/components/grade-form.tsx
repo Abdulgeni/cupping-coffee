@@ -70,7 +70,7 @@ export function GradeForm({ lotId, from }: { lotId: string; from?: Green }) {
     const answer = await send('POST', `/v1/lots/${lotId}/gradings`, body);
     if (!answer.ok) return setState({ busy: false, error: problem(answer.status) });
     keepDraft(lotId, null);
-    router.push(`/lots/${lotId}`);
+    router.push(`/lots/${lotId}?part=green`);
     router.refresh();
   };
 

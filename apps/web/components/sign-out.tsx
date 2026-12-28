@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { send } from '@/lib/send';
+import { Icon } from './icon';
 
 export function SignOut() {
   const [text, setText] = useState('Sign out');
@@ -12,8 +13,9 @@ export function SignOut() {
     else setText('Try signing out again');
   };
   return (
-    <button type="button" className="link" onClick={go}>
-      {text}
+    <button type="button" className="sign-out" onClick={go}>
+      <Icon name="out" size={20} />
+      <span>{text}</span>
     </button>
   );
 }

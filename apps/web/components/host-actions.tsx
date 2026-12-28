@@ -83,7 +83,7 @@ export function HostActions({ session }: { session: SessionDetail }) {
           action="Delete it"
           busy={state.busy}
           error={state.error}
-          onConfirm={() => run('DELETE', '', () => router.push('/'))}
+          onConfirm={() => run('DELETE', '', () => router.push('/sessions'))}
           onClose={() => setAsking(undefined)}
         >
           <p>The codes, names and unfinished sheets will be gone. This cannot be undone.</p>

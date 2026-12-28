@@ -194,7 +194,7 @@ class _LotFormScreenState extends State<LotFormScreen> {
 
   List<Widget> _head(String words) => [
     const SizedBox(height: 36),
-    Semantics(header: true, child: Text(words, style: title(34))),
+    Semantics(header: true, child: Text(words, style: title(26))),
   ];
 
   Widget _text(String key, String label, {String? hint, int lines = 1}) => Padding(

@@ -9,7 +9,9 @@ import 'files.dart';
 import 'decisions.dart';
 import 'ecx_sheets.dart';
 import 'gradings.dart';
+import 'home.dart';
 import 'loader.dart';
+import 'lot.dart';
 import 'lots.dart';
 import 'models.dart';
 import 'pours.dart';
@@ -17,6 +19,7 @@ import 'recipe.dart';
 import 'roasts.dart';
 import 'sheet_saver.dart';
 import 'sheet_state.dart';
+import 'steps.dart';
 import 'words.dart';
 
 /// Everything one signed-in person sees, on the server and on this phone.
@@ -39,6 +42,15 @@ final class Lab {
     path: '/v1/sessions?limit=20',
     key: _key('sessions'),
     parse: SessionPage.fromJson,
+  );
+
+  /// What waits for this person. It is made by the server, and kept for when there is none.
+  late final home = Loader<Home>(
+    api: api,
+    files: files,
+    path: '/v1/home',
+    key: _key('home'),
+    parse: Home.fromJson,
   );
 
   /// The team and the forms are kept on the phone, so a table can be set without internet.
@@ -97,7 +109,7 @@ final class Lab {
     if (member.maySetTable && ecx.hasWaiting) unawaited(ecx.send());
     if (member.isAdmin && decisions.hasWaiting) unawaited(decisions.send());
     if (member.maySetTable && roasts.hasWaiting) unawaited(roasts.send());
-    await Future.wait([sessions.load(), if (member.maySetTable) lots.load()]);
+    await Future.wait([home.load(), sessions.load(), if (member.maySetTable) lots.load()]);
     if (sessions.failure != null) return;
     final open = sessions.value!.items.where((s) => !s.isRevealed && (s.mineLeft ?? 0) > 0);
     for (final session in open.take(_ahead)) {
@@ -108,6 +120,21 @@ final class Lab {
       // Work from an earlier day that never reached the server is sent now.
       if (value != null && !_isDisposed && _hasUnsent(value)) _savers[value.id] ??= _open(value);
     }
+  }
+
+  /// How far a lot is, together with what waits on this phone.
+  Progress progressOf(LotSummary item) {
+    final id = item.lot.id;
+    final decided = decisions
+        .waitingFor(id)
+        .where((decision) => decisions.refusalOf(decision.id) == null)
+        .firstOrNull;
+    return Progress(
+      isGraded: item.isGreenWithin != null || gradings.hasNewFor(id),
+      isRoasted: item.roast != null || roasts.hasNewFor(id),
+      isCupped: item.average != null,
+      verdict: decided?.verdict ?? item.verdict,
+    );
   }
 
   Future<SessionPage?> older(String cursor) async {
@@ -432,7 +459,7 @@ final class Lab {
     roasts.dispose();
     lots.dispose();
     pours.dispose();
-    for (final loader in [sessions, members, protocols, invites]) {
+    for (final loader in [home, sessions, members, protocols, invites]) {
       loader.dispose();
     }
     for (final loader in _details.values) {

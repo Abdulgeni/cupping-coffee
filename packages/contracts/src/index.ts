@@ -5,6 +5,8 @@ export * from './decision.js';
 export * from './description.js';
 export * from './ecx.js';
 export * from './green.js';
+export * from './home.js';
 export * from './lots.js';
 export * from './roast.js';
 export * from './sessions.js';
+export * from './steps.js';

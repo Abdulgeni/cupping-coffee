@@ -94,7 +94,7 @@ class _AskCorrectionScreenState extends State<AskCorrectionScreen> {
                           color: _coffeeId == id ? Palette.chosen : Palette.crema,
                           radius: 12,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                          child: Text(widget.session.codeOf(id), style: title(28)),
+                          child: Text(widget.session.codeOf(id), style: number(25)),
                         ),
                     ],
                   ),

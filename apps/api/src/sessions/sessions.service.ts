@@ -7,11 +7,11 @@ import {
   type Member,
   type NewCoffee,
   type NewSession,
-  type PageQuery,
   type SavedSheet,
   type SaveSheet,
   type SessionDetail,
   type SessionPage,
+  type SessionQuery,
   type SessionResults,
 } from '@addis/contracts';
 import {
@@ -30,9 +30,9 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { cursorOf, olderThan } from '../db/page.js';
+import { cursorOf, olderThan, withWords } from '../db/page.js';
 import {
   correction,
   cuppingSession,
@@ -156,7 +156,8 @@ export class SessionsService {
   }
 
   /** Always four queries, however many sessions there are. */
-  async list(member: Member, { limit, cursor }: PageQuery): Promise<SessionPage> {
+  async list(member: Member, query: SessionQuery): Promise<SessionPage> {
+    const { limit, cursor, find, status } = query;
     const rows = await this.db
       .select({ session: cuppingSession, cupperId: sessionCupper.memberId })
       .from(cuppingSession)
@@ -169,6 +170,8 @@ export class SessionsService {
           member.role === 'admin'
             ? undefined
             : or(eq(cuppingSession.hostId, member.id), isNotNull(sessionCupper.memberId)),
+          status ? eq(cuppingSession.status, status) : undefined,
+          find ? ilike(cuppingSession.name, withWords(find)) : undefined,
           cursor ? olderThan(cuppingSession, cursor) : undefined,
         ),
       )

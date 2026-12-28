@@ -79,8 +79,21 @@ const longDay = new Intl.DateTimeFormat('en-GB', {
 });
 export const dateOf = (iso: string) => longDay.format(new Date(iso));
 
+const hour = new Intl.DateTimeFormat('en-GB', {
+  hour: 'numeric',
+  hourCycle: 'h23',
+  timeZone: 'Africa/Addis_Ababa',
+});
+/** By the clock of the lab in Addis Ababa. */
+export function greetingAt(time: Date) {
+  const now = Number(hour.format(time));
+  if (now >= 5 && now < 12) return 'Good morning';
+  return now >= 12 && now < 18 ? 'Good afternoon' : 'Good evening';
+}
+
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
+export const roleName = (role: Role) => ROLES[role].split(':')[0] ?? role;
 export const ROLES: Record<Role, string> = {
   cupper: 'Cupper: scores coffees',
   judge: 'Judge: runs sessions',

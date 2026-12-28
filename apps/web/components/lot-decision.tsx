@@ -10,9 +10,17 @@ import {
 import Link from 'next/link';
 import { dateOf, plural } from '@/lib/words';
 
+type Props = {
+  lot: LotDetail;
+  mayDecide: boolean;
+  /** Only the decision that counts, without the older ones. */
+  isShort?: boolean;
+};
+
 /** What the lab decided about a lot, and why. */
-export function LotDecision({ lot, mayDecide }: { lot: LotDetail; mayDecide: boolean }) {
-  const [newest, ...older] = lot.decisions;
+export function LotDecision({ lot, mayDecide, isShort = false }: Props) {
+  const [newest, ...rest] = lot.decisions;
+  const older = isShort ? [] : rest;
   const page = `/lots/${lot.id}/decide`;
   return (
     <section className="decision">

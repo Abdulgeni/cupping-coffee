@@ -69,7 +69,7 @@ export function RoastForm({ lotId, known }: { lotId: string; known?: SampleRoast
       return setState({ busy: false, error });
     }
     if (!known) keepRoast(lotId, null);
-    router.push(`/lots/${lotId}`);
+    router.push(`/lots/${lotId}?part=roast`);
     router.refresh();
   };
 

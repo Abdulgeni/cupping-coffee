@@ -1,6 +1,6 @@
 import { NotesSchema, ProtocolSchema, SheetSchema } from '@addis/protocols';
 import { z } from 'zod';
-import { pageOf } from './accounts.js';
+import { PageQuerySchema, pageOf } from './accounts.js';
 import { RecipeSchema, STANDARD_RECIPE } from './clock.js';
 import { DescribedSchema, DescriptionSchema } from './description.js';
 import { SampleRoastSchema } from './roast.js';
@@ -168,6 +168,11 @@ export const SessionResultsSchema = z.object({
 });
 
 export const SessionPageSchema = pageOf(SessionSummarySchema);
+export const SessionQuerySchema = PageQuerySchema.extend({
+  /** Only the name of the table. Finding it by a coffee would tell what is on it. */
+  find: text(80).default(''),
+  status: SessionStatusSchema.optional(),
+});
 
 export type Process = z.infer<typeof ProcessSchema>;
 export type CoffeeIdentity = z.infer<typeof CoffeeIdentitySchema>;
@@ -183,3 +188,4 @@ export type SavedSheet = z.infer<typeof SavedSheetSchema>;
 export type LockedSheet = z.infer<typeof LockedSheetSchema>;
 export type SessionResults = z.infer<typeof SessionResultsSchema>;
 export type SessionPage = z.infer<typeof SessionPageSchema>;
+export type SessionQuery = z.infer<typeof SessionQuerySchema>;

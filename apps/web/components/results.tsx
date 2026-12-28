@@ -6,6 +6,7 @@ import { dateOf, describeCoffee, noteNames } from '@/lib/words';
 import podium from '@/photos/podium.jpg';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
+import { Icon } from './icon';
 
 type Coffee = SessionResults['coffees'][number];
 
@@ -51,7 +52,13 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
       )}
 
       <section className="page">
-        <h2>Every coffee</h2>
+        <div className="page-head">
+          <h2>Every coffee</h2>
+          <a href={`/api/v1/sheets/sessions/${sessionId}`} className="to-panel save" download>
+            <Icon name="save" size={20} />
+            Download the scores for Excel
+          </a>
+        </div>
         <p className="hint">
           The big number is the panel average. The dots show each cupper, from {low} to {high}. Open
           a coffee for its profile and PDF report.

@@ -298,7 +298,7 @@ class _Table extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text('On the table', style: title(34))),
+        Semantics(header: true, child: Text('On the table', style: title(26))),
         const SizedBox(height: 6),
         Text(
           session.isHost
@@ -323,7 +323,7 @@ class _Table extends StatelessWidget {
           _ClockCard(session, recipe, onOpen: onClock),
         ],
         const SizedBox(height: 36),
-        Semantics(header: true, child: Text('The panel', style: title(34))),
+        Semantics(header: true, child: Text('The panel', style: title(26))),
         const SizedBox(height: 12),
         for (final cupper in session.cuppers) ...[
           _Progress(cupper, total),
@@ -466,7 +466,7 @@ class _CodeCard extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(coffee.code, style: title(54)),
+          child: Text(coffee.code, style: number(42)),
         ),
         if (coffee.identity case final identity?) ...[
           const SizedBox(height: 6),

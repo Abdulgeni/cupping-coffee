@@ -56,7 +56,7 @@ class ResultsView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(header: true, child: Text('Every coffee', style: title(34))),
+              Semantics(header: true, child: Text('Every coffee', style: title(26))),
               const SizedBox(height: 6),
               const Text('The big number is the average of the blind cuppers.', style: quiet),
               const SizedBox(height: 16),
@@ -97,7 +97,7 @@ class _Corrections extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 44),
-      Semantics(header: true, child: Text('Corrected after locking', style: title(30))),
+      Semantics(header: true, child: Text('Corrected after locking', style: title(26))),
       const SizedBox(height: 6),
       const Text('These sheets were opened again before the names were known.', style: quiet),
       const SizedBox(height: 16),
@@ -177,7 +177,7 @@ class _Winner extends StatelessWidget {
                   style: light,
                 ),
                 const SizedBox(height: 8),
-                Text(coffee.identity.name, style: title(44, color: Colors.white)),
+                Text(coffee.identity.name, style: title(36, color: Colors.white)),
                 const SizedBox(height: 8),
                 Text(describeCoffee(coffee.identity), style: light),
                 const SizedBox(height: 20),
@@ -185,7 +185,7 @@ class _Winner extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     coffee.average!.toStringAsFixed(2),
-                    style: title(84, color: Palette.chosen),
+                    style: number(66, color: Palette.chosen),
                   ),
                 ),
                 if (notes.isNotEmpty) ...[const SizedBox(height: 12), Text(notes, style: light)],
@@ -249,7 +249,7 @@ class _Row extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 110),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(coffee.average?.toStringAsFixed(2) ?? '\u2013', style: title(34)),
+                  child: Text(coffee.average?.toStringAsFixed(2) ?? '\u2013', style: number(28)),
                 ),
               ),
             ],

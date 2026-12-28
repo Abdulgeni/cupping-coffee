@@ -6,8 +6,8 @@ import 'core/lab.dart';
 import 'core/link.dart';
 import 'core/sharing.dart';
 import 'screens/lot.dart';
+import 'screens/main.dart';
 import 'screens/session.dart';
-import 'screens/sessions.dart';
 import 'screens/sign_in.dart';
 import 'theme.dart';
 import 'widgets/brand.dart';
@@ -140,7 +140,7 @@ class _CuppingAppState extends State<CuppingApp> with WidgetsBindingObserver {
     sharing: widget.sharing,
     child: MaterialApp(
       title: 'Addis Exporter',
-      theme: buildTheme(),
+      theme: buildTheme().copyWith(navigationBarTheme: navigationTheme),
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigator,
       scaffoldMessengerKey: _messages,
@@ -162,7 +162,7 @@ class _CuppingAppState extends State<CuppingApp> with WidgetsBindingObserver {
           );
         }
         return switch (account.lab) {
-          final lab? => SessionsScreen(key: ObjectKey(lab), lab: lab),
+          final lab? => MainScreen(key: ObjectKey(lab), lab: lab),
           null => const SignInScreen(),
         };
       },

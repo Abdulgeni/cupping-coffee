@@ -19,7 +19,7 @@ type LockedScore = Score & {
 const mean = (values: number[]) =>
   values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
 
-function profileOf(sheets: Sheet[]): Record<string, number> {
+export function profileOf(sheets: Sheet[]): Record<string, number> {
   const ids = Object.keys(sheets[0]?.ratings ?? {});
   return Object.fromEntries(
     ids.flatMap((id) => {

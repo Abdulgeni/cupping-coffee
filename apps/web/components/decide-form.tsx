@@ -48,7 +48,7 @@ export function DecideForm({ lotId, basis, facts }: Props) {
       if (answer.status === 409) router.refresh();
       return;
     }
-    router.push(`/lots/${lotId}`);
+    router.push(`/lots/${lotId}?part=decision`);
     router.refresh();
   };
 

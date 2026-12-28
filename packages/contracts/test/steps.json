@@ -1,0 +1,67 @@
+{
+  "lots": [
+    {
+      "name": "a new lot",
+      "is": [false, false, false],
+      "verdict": null,
+      "step": "grade",
+      "marks": ["next", "open", "open", "open"]
+    },
+    {
+      "name": "graded beans",
+      "is": [true, false, false],
+      "verdict": null,
+      "step": "roast",
+      "marks": ["done", "next", "open", "open"]
+    },
+    {
+      "name": "a roast before the grading",
+      "is": [false, true, false],
+      "verdict": null,
+      "step": "grade",
+      "marks": ["next", "done", "open", "open"]
+    },
+    {
+      "name": "a roasted sample",
+      "is": [true, true, false],
+      "verdict": null,
+      "step": "cup",
+      "marks": ["done", "done", "next", "open"]
+    },
+    {
+      "name": "cupped without a grading",
+      "is": [false, false, true],
+      "verdict": null,
+      "step": "decide",
+      "marks": ["open", "open", "done", "next"]
+    },
+    {
+      "name": "on hold",
+      "is": [true, true, true],
+      "verdict": "hold",
+      "step": "decide",
+      "marks": ["done", "done", "done", "next"]
+    },
+    {
+      "name": "on hold before the cupping",
+      "is": [true, true, false],
+      "verdict": "hold",
+      "step": "cup",
+      "marks": ["done", "done", "next", "open"]
+    },
+    {
+      "name": "approved",
+      "is": [true, true, true],
+      "verdict": "approved",
+      "step": "done",
+      "marks": ["done", "done", "done", "done"]
+    },
+    {
+      "name": "rejected after a look at the beans",
+      "is": [true, false, false],
+      "verdict": "rejected",
+      "step": "done",
+      "marks": ["done", "open", "open", "done"]
+    }
+  ]
+}

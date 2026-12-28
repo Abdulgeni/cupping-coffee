@@ -31,6 +31,29 @@ pnpm test:app    # Android app: analysis and tests
 pnpm build       # production build
 ```
 
+## The places
+
+- The website has one frame for every page: a menu on the left, or at the bottom on a phone.
+  The app has the same menu at the bottom. `apps/web/lib/menu.ts` says who sees what. Scoring,
+  the table clock and signing in fill the whole screen, without a menu.
+- The first screen comes from `GET /v1/home`: what waits for this person, the open tables, how
+  many lots wait for each step, and the latest coffees. The app keeps it for when there is no
+  internet.
+- What waits is in the order of `todosOf` in `packages/contracts/src/home.ts`: a cup gets cold,
+  a cupper waits for an answer, a table waits for its names, and a lot can wait until tomorrow.
+  A lot on hold does not wait again until somebody finds out something new about it.
+- A lot goes from its green beans to a sample roast, a blind cupping and the decision. The rule
+  is `stepOf` in `packages/contracts/src/steps.ts`. The app has it in `lib/core/steps.dart`, and
+  the list of lots has it as SQL in `lots.service.ts`. A test compares all three. A lot that was
+  already cupped goes to the decision, also without a grading or a roast.
+- `/lots/compare` shows two to four lots next to each other, with their latest blind table. The
+  parts of a form are compared only when all of them were cupped with the same form.
+- Two files for Excel: `/v1/sheets/lots` has every lot in the store, and `/v1/sheets/sessions/:id`
+  has one row for each score, only after the reveal. A text that starts like a formula gets a
+  sign in front, so opening the file runs nothing.
+- Finding a table looks only at its name. Finding it by a coffee would tell what is on it.
+- `/standards` shows the limits that the code uses, from the same constants.
+
 ## Cupping sessions
 
 - A judge or admin sets the table: the coffees, the form and who will cup. Every coffee

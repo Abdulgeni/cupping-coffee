@@ -1,0 +1,27 @@
+{
+  "tables": [
+    { "id": "a", "name": "Scoring", "isHost": false, "locked": 2, "expected": 8, "mineLeft": 3 },
+    { "id": "b", "name": "Ready", "isHost": true, "locked": 4, "expected": 4, "mineLeft": null },
+    {
+      "id": "c",
+      "name": "Not my table",
+      "isHost": false,
+      "locked": 4,
+      "expected": 4,
+      "mineLeft": 0
+    },
+    {
+      "id": "d",
+      "name": "Others are busy",
+      "isHost": true,
+      "locked": 1,
+      "expected": 4,
+      "mineLeft": 0
+    }
+  ],
+  "asks": [{ "sessionId": "d", "sessionName": "Others are busy", "count": 2 }],
+  "toDecide": [
+    { "id": "l1", "name": "Uraga", "region": "Guji", "process": "natural", "average": 88.25 }
+  ],
+  "todos": ["score a", "ask d", "reveal b", "decide l1"]
+}

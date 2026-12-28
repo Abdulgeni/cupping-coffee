@@ -10,18 +10,18 @@ class GoldButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => _Pill(
+  Widget build(BuildContext context) => _Press(
     text,
     onPressed: onPressed,
     decoration: onPressed == null
-        ? const ShapeDecoration(color: Color(0xffefe2cf), shape: StadiumBorder())
-        : const ShapeDecoration(
+        ? const BoxDecoration(color: Color(0xffefe2cf), borderRadius: corners)
+        : const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Palette.goldLight, Palette.gold],
             ),
-            shape: StadiumBorder(),
+            borderRadius: corners,
           ),
   );
 }
@@ -33,17 +33,18 @@ class OutlineButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => _Pill(
+  Widget build(BuildContext context) => _Press(
     text,
     onPressed: onPressed,
-    decoration: const ShapeDecoration(
-      shape: StadiumBorder(side: BorderSide(color: Palette.goldDark)),
+    decoration: BoxDecoration(
+      borderRadius: corners,
+      border: Border.all(color: Palette.goldDark, width: 1.5),
     ),
   );
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, {required this.onPressed, required this.decoration});
+class _Press extends StatelessWidget {
+  const _Press(this.text, {required this.onPressed, required this.decoration});
 
   final String text;
   final VoidCallback? onPressed;
@@ -58,10 +59,10 @@ class _Pill extends StatelessWidget {
       child: Ink(
         decoration: decoration,
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          borderRadius: corners,
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
+            constraints: const BoxConstraints(minHeight: 52),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
               child: Center(

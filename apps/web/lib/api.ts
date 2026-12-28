@@ -2,6 +2,10 @@ import 'server-only';
 import {
   type Agreement,
   AgreementSchema,
+  type Comparison,
+  ComparisonSchema,
+  type Home,
+  HomeSchema,
   type InvitePage,
   InvitePageSchema,
   type LoginOptions,
@@ -24,6 +28,7 @@ import {
 import { type Protocol, ProtocolPageSchema, ProtocolSchema } from '@addis/protocols';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { cache } from 'react';
 
 const apiUrl = process.env.API_URL ?? 'http://127.0.0.1:4000';
 
@@ -43,12 +48,13 @@ async function read<T>(path: string, schema: { parse: (data: unknown) => T }): P
   return schema.parse(await response.json());
 }
 
-export async function currentMember(): Promise<Member | null> {
+/** The frame and the page both ask who this is, and the API hears it once. */
+export const currentMember = cache(async (): Promise<Member | null> => {
   const response = await get('/v1/me');
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`The API answered ${response.status} for /v1/me`);
   return MemberSchema.parse(await response.json());
-}
+});
 
 /** Sends people to the sign-in page, and back to this page afterwards. */
 export async function requireMember(here: string): Promise<Member> {
@@ -84,8 +90,9 @@ export const getLot = (id: string): Promise<LotDetail | null> =>
   find(`/v1/lots/${encodeURIComponent(id)}`, LotDetailSchema);
 export const listLots = (query: Record<string, string>): Promise<LotPage> =>
   read(`/v1/lots?${new URLSearchParams(query)}`, LotPageSchema);
-export const listSessions = (cursor?: string): Promise<SessionPage> =>
-  read(
-    `/v1/sessions?limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
-    SessionPageSchema,
-  );
+export const listSessions = (query: Record<string, string>): Promise<SessionPage> =>
+  read(`/v1/sessions?${new URLSearchParams(query)}`, SessionPageSchema);
+export const getHome = (): Promise<Home> => read('/v1/home', HomeSchema);
+/** Null when one of the lots is gone. */
+export const compareLots = (ids: string[]): Promise<Comparison | null> =>
+  find(`/v1/lots/compare?${new URLSearchParams({ ids: ids.join(',') })}`, ComparisonSchema);

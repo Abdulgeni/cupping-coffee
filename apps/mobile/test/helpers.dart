@@ -259,6 +259,7 @@ final class FakeServer {
         'email': 'hanna@lab.et',
         'role': role,
       }),
+      ['v1', 'home'] => _json(home),
       ['v1', 'members'] => _page([
         {'id': 'hanna', 'name': 'Hanna', 'email': 'hanna@lab.et', 'role': role},
         if (selamsRole case final selamsRole?)
@@ -480,6 +481,53 @@ final class FakeServer {
     'c1': {'name': 'Uraga', 'origin': 'Guji', 'process': 'natural'},
     'c2': {'name': 'Kochere', 'origin': 'Yirgacheffe', 'process': 'washed', 'lotId': 'a1b2c3'},
   };
+
+  /// Like the server: only open tables, and lots only for judges and admins.
+  Json get home {
+    String stepOf(String id) => decisions[id] != null && decisions[id]!.first['verdict'] != 'hold'
+        ? 'done'
+        : id == 'a1b2c3'
+        ? 'decide'
+        : gradings[id] == null
+        ? 'grade'
+        : roasts[id] == null
+        ? 'roast'
+        : 'cup';
+    final inStore = lots.keys.where((id) => lots[id]!['isAway'] == false);
+    final toDecide = inStore.where((id) => stepOf(id) == 'decide');
+    return {
+      'tables': [if (!isDeleted && !isRevealed) _summary],
+      'asks': [
+        if (isHost && asks.isNotEmpty)
+          {'sessionId': 's1', 'sessionName': _summary['name'], 'count': asks.length},
+      ],
+      'lots': role == 'cupper'
+          ? null
+          : {
+              'steps': {
+                for (final step in ['grade', 'roast', 'cup', 'decide', 'done'])
+                  step: inStore.where((id) => stepOf(id) == step).length,
+              },
+              'toDecide': [
+                for (final id in toDecide) {'id': id, 'name': lots[id]!['name'], 'average': 88.25},
+              ],
+            },
+      'latest': [
+        if (isRevealed)
+          {
+            'coffeeId': 'c1',
+            'sessionId': 's1',
+            'sessionName': _summary['name'],
+            'revealedAt': '2026-12-25T08:00:00.000Z',
+            'identity': _identities['c1'],
+            'average': 92.25,
+            'notes': [
+              {'id': 'jasmine', 'count': 2},
+            ],
+          },
+      ],
+    };
+  }
 
   Json get detail => {
     'id': 's1',

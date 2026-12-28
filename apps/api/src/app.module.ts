@@ -6,6 +6,8 @@ import type { Auth } from './auth/auth.js';
 import { SessionGuard } from './auth/guard.js';
 import type { Db } from './db/client.js';
 import { HealthController } from './health.controller.js';
+import { HomeController } from './home/home.controller.js';
+import { HomeService } from './home/home.service.js';
 import { LoginOptionsController } from './login-options.controller.js';
 import { DecisionsService } from './lots/decisions.service.js';
 import { EcxService } from './lots/ecx.service.js';
@@ -18,6 +20,7 @@ import { MembersService } from './members/members.service.js';
 import { ProtocolsController } from './protocols.controller.js';
 import { LabelsController } from './reports/labels.controller.js';
 import { ReportsController } from './reports/reports.controller.js';
+import { SheetsController } from './reports/sheets.controller.js';
 import { ScoresController } from './scores.controller.js';
 import { ClockController } from './sessions/clock.controller.js';
 import { ClockService } from './sessions/clock.service.js';
@@ -44,6 +47,7 @@ export class AppModule {
         ClockController,
         CorrectionsController,
         HealthController,
+        HomeController,
         LabelsController,
         LoginOptionsController,
         LotsController,
@@ -52,6 +56,7 @@ export class AppModule {
         ReportsController,
         ScoresController,
         SessionsController,
+        SheetsController,
       ],
       providers: [
         { provide: DB, useValue: db },
@@ -64,6 +69,7 @@ export class AppModule {
         DecisionsService,
         EcxService,
         GradingsService,
+        HomeService,
         LotsService,
         RoastsService,
         MembersService,

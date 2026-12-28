@@ -78,7 +78,7 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'right password');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome, Hanna'), findsOneWidget);
+    expect(find.textContaining(', Hanna'), findsOneWidget);
     expect(find.text('You have 2 coffees to score'), findsOneWidget);
 
     await tap(tester, 'Friday 25 December table');
@@ -285,6 +285,7 @@ void main() {
     await tap(tester, '8');
     await goBack(tester);
     await goBack(tester);
+    await tap(tester, 'More');
     await tap(tester, 'Sign out');
     expect(find.textContaining('have not reached the server'), findsOneWidget);
     await tap(tester, 'Go back');
@@ -344,7 +345,7 @@ void main() {
     // The team stays on the phone after it was seen once.
     await tap(tester, 'New session');
     await goBack(tester);
-    await tap(tester, 'Coffee lots');
+    await tap(tester, 'Lots');
     expect(find.text('Kochere Hafursa'), findsOneWidget);
     expect(find.text('88.25'), findsOneWidget);
 
@@ -361,7 +362,7 @@ void main() {
     phone.account.lab!.dispose();
     await tester.pumpWidget(const SizedBox());
     final again = await open(tester, phone.openAgain());
-    await tap(tester, 'Coffee lots');
+    await tap(tester, 'Lots');
     await tap(tester, 'Add a lot');
     expect(find.text('Bensa Bombe'), findsOneWidget);
     await tap(tester, 'Save the lot');
@@ -372,6 +373,9 @@ void main() {
     expect(find.text('Waiting for internet'), findsOneWidget);
 
     await tap(tester, 'Bensa Bombe');
+    // A lot starts with its green beans, but nobody has to wait for them.
+    expect(find.text('Grade the green beans'), findsOneWidget);
+    await tap(tester, 'Cuppings');
     await tap(tester, 'Cup this lot');
     await tap(tester, 'Selam');
     // The last one: coffee 3.
@@ -396,10 +400,13 @@ void main() {
   testWidgets('a judge changes a lot, puts it away and brings it back', (tester) async {
     final server = FakeServer(role: 'admin')..isRevealed = true;
     await signedIn(tester, server);
+    await tap(tester, 'Sessions');
     await tap(tester, 'Friday 25 December table');
     await tap(tester, 'See this lot');
     expect(find.text('120 bags, 7,200 kg'), findsOneWidget);
+    await tap(tester, 'Cuppings');
     expect(find.text('Arrival sample'), findsOneWidget);
+    await tap(tester, 'Overview');
 
     await tap(tester, 'Change the details');
     await type(tester, 'Bags', '80');
@@ -411,10 +418,10 @@ void main() {
     expect(find.text('80 bags, 4,800 kg'), findsOneWidget);
 
     await tap(tester, 'Put it away');
-    expect(find.text('Cup this lot'), findsNothing);
+    expect(find.text('Start'), findsNothing);
     expect(server.lots['a1b2c3']!['isAway'], isTrue);
     await tap(tester, 'Bring it back');
-    expect(find.text('Cup this lot'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
   });
 
   const site = 'https://lab.test';
@@ -450,7 +457,7 @@ void main() {
     await goBack(tester);
     expect(find.text('On the table'), findsOneWidget);
     await goBack(tester);
-    expect(find.text('Welcome, Hanna'), findsOneWidget);
+    expect(find.textContaining(', Hanna'), findsOneWidget);
   });
 
   testWidgets('a scan waits until somebody signs in', (tester) async {
@@ -473,7 +480,7 @@ void main() {
     expect(find.textContaining('Kochere'), findsNothing);
     for (final link in ['$site/lots/new', '$site/team', '$site/sessions/../x', '/']) {
       await scan(tester, link);
-      expect(find.text('Welcome, Hanna'), findsOneWidget);
+      expect(find.textContaining(', Hanna'), findsOneWidget);
     }
     expect(server.calls.where((call) => call.contains('/v1/lots')), isEmpty);
   });
@@ -490,10 +497,110 @@ void main() {
     ]);
   });
 
+  group('the menu and the start screen', () {
+    testWidgets('a cupper scores what waits, and finds the results later', (tester) async {
+      final server = FakeServer();
+      await signedIn(tester, server);
+      expect(find.text('Lots'), findsNothing);
+      expect(find.text('Score 2 coffees'), findsOneWidget);
+      await tap(tester, 'Score 2 coffees');
+      expect(find.text('On the table'), findsOneWidget);
+      await goBack(tester);
+      server.isRevealed = true;
+      await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing waits for you.'), findsOneWidget);
+      await tap(tester, 'Uraga');
+      expect(find.text('First of two'), findsOneWidget);
+    });
+
+    testWidgets('a host reveals from there, and an admin decides', (tester) async {
+      final server = FakeServer(isHost: true, role: 'admin');
+      for (final sheet in server.sheets.values) {
+        sheet['total'] = 90.0;
+      }
+      await signedIn(tester, server);
+      expect(find.text('Reveal the names'), findsOneWidget);
+      await tap(tester, 'Decide about Kochere Hafursa');
+      expect(find.text('Nobody decided about this lot yet.'), findsOneWidget);
+      await goBack(tester);
+
+      // The number of lots for one step opens these lots.
+      server.lots['new'] = {...server.lots['a1b2c3']!, 'name': 'Bensa Bombe'};
+      await tap(tester, 'To decide');
+      expect(find.text('Kochere Hafursa'), findsOneWidget);
+      expect(find.text('Bensa Bombe'), findsNothing);
+      await tester.tap(find.textContaining('To cup', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('No lot waits for this step.'), findsOneWidget);
+
+      // The way back goes to the start screen, and not out of the app.
+      await goBack(tester);
+      expect(find.textContaining(', Hanna'), findsOneWidget);
+    });
+
+    testWidgets('keeps the start screen for when there is no internet', (tester) async {
+      final server = FakeServer(role: 'judge');
+      final phone = await signedIn(tester, server);
+      phone.account.lab!.dispose();
+      await tester.pumpWidget(const SizedBox());
+      server.isOnline = false;
+      await open(tester, phone.openAgain());
+      expect(find.textContaining('No connection.'), findsOneWidget);
+      expect(find.text('Score 2 coffees'), findsOneWidget);
+      expect(find.text('To decide'), findsOneWidget);
+    });
+
+    testWidgets('a grading without internet moves the lot to its next step', (tester) async {
+      final server = FakeServer(role: 'judge');
+      server.lots['b2c3d4'] = {...server.lots['a1b2c3']!, 'name': 'Bensa Bombe'};
+      await signedIn(tester, server);
+      await tap(tester, 'Lots');
+      await tap(tester, 'Bensa Bombe');
+      server.isOnline = false;
+      await tap(tester, 'Start');
+      await tap(tester, 'Save the grading');
+      await tap(tester, 'Overview');
+      expect(find.text('Roast a sample'), findsOneWidget);
+      await goBack(tester);
+      await tester.tap(find.textContaining('To roast', findRichText: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Bensa Bombe'), findsOneWidget);
+    });
+
+    testWidgets('finds a table by its name, and shows the open ones', (tester) async {
+      await signedIn(tester, FakeServer());
+      await tap(tester, 'Sessions');
+      await tester.enterText(find.byType(TextField), 'friday');
+      await tester.pumpAndSettle();
+      expect(find.text('Friday 25 December table'), findsOneWidget);
+      await tap(tester, 'Finished');
+      expect(find.textContaining('Nothing found for'), findsOneWidget);
+      await tap(tester, 'Open');
+      expect(find.text('Friday 25 December table'), findsOneWidget);
+    });
+
+    testWidgets('fits with the largest letters', (tester) async {
+      for (final isRevealed in [false, true]) {
+        final server = FakeServer(isHost: true, role: 'admin')..isRevealed = isRevealed;
+        await signedIn(tester, server, textScale: 2);
+        tester.view.physicalSize = const Size(320, 640);
+        await tester.pumpAndSettle();
+        for (final place in ['Sessions', 'Lots', 'More', 'Home']) {
+          await tap(tester, place);
+          await tester.drag(find.byType(ListView), const Offset(0, -900));
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+
   testWidgets('cuppers do not see the lots', (tester) async {
     final server = FakeServer()..isRevealed = true;
     await signedIn(tester, server);
-    expect(find.text('Coffee lots'), findsNothing);
+    expect(find.text('Lots'), findsNothing);
+    await tap(tester, 'Sessions');
     await tap(tester, 'Friday 25 December table');
     expect(find.text('See this lot'), findsNothing);
     expect(server.calls.where((call) => call.contains('/v1/lots')), isEmpty);
@@ -504,16 +611,20 @@ void main() {
     await signedIn(tester, server, textScale: 2);
     tester.view.physicalSize = const Size(320, 640);
     await tester.pumpAndSettle();
-    await tap(tester, 'Coffee lots');
+    await tap(tester, 'Lots');
     await tap(tester, 'Put away');
-    await tap(tester, 'In the store');
+    await tester.ensureVisible(find.textContaining('In the store', findRichText: true));
+    await tester.tap(find.textContaining('In the store', findRichText: true));
+    await tester.pumpAndSettle();
     await tap(tester, 'Add a lot');
     await type(tester, 'Name', 'A very long name of a lot from a washing station far away');
     server.isOnline = false;
     await tap(tester, 'Save the lot');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
     await tester.pumpAndSettle();
-    await tap(tester, 'Every cupping');
+    for (final part in ['Decision', 'ECX grade', 'Sample roasts', 'Green beans', 'Cuppings']) {
+      await tap(tester, part);
+    }
     await tap(tester, 'Cup this lot');
     expect(find.text('Choose another'), findsOneWidget);
   });
@@ -521,6 +632,7 @@ void main() {
   testWidgets('an admin invites somebody and takes the invite back', (tester) async {
     final server = FakeServer(role: 'admin');
     final phone = await signedIn(tester, server);
+    await tap(tester, 'More');
     await tap(tester, 'Team');
     expect(find.text('Selam'), findsOneWidget);
     await type(tester, 'Email', 'hanna@lab.et');
@@ -542,6 +654,7 @@ void main() {
   ) async {
     final server = FakeServer(role: 'admin');
     final phone = await signedIn(tester, server);
+    await tap(tester, 'More');
     await tap(tester, 'Team');
     // Nobody can change themselves.
     await tap(tester, 'Admin, you');
@@ -579,6 +692,7 @@ void main() {
   testWidgets('says so when somebody else already removed the person', (tester) async {
     final server = FakeServer(role: 'admin');
     await signedIn(tester, server);
+    await tap(tester, 'More');
     await tap(tester, 'Team');
     await tap(tester, 'Selam');
     server.selamsRole = null;
@@ -589,6 +703,7 @@ void main() {
   testWidgets('shares the report of a coffee', (tester) async {
     final server = FakeServer()..isRevealed = true;
     final phone = await signedIn(tester, server);
+    await tap(tester, 'Sessions');
     await tap(tester, 'Friday 25 December table');
     final share = find.text('Share the PDF report').first;
     await tester.ensureVisible(share);
@@ -610,6 +725,8 @@ void main() {
     await tap(tester, 'Friday 25 December table');
     await tap(tester, 'Delete this session');
     await tap(tester, 'Delete it');
+    expect(find.text('No table is open. Set one, and the panel can start.'), findsOneWidget);
+    await tap(tester, 'Sessions');
     expect(find.text('No sessions yet. Set your first table.'), findsOneWidget);
   });
 
@@ -624,6 +741,7 @@ void main() {
     await goBack(tester);
     await tester.drag(find.byType(ListView), const Offset(0, 900));
     await tester.pumpAndSettle();
+    await tap(tester, 'More');
     await tap(tester, 'Team');
     await type(tester, 'Email', 'a.very.long.address.of.somebody@addisexporter.example');
     await tap(tester, 'Make an invite link');
@@ -787,8 +905,9 @@ void main() {
     Future<FakeServer> openLot(WidgetTester tester, {double textScale = 1}) async {
       final server = FakeServer(role: 'judge');
       await signedIn(tester, server, textScale: textScale);
-      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Lots');
       await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'Green beans');
       await tap(tester, 'Grade the green beans');
       return server;
     }
@@ -863,8 +982,9 @@ void main() {
     Future<FakeServer> openLot(WidgetTester tester, {double textScale = 1}) async {
       final server = FakeServer(role: 'judge');
       await signedIn(tester, server, textScale: textScale);
-      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Lots');
       await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'Sample roasts');
       return server;
     }
 
@@ -894,7 +1014,8 @@ void main() {
       await tap(tester, 'Save the roast');
       expect(server.roasts['a1b2c3'], hasLength(1));
       expect((server.roasts['a1b2c3']!.single['roast'] as Json)['color'], 61.5);
-      expect(find.text('Color 61.5', findRichText: true), findsOneWidget);
+      // On the tab, and above the scale.
+      expect(find.text('Color 61.5', findRichText: true), findsNWidgets(2));
       expect(find.textContaining('This is outside the SCA standard.'), findsOneWidget);
     });
 
@@ -902,6 +1023,7 @@ void main() {
       await openLot(tester);
       await tap(tester, 'Roast a sample');
       await tap(tester, 'Save the roast');
+      await tap(tester, 'Cuppings');
       await tap(tester, 'Cup this lot');
       expect(find.textContaining('Still resting.', findRichText: true), findsOneWidget);
       await tap(tester, 'It is another roast');
@@ -930,6 +1052,7 @@ void main() {
         };
       server.poured['c1'] = DateTime.utc(2026, 12, 25, 9);
       await signedIn(tester, server);
+      await tap(tester, 'Sessions');
       await tap(tester, 'Friday 25 December table');
       expect(
         find.text('Sample roasted on 25 December 2026, 5 hours before the cupping, color 58.'),
@@ -956,8 +1079,9 @@ void main() {
         },
       ];
       await signedIn(tester, server, textScale: textScale);
-      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Lots');
       await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'ECX grade');
       return server;
     }
 
@@ -1019,8 +1143,9 @@ void main() {
     testWidgets('an empty sheet is not saved', (tester) async {
       final server = FakeServer(role: 'judge');
       await signedIn(tester, server);
-      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Lots');
       await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'ECX grade');
       await tap(tester, 'Work out the ECX grade');
       await tap(tester, 'Save the sheet');
       expect(find.text('Nothing is filled in yet.'), findsOneWidget);
@@ -1036,8 +1161,9 @@ void main() {
     }) async {
       final server = FakeServer(role: role);
       await signedIn(tester, server, textScale: textScale);
-      await tap(tester, 'Coffee lots');
+      await tap(tester, 'Lots');
       await tap(tester, 'Kochere Hafursa');
+      await tap(tester, 'Decision');
       return server;
     }
 
@@ -1055,7 +1181,8 @@ void main() {
       await goBack(tester);
       await tap(tester, 'Decide about this lot');
       await tap(tester, 'Save the decision');
-      expect(find.text('Approved'), findsOneWidget);
+      // On the tab, and as a stamp.
+      expect(find.text('Approved'), findsNWidgets(2));
       expect(find.text('Clean and sweet'), findsOneWidget);
       expect(server.decisions['a1b2c3']!.single['verdict'], 'approved');
       await goBack(tester);
@@ -1069,11 +1196,13 @@ void main() {
       await tap(tester, 'Reject it');
       await type(tester, 'Why?', 'Mold');
       await tap(tester, 'Save the decision');
-      expect(find.text('Rejected'), findsOneWidget);
+      expect(find.text('Rejected'), findsNWidgets(2));
       expect(find.textContaining('This decision is on your phone'), findsOneWidget);
       expect(find.textContaining('New since this decision'), findsNothing);
+      await tap(tester, 'Green beans');
       await tap(tester, 'Grade the green beans');
       await tap(tester, 'Save the grading');
+      await tap(tester, 'Decision');
       expect(find.text('New since this decision: Green beans.'), findsOneWidget);
     });
 
@@ -1090,7 +1219,7 @@ void main() {
       await type(tester, 'Why?', 'Sort it again');
       await tap(tester, 'Save the decision');
       expect(tester.takeException(), isNull);
-      expect(find.text('On hold'), findsOneWidget);
+      expect(find.text('On hold'), findsNWidgets(2));
     });
   });
 
@@ -1209,6 +1338,7 @@ void main() {
           ],
           'feels': <Json>[],
         };
+      await tap(tester, 'Sessions');
       await tap(tester, 'Friday 25 December table');
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();

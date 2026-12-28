@@ -13,3 +13,6 @@ export function olderThan(columns: { id: AnyColumn; createdAt: AnyColumn }, curs
   if (Number.isNaN(date.getTime())) throw new BadRequestException('This page does not exist');
   return sql`(${columns.createdAt}, ${columns.id}) < (${date.toISOString()}::timestamptz, ${id})`;
 }
+
+/** Finds a text anywhere in a column, also when it has the special signs of a pattern. */
+export const withWords = (find: string) => `%${find.replace(/[\\%_]/g, '\\$&')}%`;
