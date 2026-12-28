@@ -30,9 +30,13 @@ class ResultsView extends StatelessWidget {
     required this.table,
     required this.onReport,
     this.onLot,
+    this.onLeaveOut,
   });
 
   final Results results;
+
+  /// Only for the host: leaves a cupper out, or counts them again.
+  final LeaveOutAction? onLeaveOut;
 
   /// The coffees as they stood on the table, with their roasts.
   final List<Coffee> table;
@@ -46,7 +50,7 @@ class ResultsView extends StatelessWidget {
     final coffees = results.coffees;
     final notBlind = [
       for (final cupper in results.cuppers)
-        if (!cupper.isBlind) cupper.name,
+        if (!cupper.isBlind && cupper.leftOut == null) cupper.name,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,13 +88,81 @@ class ResultsView extends StatelessWidget {
                     style: quiet,
                   ),
                 ),
+              for (final cupper in results.cuppers)
+                if (cupper.leftOut case (:final reason, :final by)?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Notice(
+                      '${cupper.name} is left out by $by: $reason. '
+                      'These scores are in italics and count nowhere.',
+                    ),
+                  ),
               if (results.corrections.isNotEmpty) _Corrections(results),
+              if (onLeaveOut case final leaveOut?) _WhoCounts(results, onLeaveOut: leaveOut),
             ],
           ),
         ),
       ],
     );
   }
+}
+
+/// After the reveal the host can still leave a cupper out, for everybody to read.
+class _WhoCounts extends StatelessWidget {
+  const _WhoCounts(this.results, {required this.onLeaveOut});
+
+  final Results results;
+  final LeaveOutAction onLeaveOut;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 44),
+      Semantics(header: true, child: Text('Who counts', style: title(26))),
+      const SizedBox(height: 6),
+      const Text(
+        'Leave a cupper out when their scores should not make the averages, for example while '
+        'they train. Everybody sees who did it and why.',
+        style: quiet,
+      ),
+      const SizedBox(height: 12),
+      for (final cupper in results.cuppers)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Palette.line)),
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            children: [
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(cupper.name, style: bold),
+                  if (cupper.isGuest) const GuestMark(),
+                  Text(
+                    cupper.leftOut != null
+                        ? 'Left out'
+                        : cupper.isBlind
+                        ? 'Counts'
+                        : 'Knew the names',
+                    style: quiet,
+                  ),
+                ],
+              ),
+              LinkButton(
+                cupper.leftOut == null ? 'Leave out' : 'Count again',
+                onPressed: () => onLeaveOut(cupper.id, cupper.name, isOut: cupper.leftOut != null),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 /// The record of every sheet that was changed after its lock.
@@ -218,7 +290,7 @@ class _Row extends StatelessWidget {
   final Coffee? onTable;
   final LoadReport onReport;
   final void Function(String lotId)? onLot;
-  final List<({String id, String name, bool isBlind})> cuppers;
+  final List<ResultCupper> cuppers;
 
   @override
   Widget build(BuildContext context) {

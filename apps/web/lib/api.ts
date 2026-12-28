@@ -4,6 +4,7 @@ import {
   AgreementSchema,
   type Comparison,
   ComparisonSchema,
+  GuestTableSchema,
   type Home,
   HomeSchema,
   type InvitePage,
@@ -92,6 +93,14 @@ export const listLots = (query: Record<string, string>): Promise<LotPage> =>
   read(`/v1/lots?${new URLSearchParams(query)}`, LotPageSchema);
 export const listSessions = (query: Record<string, string>): Promise<SessionPage> =>
   read(`/v1/sessions?${new URLSearchParams(query)}`, SessionPageSchema);
+/** The table of the guest who is looking, from the cookie of their link. */
+export const getGuestTable = async (): Promise<string | null> => {
+  const member = await currentMember();
+  if (!member?.isGuest) return null;
+  const response = await get('/v1/guest');
+  if (!response.ok) return null;
+  return GuestTableSchema.parse(await response.json()).sessionId;
+};
 export const getHome = (): Promise<Home> => read('/v1/home', HomeSchema);
 /** Null when one of the lots is gone. */
 export const compareLots = (ids: string[]): Promise<Comparison | null> =>

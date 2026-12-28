@@ -1,12 +1,13 @@
 import { type Member, type Pour, PourSchema } from '@addis/contracts';
 import { Body, Controller, Delete, HttpCode, Inject, Param, Post } from '@nestjs/common';
-import { CurrentMember } from '../auth/guard.js';
+import { CurrentMember, Guests } from '../auth/guard.js';
 import { ClockService } from './clock.service.js';
 
 @Controller('v1/sessions/:id/coffees/:coffeeId/pour')
 export class ClockController {
   constructor(@Inject(ClockService) private readonly clock: ClockService) {}
 
+  @Guests()
   @Post()
   @HttpCode(200)
   async pour(
@@ -19,6 +20,7 @@ export class ClockController {
     return { pouredAt: pouredAt.toISOString() };
   }
 
+  @Guests()
   @Delete()
   @HttpCode(204)
   undo(

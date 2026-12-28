@@ -7,6 +7,7 @@ import podium from '@/photos/podium.jpg';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
 import { Icon } from './icon';
+import { LeaveOut } from './leave-out';
 
 type Coffee = SessionResults['coffees'][number];
 
@@ -16,10 +17,21 @@ const inWords = (n: number) => numbers[n] ?? String(n);
 const topNotes = (coffee: Coffee) => coffee.notes.slice(0, 5).map((note) => note.id);
 const averageOf = (coffee: Coffee) => coffee.average?.toFixed(2) ?? '\u2013';
 
-export function Results({ results, sessionId }: { results: SessionResults; sessionId: string }) {
+type Props = {
+  results: SessionResults;
+  sessionId: string;
+  /** The host can leave a cupper out, or count them again. */
+  isHost?: boolean;
+  /** A guest has no downloads and no coffee pages. */
+  isGuest?: boolean;
+};
+
+export function Results({ results, sessionId, isHost = false, isGuest = false }: Props) {
   const { coffees, cuppers } = results;
   const winner = coffees[0];
   const notBlind = cuppers.filter((cupper) => !cupper.isBlind);
+  const hostKnew = notBlind.filter((cupper) => cupper.leftOut === null);
+  const leftOut = cuppers.filter((cupper) => cupper.leftOut !== null);
   const totals = coffees.flatMap((coffee) => coffee.scores.map((score) => score.total));
   const low = Math.floor(Math.min(...totals)) - 1;
   const high = Math.min(100, Math.ceil(Math.max(...totals)) + 1);
@@ -54,10 +66,12 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
       <section className="page">
         <div className="page-head">
           <h2>Every coffee</h2>
-          <a href={`/api/v1/sheets/sessions/${sessionId}`} className="to-panel save" download>
-            <Icon name="save" size={20} />
-            Download the scores for Excel
-          </a>
+          {!isGuest && (
+            <a href={`/api/v1/sheets/sessions/${sessionId}`} className="to-panel save" download>
+              <Icon name="save" size={20} />
+              Download the scores for Excel
+            </a>
+          )}
         </div>
         {results.kind === 'open' && (
           <p className="notice">
@@ -66,8 +80,8 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
           </p>
         )}
         <p className="hint">
-          The big number is the panel average. The dots show each cupper, from {low} to {high}. Open
-          a coffee for its profile and PDF report.
+          The big number is the panel average. The dots show each cupper, from {low} to {high}.
+          {isGuest ? '' : ' Open a coffee for its profile and PDF report.'}
         </p>
         <ol className="ranking">
           {coffees.map((coffee, index) => (
@@ -80,9 +94,13 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
               />
               <div className="ranking-name">
                 <h3>
-                  <Link href={`/sessions/${sessionId}/coffees/${coffee.id}`}>
-                    {coffee.identity.name}
-                  </Link>
+                  {isGuest ? (
+                    coffee.identity.name
+                  ) : (
+                    <Link href={`/sessions/${sessionId}/coffees/${coffee.id}`}>
+                      {coffee.identity.name}
+                    </Link>
+                  )}
                 </h3>
                 <p>
                   <span className="sr">{PLACES[index] ?? `Number ${index + 1}`}. </span>
@@ -116,15 +134,55 @@ export function Results({ results, sessionId }: { results: SessionResults; sessi
             </li>
           ))}
         </ol>
-        {notBlind.length > 0 && (
+        {hostKnew.length > 0 && (
           <p className="hint">
-            {notBlind.map((cupper) => cupper.name).join(', ')} set this table and knew the names, so
+            {hostKnew.map((cupper) => cupper.name).join(', ')} set this table and knew the names, so
             that score is shown with an open dot but not counted.
           </p>
         )}
+        {leftOut.map((cupper) => (
+          <p key={cupper.id} className="notice left-out-note">
+            {cupper.name} is left out by {cupper.leftOut?.by}: {cupper.leftOut?.reason}. These
+            scores have an open dot and count nowhere.
+          </p>
+        ))}
+        {isHost && <WhoCounts results={results} sessionId={sessionId} />}
         {results.corrections.length > 0 && <Corrections results={results} />}
       </section>
     </>
+  );
+}
+
+/** After the reveal the host can still leave a cupper out, for everybody to read. */
+function WhoCounts({
+  results: { cuppers },
+  sessionId,
+}: {
+  results: SessionResults;
+  sessionId: string;
+}) {
+  return (
+    <section className="who-counts">
+      <h2>Who counts</h2>
+      <p className="hint">
+        Leave a cupper out when their scores should not make the averages, for example while they
+        train. Everybody sees who did it and why.
+      </p>
+      <ul className="panel">
+        {cuppers.map((cupper) => (
+          <li key={cupper.id}>
+            <span>
+              <strong>
+                {cupper.name}
+                {cupper.isGuest && <small className="guest-mark">Guest</small>}
+              </strong>
+              {cupper.leftOut ? 'Left out' : cupper.isBlind ? 'Counts' : 'Knew the names'}
+            </span>
+            <LeaveOut sessionId={sessionId} cupper={cupper} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

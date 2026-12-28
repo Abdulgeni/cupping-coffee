@@ -33,7 +33,21 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.js';
 import { cursorOf, olderThan, withWords } from '../db/page.js';
 import {
@@ -55,6 +69,23 @@ export type Tx = Pick<Db, 'select' | 'insert' | 'update' | 'delete'>;
 type SessionRow = typeof cuppingSession.$inferSelect;
 
 export const closed = (message: string) => new HttpException(message, 423);
+
+/** Who left a cupper out. A second look at the user table, under another name. */
+const leaver = alias(user, 'leaver');
+const leftOutFields = {
+  role: user.role,
+  leftOutAt: sessionCupper.leftOutAt,
+  leftOutReason: sessionCupper.leftOutReason,
+  leftOutBy: leaver.name,
+};
+const leftOutOf = (row: {
+  leftOutAt: Date | null;
+  leftOutReason: string | null;
+  leftOutBy: string | null;
+}) =>
+  row.leftOutAt && row.leftOutReason !== null
+    ? { reason: row.leftOutReason, by: row.leftOutBy ?? '', at: row.leftOutAt.toISOString() }
+    : null;
 const notFound = () => new NotFoundException('This session does not exist');
 
 /** Without vowels, so no code is a word, and without letters that look like another one. */
@@ -131,7 +162,7 @@ export class SessionsService {
       const [known] = await tx
         .select({ total: count() })
         .from(user)
-        .where(and(inArray(user.id, team), isNull(user.leftAt)));
+        .where(and(inArray(user.id, team), isNull(user.leftAt), ne(user.role, 'guest')));
       if (known?.total !== team.length) {
         throw new BadRequestException('One of the cuppers is not in the team');
       }
@@ -265,16 +296,22 @@ export class SessionsService {
       this.coffeesOf(id),
       this.helperOf(session, member),
       this.db
-        .select({ id: user.id, name: user.name, locked: count(sheets.lockedAt) })
+        .select({
+          id: user.id,
+          name: user.name,
+          locked: count(sheets.lockedAt),
+          ...leftOutFields,
+        })
         .from(sessionCupper)
         .innerJoin(user, eq(user.id, sessionCupper.memberId))
+        .leftJoin(leaver, eq(leaver.id, sessionCupper.leftOutBy))
         .leftJoin(sessionCoffee, eq(sessionCoffee.sessionId, sessionCupper.sessionId))
         .leftJoin(
           sheets,
           and(eq(sheets.coffeeId, sessionCoffee.id), eq(sheets.memberId, sessionCupper.memberId)),
         )
         .where(eq(sessionCupper.sessionId, id))
-        .groupBy(user.id, user.name)
+        .groupBy(user.id, user.name, sessionCupper.sessionId, sessionCupper.memberId, leaver.name)
         .orderBy(asc(user.name), asc(user.id)),
       this.db
         .select({ row: sheets })
@@ -322,8 +359,10 @@ export class SessionsService {
         roast: (maySeeNames && roasts.get(coffeeId)) || null,
         pouredAt: pouredAt?.toISOString() ?? null,
       })),
-      cuppers: cuppers.map((cupper) => ({
+      cuppers: cuppers.map(({ role, leftOutAt, leftOutReason, leftOutBy, ...cupper }) => ({
         ...cupper,
+        isGuest: role === 'guest',
+        leftOut: leftOutOf({ leftOutAt, leftOutReason, leftOutBy }),
         asks: corrections.flatMap(({ id: askId, coffeeId, cupperId, reason, isAsked }) =>
           isHost && isAsked && cupperId === cupper.id ? { id: askId, coffeeId, reason } : [],
         ),
@@ -460,7 +499,44 @@ export class SessionsService {
       if (corrected || (await this.countLocked(tx, id)) > 0) {
         throw new ConflictException('This session already has locked scores');
       }
+      const guests = await tx
+        .select({ id: user.id })
+        .from(sessionCupper)
+        .innerJoin(user, eq(user.id, sessionCupper.memberId))
+        .where(and(eq(sessionCupper.sessionId, id), eq(user.role, 'guest')));
       await tx.delete(cuppingSession).where(eq(cuppingSession.id, id));
+      // A guest belongs to one table, and goes with it.
+      if (guests.length > 0) {
+        await tx.delete(user).where(
+          and(
+            inArray(
+              user.id,
+              guests.map((guest) => guest.id),
+            ),
+            eq(user.role, 'guest'),
+          ),
+        );
+      }
+    });
+  }
+
+  /**
+   * Keeps the scores of one cupper out of every average, or counts them again with null.
+   * Anyone at the table sees who did it and why, also after the reveal.
+   */
+  async leaveOut(id: string, cupperId: string, member: Member, reason: string | null) {
+    await this.db.transaction(async (tx) => {
+      await this.hosted(tx, id, member);
+      const [found] = await tx
+        .update(sessionCupper)
+        .set(
+          reason === null
+            ? { leftOutAt: null, leftOutReason: null, leftOutBy: null }
+            : { leftOutAt: new Date(), leftOutReason: reason, leftOutBy: member.id },
+        )
+        .where(and(eq(sessionCupper.sessionId, id), eq(sessionCupper.memberId, cupperId)))
+        .returning({ id: sessionCupper.memberId });
+      if (!found) throw new NotFoundException('This cupper is not at this table');
     });
   }
 
@@ -472,9 +548,10 @@ export class SessionsService {
     const [coffees, cuppers, scores, corrections] = await Promise.all([
       this.coffeesOf(id),
       this.db
-        .select({ id: user.id, name: user.name })
+        .select({ id: user.id, name: user.name, ...leftOutFields })
         .from(sessionCupper)
         .innerJoin(user, eq(user.id, sessionCupper.memberId))
+        .leftJoin(leaver, eq(leaver.id, sessionCupper.leftOutBy))
         .where(eq(sessionCupper.sessionId, id))
         .orderBy(asc(user.name), asc(user.id)),
       this.db
@@ -508,10 +585,15 @@ export class SessionsService {
     ]);
     const ranking = rankCoffees(
       coffees,
-      cuppers.map((cupper) => ({
-        ...cupper,
-        isBlind: session.kind !== 'blind' || cupper.id !== session.hostId,
-      })),
+      cuppers.map(({ role, leftOutAt, leftOutReason, leftOutBy, ...cupper }) => {
+        const leftOut = leftOutOf({ leftOutAt, leftOutReason, leftOutBy });
+        return {
+          ...cupper,
+          isBlind: !leftOut && (session.kind !== 'blind' || cupper.id !== session.hostId),
+          isGuest: role === 'guest',
+          leftOut,
+        };
+      }),
       scores.map((score) => ({ ...score, total: score.total ?? 0 })),
     );
     const isSameSheet = (a: { coffeeId: string; cupperId: string }, b: typeof a) =>

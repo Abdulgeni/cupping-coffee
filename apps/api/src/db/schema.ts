@@ -47,13 +47,14 @@ export const user = pgTable(
     email: text('email').notNull().unique(),
     emailVerified: boolean('email_verified').default(false).notNull(),
     image: text('image'),
-    role: text('role').$type<Role>().notNull(),
+    // A guest is somebody outside the lab who scores one table through a link.
+    role: text('role').$type<Role | 'guest'>().notNull(),
     // Somebody who left keeps this row, because their old scores need a name.
     leftAt: time('left_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [check('user_role_check', sql`${t.role} in ('admin', 'judge', 'cupper')`)],
+  (t) => [check('user_role_check', sql`${t.role} in ('admin', 'judge', 'cupper', 'guest')`)],
 );
 
 export const session = pgTable(
@@ -339,11 +340,36 @@ export const sessionCupper = pgTable(
     memberId: text('member_id')
       .notNull()
       .references(() => user.id),
+    // The host keeps these scores out of every average, and says why. It can be undone.
+    leftOutAt: time('left_out_at'),
+    leftOutReason: text('left_out_reason'),
+    leftOutBy: text('left_out_by').references(() => user.id, { onDelete: 'set null' }),
   },
   (t) => [
     primaryKey({ columns: [t.sessionId, t.memberId] }),
     index('session_cupper_member_id_idx').on(t.memberId),
+    index('session_cupper_left_out_by_idx').on(t.leftOutBy),
+    check(
+      'session_cupper_left_out_check',
+      sql`(${t.leftOutAt} is null) = (${t.leftOutReason} is null)`,
+    ),
   ],
+);
+
+/** The link of a guest. Only its hash is kept, and a new link replaces the old one. */
+export const guestLink = pgTable(
+  'guest_link',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => cuppingSession.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('guest_link_session_idx').on(t.sessionId)],
 );
 
 export const scoreSheet = pgTable(

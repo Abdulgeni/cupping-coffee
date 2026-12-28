@@ -26,6 +26,8 @@ import { ClockController } from './sessions/clock.controller.js';
 import { ClockService } from './sessions/clock.service.js';
 import { CorrectionsController } from './sessions/corrections.controller.js';
 import { CorrectionsService } from './sessions/corrections.service.js';
+import { GuestEntryController, GuestsController } from './sessions/guests.controller.js';
+import { GuestsService } from './sessions/guests.service.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
 import { AUTH, DB, WEB_URL } from './tokens.js';
@@ -46,6 +48,8 @@ export class AppModule {
         AgreementController,
         ClockController,
         CorrectionsController,
+        GuestEntryController,
+        GuestsController,
         HealthController,
         HomeController,
         LabelsController,
@@ -69,6 +73,7 @@ export class AppModule {
         DecisionsService,
         EcxService,
         GradingsService,
+        GuestsService,
         HomeService,
         LotsService,
         RoastsService,

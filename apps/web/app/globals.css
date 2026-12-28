@@ -3122,3 +3122,110 @@ a.form-card:hover {
     border-top: 1px solid var(--line);
   }
 }
+
+/* Guests and cuppers who are left out (loop 22) */
+.guest-mark {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--crema);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: 2px;
+}
+.panel .left-out {
+  color: var(--muted);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.panel .leave-out {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.confirm label {
+  display: block;
+  margin: 8px 0 6px;
+  font-weight: 600;
+}
+.confirm textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #a98f76;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+.guests {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.guests h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+.guests ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.guests li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.guests li strong {
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
+}
+.guest-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+.guest-form label {
+  font-weight: 600;
+}
+.guest-form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.guest-form input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid #a98f76;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.guest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 28px 0;
+}
+.leave-table {
+  margin-top: 24px;
+}
+.left-out-note {
+  margin-top: 20px;
+}
+.who-counts {
+  margin-top: 64px;
+}
+.who-counts .panel li {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}

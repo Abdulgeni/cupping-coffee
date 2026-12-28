@@ -56,6 +56,13 @@ final class FakeServer {
   bool isLoginGood = true;
   bool isRevealed = false;
 
+  /// Guests of the one session, by id. A guest who locked a sheet cannot be taken off.
+  final Map<String, String> guests = {};
+  int links = 0;
+
+  /// Who the host left out, and why.
+  final Map<String, String> leftOut = {};
+
   /// The server saves, but the phone never hears about it.
   bool losesAnswers = false;
   bool isDeleted = false;
@@ -322,6 +329,13 @@ final class FakeServer {
       ['v1', 'sessions', 's1'] => _json(detail),
       ['v1', 'sessions', 's1', 'results'] => _json(results),
       ['v1', 'sessions', 's1', 'swapped'] => _swap(),
+      ['v1', 'sessions', 's1', 'guests'] => _guest(body['id'] as String, body['name'] as String),
+      ['v1', 'sessions', 's1', 'guests', final id, 'link'] => _guest(id, guests[id]!),
+      ['v1', 'sessions', 's1', 'guests', final id] => _takeOff(id),
+      ['v1', 'sessions', 's1', 'cuppers', final id, 'left-out'] => _leaveOut(
+        id,
+        request.method == 'POST' ? body['reason'] as String : null,
+      ),
       ['v1', 'sessions', 's1', 'reveal'] => _reveal(),
       ['v1', 'sessions', 's1', 'sheets', final id] => _save(id, body),
       ['v1', 'sessions', 's1', 'sheets', final id, 'lock'] => _lock(id, body),
@@ -367,6 +381,36 @@ final class FakeServer {
     // The rest of the test looks at the one session that this server has.
     return _json({'id': 's1'}, 201);
   }
+
+  http.Response _guest(String id, String name) {
+    guests[id] = name;
+    links++;
+    return _json({
+      'id': id,
+      'name': name,
+      'token': 'secret-$links',
+      'link': 'https://lab.test/guest#secret-$links',
+    }, 201);
+  }
+
+  http.Response _takeOff(String id) {
+    guests.remove(id);
+    return http.Response('', 204);
+  }
+
+  http.Response _leaveOut(String id, String? reason) {
+    if (reason == null) {
+      leftOut.remove(id);
+    } else {
+      leftOut[id] = reason;
+    }
+    return http.Response('', 204);
+  }
+
+  Json? _leftOutOf(String id) => switch (leftOut[id]) {
+    final reason? => {'reason': reason, 'by': 'Abdu', 'at': '2026-12-28T08:00:00.000Z'},
+    null => null,
+  };
 
   http.Response _swap() {
     isSwapped = true;
@@ -598,7 +642,18 @@ final class FakeServer {
             for (final MapEntry(key: id, value: reason) in asks.entries)
               {'id': id, 'coffeeId': id, 'reason': reason},
         ],
+        'isGuest': false,
+        'leftOut': _leftOutOf('hanna'),
       },
+      for (final MapEntry(key: id, value: name) in guests.entries)
+        {
+          'id': id,
+          'name': name,
+          'locked': 0,
+          'asks': <Json>[],
+          'isGuest': true,
+          'leftOut': _leftOutOf(id),
+        },
     ],
     'mySheets': [
       for (final MapEntry(key: id, value: sheet) in sheets.entries)
@@ -628,7 +683,13 @@ final class FakeServer {
         },
     ],
     'cuppers': [
-      {'id': 'hanna', 'name': 'Hanna', 'isBlind': true},
+      {
+        'id': 'hanna',
+        'name': 'Hanna',
+        'isBlind': !leftOut.containsKey('hanna'),
+        'isGuest': false,
+        'leftOut': _leftOutOf('hanna'),
+      },
       {'id': 'abdu', 'name': 'Abdu', 'isBlind': false},
     ],
     'corrections': [

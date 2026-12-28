@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChangeSession } from '@/components/change-session';
 import { MyCorrections, OpenSheet } from '@/components/corrections';
+import { Guests } from '@/components/guests';
 import { HostActions } from '@/components/host-actions';
+import { LeaveOut } from '@/components/leave-out';
 import { Live } from '@/components/live';
 import { PageTop } from '@/components/page-top';
 import { Results } from '@/components/results';
@@ -50,7 +52,7 @@ export default async function SessionPage({ params }: Props) {
         {session.isHost && <ChangeSession session={session} />}
       </PageTop>
       {isRevealed ? (
-        <Results results={await getResults(id)} sessionId={id} />
+        <Results results={await getResults(id)} sessionId={id} isHost={session.isHost} />
       ) : (
         <Table session={session} />
       )}
@@ -101,12 +103,21 @@ function Table({ session }: { session: SessionDetail }) {
           {session.cuppers.map((cupper) => (
             <li key={cupper.id}>
               <span>
-                <strong>{cupper.name}</strong>
+                <strong>
+                  {cupper.name}
+                  {cupper.isGuest && <small className="guest-mark">Guest</small>}
+                </strong>
                 {cupper.locked === total ? 'Done' : `${cupper.locked} of ${total} locked`}
               </span>
               <span className="bar">
                 <i style={{ width: `${(cupper.locked / total) * 100}%` }} />
               </span>
+              {cupper.leftOut && (
+                <small className="left-out">
+                  Left out by {cupper.leftOut.by}: {cupper.leftOut.reason}
+                </small>
+              )}
+              {session.isHost && <LeaveOut sessionId={session.id} cupper={cupper} />}
               {cupper.asks.map((ask) => (
                 <OpenSheet
                   key={ask.id}
@@ -129,6 +140,7 @@ function Table({ session }: { session: SessionDetail }) {
         )}
         <MyCorrections session={session} />
         {session.isHost && <HostActions session={session} />}
+        {session.isHost && <Guests session={session} />}
       </section>
     </div>
   );

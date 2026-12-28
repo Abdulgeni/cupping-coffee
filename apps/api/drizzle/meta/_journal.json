@@ -85,6 +85,13 @@
       "when": 1798447711285,
       "tag": "0011_table_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798455329019,
+      "tag": "0012_guests",
+      "breakpoints": true
     }
   ]
 }

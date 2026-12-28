@@ -25,13 +25,14 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { CurrentMember, Public, Roles } from '../auth/guard.js';
+import { CurrentMember, Guests, Public, Roles } from '../auth/guard.js';
 import { MembersService } from './members.service.js';
 
 @Controller('v1')
 export class MembersController {
   constructor(@Inject(MembersService) private readonly members: MembersService) {}
 
+  @Guests()
   @Get('me')
   me(@CurrentMember() member: Member) {
     return member;

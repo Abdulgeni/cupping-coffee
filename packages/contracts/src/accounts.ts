@@ -12,6 +12,11 @@ export const MemberSchema = z.object({
   name: z.string(),
   email: z.string(),
   role: RoleSchema,
+  /**
+   * Somebody from outside the lab who scores one table through a link. A guest acts like a
+   * cupper at that table, and the API closes every other door. Missing for team members.
+   */
+  isGuest: z.literal(true).optional(),
 });
 
 export const LoginOptionsSchema = z.object({

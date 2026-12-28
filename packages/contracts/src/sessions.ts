@@ -106,6 +106,31 @@ export const MySheetSchema = z.object({
 /** Why somebody wants to change a sheet that is locked. The whole table reads it later. */
 export const AskCorrectionSchema = z.strictObject({ reason: text(200).min(1) });
 
+/** Why the host keeps the scores of one cupper out of the averages. Anyone can see it. */
+export const LeaveOutSchema = z.strictObject({ reason: text(200).min(1) });
+
+const LeftOutSchema = z
+  .object({ reason: z.string(), by: z.string(), at: z.iso.datetime() })
+  .nullable()
+  // An older server does not send it.
+  .default(null);
+
+/** The host adds a guest by name. The id is chosen by the sender, like a new session. */
+export const NewGuestSchema = z.strictObject({ id: z.uuid().optional(), name: text(60).min(1) });
+
+/** The secret of a guest link. It is shown once, and a new one replaces the old one. */
+export const GuestLinkSchema = z.object({
+  id,
+  name: z.string(),
+  token: z.string(),
+  /** The whole address to send. The secret is after #, so no server log ever holds it. */
+  link: z.string(),
+});
+
+/** What a guest sends from the link, and where it takes them. */
+export const GuestEntrySchema = z.strictObject({ token: z.string().min(20).max(100) });
+export const GuestTableSchema = z.object({ sessionId: id });
+
 export const SessionDetailSchema = z.object({
   id,
   name: z.string(),
@@ -155,6 +180,9 @@ export const SessionDetailSchema = z.object({
       id,
       name: z.string(),
       locked: z.number().int(),
+      /** Came through a link, without an account. */
+      isGuest: z.boolean().default(false),
+      leftOut: LeftOutSchema,
       /** Sheets that this cupper wants to correct. Always empty for everyone but the host. */
       asks: z.array(z.object({ id, coffeeId: id, reason: z.string() })),
     }),
@@ -205,7 +233,16 @@ export const SessionResultsSchema = z.object({
    * Whether the scores of this cupper make the average. At a blind table the host knew the
    * names, so those do not. At an open table everybody counts, but only inside that table.
    */
-  cuppers: z.array(z.object({ id, name: z.string(), isBlind: z.boolean() })),
+  cuppers: z.array(
+    z.object({
+      id,
+      name: z.string(),
+      /** Whether these scores count. False also when the host left this cupper out. */
+      isBlind: z.boolean(),
+      isGuest: z.boolean().default(false),
+      leftOut: LeftOutSchema,
+    }),
+  ),
   /** Sheets that were opened again after their lock, in the order in which it happened. */
   corrections: z.array(
     z.object({
@@ -241,6 +278,11 @@ export type MySheet = z.infer<typeof MySheetSchema>;
 export type SaveSheet = z.infer<typeof SaveSheetSchema>;
 export type AskCorrection = z.infer<typeof AskCorrectionSchema>;
 export type LockSheet = z.infer<typeof LockSheetSchema>;
+export type LeaveOut = z.infer<typeof LeaveOutSchema>;
+export type NewGuest = z.infer<typeof NewGuestSchema>;
+export type GuestLink = z.infer<typeof GuestLinkSchema>;
+export type GuestEntry = z.infer<typeof GuestEntrySchema>;
+export type GuestTable = z.infer<typeof GuestTableSchema>;
 export type SavedSheet = z.infer<typeof SavedSheetSchema>;
 export type LockedSheet = z.infer<typeof LockedSheetSchema>;
 export type SessionResults = z.infer<typeof SessionResultsSchema>;

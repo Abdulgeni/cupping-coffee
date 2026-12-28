@@ -21,7 +21,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 import type { Auth } from '../auth/auth.js';
 import { guessKey } from '../auth/guess-limit.js';
 import type { Db } from '../db/client.js';
@@ -45,6 +45,11 @@ const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
 const newToken = () => randomBytes(32).toString('base64url');
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const memberFields = { id: user.id, name: user.name, email: user.email, role: user.role };
+/** Only for rows of the team: every query that reads them leaves the guests out. */
+const asMember = <T extends { role: Role | 'guest' }>(row: T) => ({
+  ...row,
+  role: row.role as Role,
+});
 const toInvite = (row: typeof invite.$inferSelect): Invite => ({
   id: row.id,
   email: row.email,
@@ -72,10 +77,16 @@ export class MembersService {
     const rows = await this.db
       .select(memberFields)
       .from(user)
-      .where(and(isNull(user.leftAt), cursor ? gt(user.email, cursor) : undefined))
+      .where(
+        and(
+          isNull(user.leftAt),
+          ne(user.role, 'guest'),
+          cursor ? gt(user.email, cursor) : undefined,
+        ),
+      )
       .orderBy(asc(user.email))
       .limit(limit + 1);
-    return toPage(rows, limit, (m) => m.email);
+    return toPage(rows.map(asMember), limit, (m) => m.email);
   }
 
   async listInvites({ limit, cursor }: PageQuery): Promise<InvitePage> {
@@ -250,8 +261,11 @@ export class MembersService {
       throw new ForbiddenException('Your role does not allow this');
     }
     const member = rows.find((row) => row.id === id);
-    if (!member) throw new NotFoundException('This person is not in the team');
-    return member;
+    // A guest is not in the team, so nobody can make one an admin or give one a password.
+    if (!member || member.role === 'guest') {
+      throw new NotFoundException('This person is not in the team');
+    }
+    return { role: member.role };
   }
 
   /** Somebody who is no longer an admin may still know the links they made. */
@@ -286,7 +300,7 @@ export class MembersService {
       .returning(memberFields);
     if (!row) throw new ConflictException('This person is already in the team');
     await this.savePassword(tx, row.id, member.passwordHash);
-    return row;
+    return asMember(row);
   }
 
   private async savePassword(tx: Tx, userId: string, password: string) {

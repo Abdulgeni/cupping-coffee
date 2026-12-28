@@ -1,4 +1,6 @@
 import {
+  type LeaveOut,
+  LeaveOutSchema,
   type LockSheet,
   LockSheetSchema,
   type Member,
@@ -24,7 +26,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { CurrentMember, Roles } from '../auth/guard.js';
+import { CurrentMember, Guests, Roles } from '../auth/guard.js';
 import { SessionsService } from './sessions.service.js';
 
 @Controller('v1/sessions')
@@ -45,6 +47,7 @@ export class SessionsController {
     return this.sessions.create(body, member);
   }
 
+  @Guests()
   @Get(':id')
   detail(@CurrentMember() member: Member, @Param('id') id: string) {
     return this.sessions.detail(id, member);
@@ -72,6 +75,28 @@ export class SessionsController {
     return this.sessions.swapped(id, member);
   }
 
+  @Post(':id/cuppers/:cupperId/left-out')
+  @HttpCode(204)
+  leaveOut(
+    @CurrentMember() member: Member,
+    @Param('id') id: string,
+    @Param('cupperId') cupperId: string,
+    @Body({ schema: LeaveOutSchema }) { reason }: LeaveOut,
+  ) {
+    return this.sessions.leaveOut(id, cupperId, member, reason);
+  }
+
+  @Delete(':id/cuppers/:cupperId/left-out')
+  @HttpCode(204)
+  countAgain(
+    @CurrentMember() member: Member,
+    @Param('id') id: string,
+    @Param('cupperId') cupperId: string,
+  ) {
+    return this.sessions.leaveOut(id, cupperId, member, null);
+  }
+
+  @Guests()
   @Get(':id/results')
   results(@CurrentMember() member: Member, @Param('id') id: string) {
     return this.sessions.results(id, member);
@@ -83,6 +108,7 @@ export class SessionsController {
     return this.sessions.reveal(id, member);
   }
 
+  @Guests()
   @Put(':id/sheets/:coffeeId')
   save(
     @CurrentMember() member: Member,
@@ -93,6 +119,7 @@ export class SessionsController {
     return this.sessions.save(id, coffeeId, member, body);
   }
 
+  @Guests()
   @Post(':id/sheets/:coffeeId/lock')
   @HttpCode(200)
   lock(

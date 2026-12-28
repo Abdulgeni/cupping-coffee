@@ -236,6 +236,55 @@ final class Lab {
 
   static const _tooLate = 'The coffees are revealed, so no score can change any more.';
 
+  /// Adds a guest from outside the lab, with a link of their own. Sending it again after a
+  /// lost answer gives the same guest and a new link.
+  Future<({String? link, String? problem})> addGuest(
+    String sessionId,
+    String guestId,
+    String name,
+  ) => _guestLink(sessionId, '', {'id': guestId, 'name': name});
+
+  /// A new link for a guest who lost theirs. The old one stops working.
+  Future<({String? link, String? problem})> renewGuest(String sessionId, String guestId) =>
+      _guestLink(sessionId, '/$guestId/link', null);
+
+  Future<({String? link, String? problem})> _guestLink(
+    String sessionId,
+    String path,
+    Json? body,
+  ) async {
+    final answer = await api.send('POST', '/v1/sessions/$sessionId/guests$path', body: body);
+    if (!answer.ok) {
+      return (link: null, problem: problem(answer.status, const {423: _tooLate}));
+    }
+    await detail(sessionId).load();
+    return (link: (answer.data! as Json)['link'] as String, problem: null);
+  }
+
+  /// Only for a guest who scored nothing yet.
+  Future<String?> removeGuest(String sessionId, String guestId) async {
+    final answer = await api.send('DELETE', '/v1/sessions/$sessionId/guests/$guestId');
+    if (!answer.ok) {
+      return problem(answer.status, const {
+        409: 'This guest has scored already, so the scores stay. You can leave them out.',
+        423: _tooLate,
+      });
+    }
+    await detail(sessionId).load();
+    return null;
+  }
+
+  /// Keeps the scores of a cupper out of every average, or counts them again with null.
+  Future<String?> leaveOut(String sessionId, String cupperId, String? reason) async {
+    final path = '/v1/sessions/$sessionId/cuppers/$cupperId/left-out';
+    final answer = reason == null
+        ? await api.send('DELETE', path)
+        : await api.send('POST', path, body: {'reason': reason});
+    if (!answer.ok) return problem(answer.status);
+    await detail(sessionId).load();
+    return null;
+  }
+
   /// Asks the host to open a locked sheet again.
   Future<String?> askCorrection(String sessionId, String coffeeId, String reason) => _correct(
     sessionId,

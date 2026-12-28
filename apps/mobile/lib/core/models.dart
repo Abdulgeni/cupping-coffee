@@ -171,7 +171,27 @@ typedef Coffee = ({
 typedef Helper = ({String name, bool isMe, bool isDone});
 typedef NameTag = ({String tag, Identity identity, SampleRoast? roast});
 typedef CodeTag = ({String tag, String code});
-typedef Cupper = ({String id, String name, int locked, List<Ask> asks});
+
+/// Why the host keeps the scores of a cupper out of every average, and who did it.
+typedef LeftOut = ({String reason, String by});
+
+LeftOut? _leftOutOf(Object? json) => switch (json) {
+  final Json left => (reason: left['reason'] as String, by: left['by'] as String),
+  _ => null,
+};
+
+/// [isGuest]: somebody from outside the lab, who scores through a link.
+typedef Cupper = ({
+  String id,
+  String name,
+  int locked,
+  List<Ask> asks,
+  bool isGuest,
+  LeftOut? leftOut,
+});
+
+/// [isBlind]: whether these scores count. False also for a cupper who is left out.
+typedef ResultCupper = ({String id, String name, bool isBlind, bool isGuest, LeftOut? leftOut});
 
 final class SessionDetail {
   SessionDetail.fromJson(Json json)
@@ -225,6 +245,9 @@ final class SessionDetail {
             id: c['id'] as String,
             name: c['name'] as String,
             locked: c['locked'] as int,
+            // Missing in a session that an older version kept on this phone.
+            isGuest: c['isGuest'] == true,
+            leftOut: _leftOutOf(c['leftOut']),
             asks: [
               // A session that an older version kept on this phone has none.
               for (final a in _list(c['asks'] ?? const <Json>[]))
@@ -312,7 +335,13 @@ final class Results {
       ],
       cuppers = [
         for (final c in _list(json['cuppers']))
-          (id: c['id'] as String, name: c['name'] as String, isBlind: c['isBlind'] as bool),
+          (
+            id: c['id'] as String,
+            name: c['name'] as String,
+            isBlind: c['isBlind'] as bool,
+            isGuest: c['isGuest'] == true,
+            leftOut: _leftOutOf(c['leftOut']),
+          ),
       ],
       corrections = [
         for (final c in _list(json['corrections'] ?? const <Json>[]))
@@ -330,7 +359,7 @@ final class Results {
 
   /// Best coffee first.
   final List<CoffeeResult> coffees;
-  final List<({String id, String name, bool isBlind})> cuppers;
+  final List<ResultCupper> cuppers;
 
   /// Sheets that were opened again after their lock, in the order in which it happened.
   final List<Correction> corrections;

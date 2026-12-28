@@ -1,7 +1,7 @@
 import { type Agreement, type Member, MIN_SHARED_COFFEES } from '@addis/contracts';
 import { protocols } from '@addis/protocols';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { cuppingSession, scoreSheet, sessionCoffee, user } from '../db/schema.js';
 import { isBlindScore, isRevealed } from '../sessions/blind.js';
@@ -52,6 +52,8 @@ export class AgreementService {
       .where(
         and(
           gt(shared.cuppers, 1),
+          // A guest comes once, and is not part of the panel that trains together.
+          ne(user.role, 'guest'),
           member.role === 'cupper' ? eq(shared.memberId, member.id) : undefined,
         ),
       )

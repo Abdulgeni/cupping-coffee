@@ -261,3 +261,21 @@ class _ConfirmState extends State<_Confirm> {
     ),
   );
 }
+
+/// Leaves a cupper out, or with [isOut] counts them again.
+typedef LeaveOutAction = Future<void> Function(String cupperId, String name, {required bool isOut});
+
+/// Beside the name of somebody from outside the lab.
+class GuestMark extends StatelessWidget {
+  const GuestMark({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(color: Palette.crema, borderRadius: BorderRadius.circular(10)),
+    child: const Text(
+      'Guest',
+      style: TextStyle(color: Palette.muted, fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+  );
+}

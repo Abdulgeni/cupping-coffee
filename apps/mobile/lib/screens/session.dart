@@ -12,10 +12,13 @@ import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
+import '../widgets/rows.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
 import 'ask_correction.dart';
 import 'clock.dart';
+import 'guests.dart';
+import 'leave_out.dart';
 import 'lot.dart';
 import 'results.dart';
 import 'score.dart';
@@ -172,6 +175,7 @@ class _SessionScreenState extends State<SessionScreen> {
             table: session.coffees,
             onReport: (coffeeId) => widget.lab.report(session.id, coffeeId),
             onLot: widget.lab.member.maySetTable ? _openLot : null,
+            onLeaveOut: session.isHost ? _leaveOut : null,
           ),
         ],
         null => [
@@ -198,9 +202,43 @@ class _SessionScreenState extends State<SessionScreen> {
           onTakeBack: _takeBack,
           onClock: _clock,
           onSwapped: () => widget.lab.swapped(session.id),
+          onLeaveOut: _leaveOut,
+          onGuests: _guests,
         ),
       ]),
     ];
+  }
+
+  Future<void> _guests() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => GuestsScreen(lab: widget.lab, sessionId: widget.sessionId),
+    ),
+  );
+
+  /// Leaves a cupper out with a reason, or counts them again. Also after the reveal.
+  Future<void> _leaveOut(String cupperId, String name, {required bool isOut}) async {
+    final isDone = isOut
+        ? await confirm(
+            context,
+            question: 'Count $name again?',
+            details: 'The scores of $name go back into every average.',
+            action: 'Count again',
+            run: () => widget.lab.leaveOut(widget.sessionId, cupperId, null),
+          )
+        : await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LeaveOutScreen(
+                    lab: widget.lab,
+                    sessionId: widget.sessionId,
+                    cupperId: cupperId,
+                    name: name,
+                  ),
+                ),
+              ) ??
+              false;
+    if (isDone && mounted) await _results?.load();
   }
 
   Future<void> _clock() => Navigator.push(
@@ -292,9 +330,13 @@ class _Table extends StatelessWidget {
     required this.onTakeBack,
     required this.onClock,
     required this.onSwapped,
+    required this.onLeaveOut,
+    required this.onGuests,
   });
 
   final Future<String?> Function() onSwapped;
+  final LeaveOutAction onLeaveOut;
+  final VoidCallback onGuests;
   final SessionDetail session;
   final VoidCallback onScore;
   final VoidCallback onReveal;
@@ -343,7 +385,13 @@ class _Table extends StatelessWidget {
         Semantics(header: true, child: Text('The panel', style: title(26))),
         const SizedBox(height: 12),
         for (final cupper in session.cuppers) ...[
-          _Progress(cupper, total),
+          _Progress(
+            cupper,
+            total,
+            onLeaveOut: session.isHost
+                ? () => onLeaveOut(cupper.id, cupper.name, isOut: cupper.leftOut != null)
+                : null,
+          ),
           for (final ask in cupper.asks)
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -371,6 +419,16 @@ class _Table extends StatelessWidget {
             onPressed: hasLocked ? onReveal : null,
           ),
           if (!hasLocked) LinkButton('Delete this session', onPressed: onDelete),
+          const SizedBox(height: 24),
+          LineRow(
+            icon: Icons.person_add_alt_1_rounded,
+            title: 'Guests',
+            text: switch (session.cuppers.where((cupper) => cupper.isGuest).length) {
+              0 => 'A buyer or another guest can score through a link of their own.',
+              final count => '${plural(count, 'guest')} at this table. Make or renew a link.',
+            },
+            onTap: onGuests,
+          ),
         ],
       ],
     );
@@ -512,10 +570,13 @@ class _CodeCard extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const _Progress(this.cupper, this.total);
+  const _Progress(this.cupper, this.total, {this.onLeaveOut});
 
   final Cupper cupper;
   final int total;
+
+  /// Only for the host.
+  final VoidCallback? onLeaveOut;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -530,7 +591,14 @@ class _Progress extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           spacing: 16,
           children: [
-            Text(cupper.name, style: bold),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(cupper.name, style: bold),
+                if (cupper.isGuest) const GuestMark(),
+              ],
+            ),
             Text(
               cupper.locked == total ? 'Done' : '${cupper.locked} of $total locked',
               style: quiet,
@@ -547,6 +615,18 @@ class _Progress extends StatelessWidget {
             backgroundColor: const Color(0xffecdcc4),
           ),
         ),
+        if (cupper.leftOut case (:final reason, :final by)?) ...[
+          const SizedBox(height: 8),
+          Text('Left out by $by: $reason', style: quiet.copyWith(fontStyle: FontStyle.italic)),
+        ],
+        if (onLeaveOut case final leaveOut?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton(
+              cupper.leftOut == null ? 'Leave out' : 'Count again',
+              onPressed: leaveOut,
+            ),
+          ),
       ],
     ),
   );

@@ -89,6 +89,23 @@ pnpm build       # production build
 - The rules are in `packages/contracts/src/tables.ts` and `apps/mobile/lib/core/tables.dart`.
   Change both. Both run the cases in `packages/contracts/test/tables.json`.
 
+## Guests and cuppers who are left out
+
+- The host can add a guest from outside the lab, such as a buyer, to a table that is not
+  revealed. Each guest gets a link of their own, shown once. The secret is after `#`, so it
+  never reaches a server log. A new link stops the old one.
+- The guest page (`/guest`) hands the secret to the API once. The API answers with a cookie
+  that scripts cannot read, and the guest scores with the normal pages. Only routes marked
+  `@Guests()` accept that cookie, and a guest reaches nothing but their own table. The link
+  works until the reveal and two weeks after it.
+- A guest is a row in `user` with the role `guest`. They never appear in the team, cannot sign
+  in, and their scores count like any blind cupper's. The panel agreement leaves them out.
+  A guest who scored nothing can be taken off; a table made by mistake takes its guests along.
+- The host can leave a cupper out, with a reason, before or after the reveal, and count them
+  again. Their scores stay on the sheets but count nowhere: not the table, not the lots, not
+  the PDF and not the agreement. Everybody at the table reads who did it and why.
+  `apps/api/src/sessions/blind.ts` holds this rule for every query.
+
 ## Grading green beans
 
 - Judges and admins count the defects in 350 g of a lot, on the website or in the app. The 16

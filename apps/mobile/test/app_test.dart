@@ -497,6 +497,95 @@ void main() {
     ]);
   });
 
+  group('guests and who counts', () {
+    testWidgets('a judge makes a link for a guest, and a new one', (tester) async {
+      final server = FakeServer(isHost: true, role: 'judge');
+      final phone = await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      await tap(tester, 'Guests');
+      await tap(tester, 'Make a link');
+      expect(find.text('Write the name of the guest.'), findsOneWidget);
+      // Without internet nothing is made, and the same guest is sent again later.
+      server.isOnline = false;
+      await type(tester, 'Name of the guest', 'Liya from Tokyo');
+      await tap(tester, 'Make a link');
+      expect(server.guests, isEmpty);
+      expect(find.byType(Notice), findsOneWidget);
+      server.isOnline = true;
+      await tap(tester, 'Make a link');
+      expect(server.guests.values, ['Liya from Tokyo']);
+      await tap(tester, 'Send the link');
+      expect(phone.sharing.shared.single, contains('https://lab.test/guest#secret-1'));
+      await tap(tester, 'New link');
+      await tap(tester, 'Send the link');
+      expect(phone.sharing.shared.last, contains('#secret-2'));
+      await tap(tester, 'Take off');
+      await tap(tester, 'Take off');
+      expect(server.guests, isEmpty);
+      await goBack(tester);
+      expect(find.text('Liya from Tokyo'), findsNothing);
+    });
+
+    testWidgets('the host leaves a cupper out for a reason, and counts them again', (tester) async {
+      final server = FakeServer(isHost: true, role: 'judge')..guests['g1'] = 'Liya';
+      await signedIn(tester, server);
+      await tap(tester, 'Friday 25 December table');
+      expect(find.text('Guest'), findsOneWidget);
+      await tester.ensureVisible(find.text('Leave out').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave out').first);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Leave out');
+      expect(find.text('Write why. Everybody at the table reads it.'), findsOneWidget);
+      await type(tester, 'Why?', 'Still in training');
+      await tap(tester, 'Leave out');
+      expect(server.leftOut, {'hanna': 'Still in training'});
+      expect(find.text('Left out by Abdu: Still in training'), findsOneWidget);
+      await tap(tester, 'Count again');
+      await tap(tester, 'Count again');
+      expect(server.leftOut, isEmpty);
+    });
+
+    testWidgets('after the reveal everybody reads who is left out', (tester) async {
+      final server = FakeServer(isHost: true, role: 'judge')
+        ..isRevealed = true
+        ..leftOut['hanna'] = 'Still in training';
+      await signedIn(tester, server);
+      await tap(tester, 'Sessions');
+      await tap(tester, 'Friday 25 December table');
+      expect(find.textContaining('Hanna is left out by Abdu'), findsOneWidget);
+      await tap(tester, 'Count again');
+      await tap(tester, 'Count again');
+      expect(server.leftOut, isEmpty);
+      expect(find.textContaining('is left out by'), findsNothing);
+    });
+
+    testWidgets('a cupper reads it and cannot change it', (tester) async {
+      await signedIn(tester, FakeServer()..leftOut['hanna'] = 'Late');
+      await tap(tester, 'Friday 25 December table');
+      expect(find.text('Left out by Abdu: Late'), findsOneWidget);
+      expect(find.text('Count again'), findsNothing);
+      expect(find.text('Guests'), findsNothing);
+    });
+
+    testWidgets('fit with the largest letters on a small phone', (tester) async {
+      final server = FakeServer(isHost: true, role: 'judge')
+        ..guests['g1'] = 'A guest with a very long name from far away'
+        ..leftOut['hanna'] = 'A long reason, because she was still in training this week';
+      await signedIn(tester, server, textScale: 2);
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Sessions');
+      await tap(tester, 'Friday 25 December table');
+      await tap(tester, 'Guests');
+      await type(tester, 'Name of the guest', 'Another long guest name');
+      await tap(tester, 'Make a link');
+      await goBack(tester);
+      await tap(tester, 'Count again');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('the kinds of tables', () {
     testWidgets('a judge sets a double-blind table with a helper', (tester) async {
       final server = FakeServer(isHost: true, role: 'judge');

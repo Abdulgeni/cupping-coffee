@@ -1,12 +1,13 @@
 import { type AskCorrection, AskCorrectionSchema, type Member } from '@addis/contracts';
 import { Body, Controller, Delete, HttpCode, Inject, Param, Post } from '@nestjs/common';
-import { CurrentMember } from '../auth/guard.js';
+import { CurrentMember, Guests } from '../auth/guard.js';
 import { CorrectionsService } from './corrections.service.js';
 
 @Controller('v1/sessions/:id')
 export class CorrectionsController {
   constructor(@Inject(CorrectionsService) private readonly corrections: CorrectionsService) {}
 
+  @Guests()
   @Post('sheets/:coffeeId/correction')
   @HttpCode(204)
   ask(
@@ -18,6 +19,7 @@ export class CorrectionsController {
     return this.corrections.ask(id, coffeeId, member, reason);
   }
 
+  @Guests()
   @Delete('sheets/:coffeeId/correction')
   @HttpCode(204)
   takeBack(
