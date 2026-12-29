@@ -21,6 +21,7 @@ export function menuFor(role: Role): { main: MenuItem[]; rest: MenuItem[] } {
           ] as const)
         : []),
       { href: '/standards', name: 'Forms and standards', icon: 'standards' },
+      { href: '/account', name: 'Your account', icon: 'account' },
     ],
   };
 }

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node dist/cli/migrate.js",
-    "owner:create": "node dist/cli/create-owner.js"
+    "owner:create": "node dist/cli/create-owner.js",
+    "sample": "node dist/cli/sample-data.js"
   },
   "dependencies": {
     "@addis/brand": "workspace:*",

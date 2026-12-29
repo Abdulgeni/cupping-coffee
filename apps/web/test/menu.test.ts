@@ -11,7 +11,13 @@ const names = (role: Parameters<typeof menuFor>[0]) => {
 
 describe('the menu', () => {
   it('shows only what this person may open', () => {
-    expect(names('cupper')).toEqual(['Home', 'Sessions', 'My agreement', 'Forms and standards']);
+    expect(names('cupper')).toEqual([
+      'Home',
+      'Sessions',
+      'My agreement',
+      'Forms and standards',
+      'Your account',
+    ]);
     expect(names('judge')).toContain('Lots');
     expect(names('judge')).not.toContain('Team');
     expect(names('admin')).toContain('Team');

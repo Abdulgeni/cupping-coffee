@@ -314,7 +314,13 @@ cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
   open sessions go to the admin who removed them, and an invite lets them back in.
 - Admins cannot change or remove themselves, so there is always at least one. When an admin
   loses that role, the links they made stop working.
+- Change your own password under Your account. It signs out every other place.
 - Is the only admin locked out? Run `bash scripts/create-owner.sh` again with the same email.
+
+## Showing it to somebody
+
+`bash scripts/sample-data.sh add` puts example coffees, cuppers and tables into the lab of
+`apps/api/.env`, and `remove` takes exactly those out again. See [DEMO.md](DEMO.md).
 
 ## Changing the database
 
