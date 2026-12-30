@@ -1,340 +1,209 @@
-# Addis Exporter cupping
+<div align="center">
 
-Blind coffee cupping and scoring: a website, an API and an Android app.
+<img src="docs/assets/readme-banner.svg" alt="Addis Exporter - coffee cupping and scoring" width="100%">
 
-| Folder                    | What it is                                                                 |
-| ------------------------- | -------------------------------------------------------------------------- |
-| `apps/web`                | Next.js website                                                            |
-| `apps/api`                | NestJS API. Its score is always the final one                              |
-| `apps/mobile`             | Flutter app for Android. It also works without internet                    |
-| `packages/contracts`      | The shape of accounts and cupping sessions, shared by the API and the apps |
-| `packages/brand`          | The coffee bowl drawing, shared by the website and the PDF report          |
-| `packages/protocols`      | Scoring forms as data, and the scoring engine in TypeScript                |
-| `packages/protocols_dart` | The same engine in Dart, for the Flutter app                               |
+<br>
 
-## First time on a computer
+**A cupping lab for coffee exporters: cuppers score blind, every lot keeps its history,<br>and buyers get a clean report. A website and an Android app.**
+
+<br>
+
+![Next.js](https://img.shields.io/badge/Next.js-16.5-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
+![NestJS](https://img.shields.io/badge/NestJS-12.7-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
+![Flutter](https://img.shields.io/badge/Flutter-Android-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
+![Postgres](https://img.shields.io/badge/Postgres-Neon-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
+<br>
+![tests](https://img.shields.io/badge/tests-422_TypeScript_%2B_239_Flutter-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
+![offline](https://img.shields.io/badge/offline-works_at_the_table-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
+![access](https://img.shields.io/badge/access-invite_only-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
+
+**[Open the lab](https://addis-cupping.onrender.com)** &nbsp;&middot;&nbsp; [Show it to a client](DEMO.md) &nbsp;&middot;&nbsp; [How it works](docs/HOW-IT-WORKS.md)
+
+</div>
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+<div align="center">
+<img src="docs/assets/readme-showcase.jpg" alt="A lot with its score and decision on a computer, and the scoring screen on a phone" width="100%">
+</div>
+<div align="center"><sub>The website with sample data. The coffees and scores are invented.</sub></div>
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+## The way of a lot
+
+<div align="center">
+<img src="docs/assets/readme-journey.svg" alt="Green beans, sample roast, blind cupping, decision, buyer report" width="100%">
+</div>
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+## See it
+
+<div align="center">
+<img src="docs/assets/readme-screens.jpg" alt="Home, the list of lots, a blind table and the comparison of two lots" width="100%">
+</div>
+
+### In your hand
+
+<div align="center">
+<img src="docs/assets/readme-phones.jpg" alt="On a phone: home, scoring, the reveal and the decision" width="100%">
+</div>
+<div align="center"><sub>The website on a phone. The Android app works the same way, also without internet.</sub></div>
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+## Quick start
 
 ```bash
 pnpm install
 bash scripts/setup-env.sh      # asks for the Neon and Google secrets
 pnpm db:migrate                # makes the tables
 bash scripts/create-owner.sh   # makes the first admin
+pnpm dev                       # website on http://localhost:3000, API on :4000
 ```
+
+> No secret is typed into a command. The scripts ask for each one at a hidden prompt.
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+## How a request travels
+
+<div align="center">
+<img src="docs/assets/readme-flow.svg" alt="The browser and the Android app go through Next.js to the NestJS API, which keeps everything in Postgres and draws the PDF reports" width="100%">
+</div>
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+## What is in it
+
+| At the table                                   | For the lots                                  | For the lab                                     |
+| ---------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| Blind, double-blind and open tables            | Green bean grading, 16 defects                | Invite only, with admin, judge and cupper roles |
+| Random codes, names only after the reveal      | A calculated ECX grade                        | Panel agreement, to train the cuppers           |
+| The CVA form, the 2004 form and your own forms | Sample roasts with a timer                    | Guests score one table through a link           |
+| A clock for every bowl                         | Approve, hold or reject, always with a reason | A report link for buyers, and PDF reports       |
+| Locked sheets; every correction is recorded    | Compare two to four lots                      | Labels, table cards and files for Excel         |
+
+**Without internet.** The app saves every tap on the phone first and sends it when the connection returns.
+Cupping, grading, roasting and new lots all work that way.
+
+**Fair scores.** Before the reveal nobody is told which coffee is behind a code, except the person who
+set the table, and then that person's scores do not count. The server's score is always the final one.
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
 
 ## Commands
 
-```bash
-pnpm dev         # website on http://localhost:3000, API on http://localhost:4000
-pnpm check       # lint, types and tests
-pnpm test:dart   # Dart analysis and tests
-pnpm test:app    # Android app: analysis and tests
-pnpm build       # production build
+| Command                                       | What it does                                  |
+| --------------------------------------------- | --------------------------------------------- |
+| `pnpm dev`                                    | Website and API for development               |
+| `pnpm build`                                  | Production build                              |
+| `pnpm check`                                  | Lint, types and the TypeScript tests          |
+| `pnpm test:dart`                              | Dart analysis and tests of the scoring engine |
+| `pnpm test:app`                               | Android app: analysis and tests               |
+| `pnpm db:migrate`                             | Brings the database up to date                |
+| `bash scripts/create-owner.sh`                | First admin, or a way back in                 |
+| `bash scripts/build-app.sh`                   | The signed Android app                        |
+| `bash scripts/sample-data.sh add` or `remove` | Example coffees for a demo, in and out        |
+
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
+
+## Layout
+
+```text
+apps/web/                  Next.js website
+apps/api/                  NestJS API, database schema and migrations
+apps/mobile/               Flutter app for Android
+packages/contracts/        shapes and rules shared by the API and the apps
+packages/protocols/        scoring forms as data, and the engine in TypeScript
+packages/protocols_dart/   the same engine in Dart
+packages/brand/            the coffee bowl drawing, for the website and the PDF
+scripts/                   setup, first admin, app build, sample data
+docs/HOW-IT-WORKS.md       the rules of the lab, and where each one is in the code
+DEMO.md                    how to show it to a client
+Dockerfile, render.yaml    one container for the website and the API
 ```
 
-## The places
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
 
-- The website has one frame for every page: a menu on the left, or at the bottom on a phone.
-  The app has the same menu at the bottom. `apps/web/lib/menu.ts` says who sees what. Scoring,
-  the table clock and signing in fill the whole screen, without a menu.
-- The first screen comes from `GET /v1/home`: what waits for this person, the open tables, how
-  many lots wait for each step, and the latest coffees. The app keeps it for when there is no
-  internet.
-- What waits is in the order of `todosOf` in `packages/contracts/src/home.ts`: a cup gets cold,
-  a cupper waits for an answer, a table waits for its names, and a lot can wait until tomorrow.
-  A lot on hold does not wait again until somebody finds out something new about it.
-- A lot goes from its green beans to a sample roast, a blind cupping and the decision. The rule
-  is `stepOf` in `packages/contracts/src/steps.ts`. The app has it in `lib/core/steps.dart`, and
-  the list of lots has it as SQL in `lots.service.ts`. A test compares all three. A lot that was
-  already cupped goes to the decision, also without a grading or a roast.
-- `/lots/compare` shows two to four lots next to each other, with their latest blind table. The
-  parts of a form are compared only when all of them were cupped with the same form.
-- Two files for Excel: `/v1/sheets/lots` has every lot in the store, and `/v1/sheets/sessions/:id`
-  has one row for each score, only after the reveal. A text that starts like a formula gets a
-  sign in front, so opening the file runs nothing.
-- Finding a table looks only at its name. Finding it by a coffee would tell what is on it.
-- `/standards` shows the limits that the code uses, from the same constants.
+## Quality bar
 
-## Cupping sessions
+Every step ships only once all of this passes on a clean clone:
 
-- A judge or admin sets the table: the coffees, the form and who will cup. Every coffee
-  gets a random code: three digits, three letters, or A, B, C and 1, 2, 3 for training. Any
-  two codes of three signs differ in at least two of them.
-- Until the reveal, the API sends the names only to the person who set the table. If that
-  person also cups, those scores are shown in the results but not counted.
-- The sender picks the id of a new session, so a request that is sent twice after a lost
-  answer makes one session.
-- Every tap is saved by itself. Without internet the sheet stays on the device and is
-  sent when the connection returns.
-- A cupper cannot change a locked sheet. The reveal closes the scoring for everyone.
-- To fix a mistake in a locked sheet, the cupper asks and gives a reason, and the host opens
-  that one sheet. Both are possible only before the reveal, while the names are hidden.
-- An opened sheet has to be locked again, or it does not count.
-- Every opened sheet is recorded: the reason, the score before and after, and who opened it.
-  Everyone at the table sees the record after the reveal. The record cannot be removed, and
-  a session that has one cannot be deleted.
-- Opening a sheet raises its revision, so a phone that still has the locked copy drops it.
+- **422 TypeScript tests**: scoring, who sees what before a reveal, access rules, lots, reports and pages.
+- **239 Flutter tests**: the same rules on the phone, and saving without internet.
+- **Shared cases**: both engines run the same example sheets, so the phone and the server cannot disagree.
+- **Security**: content security policy, security headers, rate limits and hashed one-time links.
 
-## Blind, double-blind and open tables
-
-- Blind: the host knows the names, so the scores of the host do not count.
-- Double-blind: the host puts a tag on each sample and sees which name has which tag. A helper
-  sees which tag gets which code, puts the codes on, and says so. The API gives nobody both
-  halves before the reveal, so the scores of the host and the helper count too.
-- Open: everybody sees the names. The results have an average, but it never counts for a lot or
-  for the panel agreement. `apps/api/src/sessions/blind.ts` holds this rule for every query.
-- A table can have a date. It waits on the start screen from 12 hours before. Dates are chosen
-  and shown on the clock of Addis Ababa, whatever clock the computer or the phone has.
-- `PATCH /v1/sessions/:id` changes the name, the date and the purpose until the reveal. The kind,
-  the codes and the coffees stay as they are.
-- The rules are in `packages/contracts/src/tables.ts` and `apps/mobile/lib/core/tables.dart`.
-  Change both. Both run the cases in `packages/contracts/test/tables.json`.
-
-## Guests and cuppers who are left out
-
-- The host can add a guest from outside the lab, such as a buyer, to a table that is not
-  revealed. Each guest gets a link of their own, shown once. The secret is after `#`, so it
-  never reaches a server log. A new link stops the old one.
-- The guest page (`/guest`) hands the secret to the API once. The API answers with a cookie
-  that scripts cannot read, and the guest scores with the normal pages. Only routes marked
-  `@Guests()` accept that cookie, and a guest reaches nothing but their own table. The link
-  works until the reveal and two weeks after it.
-- A guest is a row in `user` with the role `guest`. They never appear in the team, cannot sign
-  in, and their scores count like any blind cupper's. The panel agreement leaves them out.
-  A guest who scored nothing can be taken off; a table made by mistake takes its guests along.
-- The host can leave a cupper out, with a reason, before or after the reveal, and count them
-  again. Their scores stay on the sheets but count nowhere: not the table, not the lots, not
-  the PDF and not the agreement. Everybody at the table reads who did it and why.
-  `apps/api/src/sessions/blind.ts` holds this rule for every query.
-
-## A report link for buyers
-
-A judge or an admin can make a link to one revealed coffee, on its page on the website or in
-the app. The buyer opens it without an account and sees the flavors, the lot, the sample and
-the green beans, and can download the PDF. It names no cupper, no table and no other coffee.
-
-- The link is shown once and works for 90 days. A new link stops the old one, and it can be
-  turned off. It also stops when the person who made it leaves the team.
-- The page is live, so a later correction or a cupper left out changes what it shows.
-- Scores from the CVA form stay off the page and off its PDF. When the SCA has agreed, write
-  `allowed` as the value of `CVA_SHARING` under Environment in Render. Scores from the 2004
-  form are shown.
-- The PDF that the team downloads always has the scores. Ask the same question before sending
-  that one outside.
-
-## Your own scoring forms
-
-An admin makes them on the website under **More**, then **Your own forms**: up to 12 parts
-on one scale, up to 3 checks on each cup, and 1 to 10 cups. The score is out of 100. A change
-makes a new version, and a session keeps the version it was set with. A form that is no
-longer used is only retired. The phone app needs no update.
-
-Going back to the version before this one: sessions that were set with a form of your own
-cannot be opened there. Nothing is lost, and they open again after the next update.
-
-## Grading green beans
-
-- Judges and admins count the defects in 350 g of a lot, on the website or in the app. The 16
-  defects, and how many beans make a full one, come from the SCA form for arabica (May 2025).
-- Within the limits means: no full defect of category 1, at most 5 of category 2, a blue-green
-  to green color, no strange smell and a water activity below 0.70. Things that nobody
-  measured do not count against a lot. Full defects are never rounded up.
-- The warning for moisture uses the limits of the International Coffee Organization for
-  export: 8 to 12.5 percent. It does not change the verdict.
-- The rules are in `packages/contracts/src/green.ts` and `apps/mobile/lib/core/green.dart`.
-  Change both. Both run the cases in `packages/contracts/test/green.json`.
-- A grading is never changed. A corrected one is a new one, and the newest counts. It also
-  sets the moisture of the lot, and stands in the PDF report of the coffee.
-- This is not the export grade of Ethiopia. That is the next section.
-- The drawings of the defects are ours: `apps/web/public/defects`. The app has them as
-  pictures of 176 pixels in `apps/mobile/assets/defects`.
-
-## The calculated ECX grade
-
-- Judges and admins work out which grade the Ethiopia Commodity Exchange would give a lot: up
-  to 40 points for the raw beans and 60 for the cup. It is not an official grade, and the
-  screens say so.
-- The points come from the "Coffee Contracts" of the ECX, September 2015. The scan is hard to
-  read, so the washed table was checked against Table 1 of doi.org/10.1155/2022/9184374, and
-  the grades against doi.org/10.1080/23311932.2023.2196868. If the ECX has a newer table,
-  change the numbers.
-- The rules are in `packages/contracts/src/ecx.ts` and `apps/mobile/lib/core/ecx.dart`. Change
-  both. Both run the cases in `packages/contracts/test/ecx.json`, which were worked out by hand.
-- There is no grade until every part is judged. The raw beans can be saved today and the cup
-  tomorrow. Every save is a new sheet, and the newest counts.
-- A new sheet starts with the primary defects, the moisture and the screen of the newest
-  grading of the green beans. These two forms do not have the same defects, so check them.
-- The grade in the details of a lot is what its papers say. This one never changes it. The
-  person who fills in this sheet knows the lot, so it never counts as a blind score, and it is
-  not in the PDF for buyers.
-
-## Roasting samples
-
-- Judges and admins write down each sample roast of a lot, on the website or in the app: when
-  the beans came out, the times, the weights, the color and what went wrong.
-- The limits come from SCA standard 102-2024: a color of 63 on the Agtron "Gourmet" scale,
-  and a rest of 8 to 24 hours until the water goes in. The standard gives no tolerance for
-  the color, so we use 1 point, from the protocol before it.
-- A sample outside the standard gives a warning, and never blocks a table. The standard asks
-  to report it to everyone, so the results and the PDF say it.
-- The rules are in `packages/contracts/src/roast.ts` and `apps/mobile/lib/core/roast.dart`.
-  Change both. Both run the cases in `packages/contracts/test/roast.json`.
-- `PUT /v1/lots/:id/roasts/:roastId` makes a roast or completes it, because the color is
-  measured later. After a revealed table used it, the server refuses changes with 423.
-- A coffee on a table keeps the roast that was chosen for it. Until the reveal the API sends
-  it only to the host, like the name.
-- The timer counts from the time at which the beans went in. It goes on when the page or the
-  app is closed.
-
-## The decision about a lot
-
-- An admin approves a lot, rejects it or puts it on hold, and always writes down why. Judges
-  see the decision. Cuppers do not, because they do not see the lots.
-- A decision keeps a copy of what the lab knew: the newest blind score, the ECX grade and the
-  green beans. When something new comes in later, the lot says so.
-- The server refuses a decision with 409 when the person had not seen the newest facts of that
-  moment. What came in after the decision does not count against it, because a phone without
-  internet can send both later. The app sends a grading before the decision about it.
-- Nothing here may tell that a lot is on a table that is still blind. Only revealed scores
-  count as facts.
-- A decision is never changed. A new one takes its place, and the old one stays.
-- The rules are in `packages/contracts/src/decision.ts` and
-  `apps/mobile/lib/core/decision.dart`. Change both. Both run the cases in
-  `packages/contracts/test/decision.json`.
-- The decision is not in the PDF for buyers.
-
-## How strong a coffee is
-
-- The host can ask the cuppers of a table to describe the coffees too: a strength from 0 to 15
-  for seven parts, up to two main tastes and up to two words for the mouthfeel. This follows
-  SCA standard 103-2024. It is off unless somebody asks for it, because it takes longer.
-- It never changes a score. Strong is not better, and the results say so.
-- The standard also has lists of flavors. The lab keeps its own flavor words for that, in one
-  list for the whole coffee.
-- Only blind cuppers count in the averages, as with the scores.
-- A new page or app wants every strength before a sheet can be locked. The server does not,
-  because an older phone app cannot send them. When such an app saves a sheet, the server keeps
-  the description that is there.
-- The rules are in `packages/contracts/src/description.ts` and
-  `apps/mobile/lib/core/description.dart`. Change both. Both run the cases in
-  `packages/contracts/test/description.json`.
-
-## The recipe and the table clock
-
-- Every session has a recipe: what a bowl holds, the coffee and the water temperature, and
-  when to break the crust. It starts with the middle of the SCA standard: 8.25 g for 150 ml
-  at 93 degrees, and 4 minutes. The next table starts with the recipe of the last one.
-- Every coffee has its own clock, because the water reaches the last bowls minutes after the
-  first ones. Anyone at the table can tap "Water is in". The first tap counts.
-- The rules are in `packages/contracts/src/clock.ts` and `apps/mobile/lib/core/table_clock.dart`:
-  break for one minute, taste from 8 minutes, cold after 60. Change both. Both run the cases
-  in `packages/contracts/test/clock.json`.
-- The clock stands in front of the cuppers, so it must never show a name, also not to the host.
-- All devices follow the time of the server, from the `Date` of its answers. A tap without
-  internet is sent later with its age, so the server still gets the right time.
-
-## Coffee lots
-
-- Judges and admins keep green coffee as lots: region, station, altitude, harvest, grade,
-  bags. Only the name is needed. Cuppers do not see the lots.
-- A coffee on a table can come from a lot. The table keeps a copy of its name, origin and
-  process, so changing the lot never changes an old result.
-- A lot shows every cupping after its reveal. Before that, nothing on a lot page may tell
-  that the lot is on a table, because a judge can be a blind cupper there.
-- Lots are put away, not deleted, so their history stays.
-- The PDF report shows the station, altitude, variety, harvest and grade. The stock, the
-  moisture, the lot number and the remarks stay in the lab.
-
-## Labels and table cards
-
-- `GET /v1/lots/:id/labels?count=10` draws labels for sample bags, ten on an A4 page.
-  `GET /v1/sessions/:id/cards` draws one card for each code on a table, for the host and
-  the helper.
-- The cards hold only the code and the name of the session. A lot must never appear on them.
-- The printed codes are links to the website (`WEB_URL`), so any phone camera can read them.
-  A label opens the lot, for judges and admins. A card opens the scoring at that coffee.
-- Android opens these links in the app when the website has
-  `apps/web/public/.well-known/assetlinks.json`. `build-app.sh` writes that file from the
-  key of the app. Put it online before you install the app, because Android asks then.
-- Do not rename the pages `/lots/...` and `/sessions/...`: labels are already printed.
-
-## Reports and agreement
-
-- `GET /v1/sessions/:id/coffees/:coffeeId/report` draws the one-page PDF. The API makes it,
-  so the website and the phone app give the same file. It holds only blind scores, and it
-  names no cupper and no other coffee.
-- The Panel page compares each cupper with the average of the others on the same coffees,
-  over 180 days. It needs 5 shared coffees. Cuppers see only their own numbers.
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
 
 ## Online
 
-The `Dockerfile` puts the website and the API in one container. Only the website can be
-reached from outside. `render.yaml` tells Render how to run it.
+A push to `main` builds the container on Render, brings the tables up to date and starts the new version.
+The free plan sleeps when nobody uses it, so open the site a few minutes before a meeting.
+The details, and how to go back, are in [How it works](docs/HOW-IT-WORKS.md#online).
 
-- A push to `main` puts the new version online. It first brings the tables up to date.
-- A new migration must also work with the version before it, because that one is still
-  online while the new one starts.
-- To go back, open the service in Render, then Events, and choose Rollback on the last good
-  version. The tables stay as they are, which is safe because of the rule above.
-- The free plan sleeps after 15 quiet minutes and takes about a minute to wake.
-- Secrets live in Render under Environment, never in this repository.
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
 
-## Android app
+<details>
+<summary><b>Build history</b>: built in loops, newest first</summary>
 
-```bash
-bash scripts/build-app.sh   # makes the signed app, and prints what Google needs
-cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
-```
+<br>
 
-- The app uses the online server. For a server on your own computer, add
-  `--dart-define=SERVER=http://192.168.1.5:3000` with the address of that computer.
-- Keep a copy of `apps/mobile/android/addis-cupping.jks` and `key.properties` in a safe
-  place. They are not in git. Without them nobody can update the installed app.
-- Google login needs an Android client in Google Cloud with the package name and the
-  SHA-1 that `build-app.sh` prints.
-- Everything is saved on the phone first. `lib/core/sheet_saver.dart` sends it, and tries
-  again until the server has it.
-- Judges can set a table in the app, and admins can invite people. A table that is not
-  ready stays on the phone.
-- Judges and admins can add lots without internet. `lib/core/lots.dart` keeps each new lot
-  on the phone until the server has it. The phone picks the id, so a lot that is sent twice
-  is made once. Changing a lot that the server already has needs internet.
-- For every new version, raise the number after the `+` in `apps/mobile/pubspec.yaml`.
+| Loop       | What it added                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **26**     | This README, with its banner and diagram.                                                                                                                        |
+| **25**     | Ready to show to a client.                                                                                                                                       |
+| **24**     | Your own scoring forms.                                                                                                                                          |
+| **23**     | A report link for buyers.                                                                                                                                        |
+| **22**     | Guests and cuppers who are left out.                                                                                                                             |
+| **21**     | Blind, double-blind and open tables.                                                                                                                             |
+| **20**     | One frame, a start screen and the way of a lot.                                                                                                                  |
+| **19**     | How strong a coffee is.                                                                                                                                          |
+| **18**     | The decision about a lot.                                                                                                                                        |
+| **17**     | The calculated ECX grade.                                                                                                                                        |
+| **16**     | Roasting samples.                                                                                                                                                |
+| **15**     | Grading green beans.                                                                                                                                             |
+| **14**     | The recipe and the table clock.                                                                                                                                  |
+| **13**     | Fix a mistake in a locked sheet.                                                                                                                                 |
+| **12**     | Labels to print and scan.                                                                                                                                        |
+| **11**     | Coffee lots in the phone app.                                                                                                                                    |
+| **10**     | Coffee lots and their history.                                                                                                                                   |
+| **9**      | Tests that do not depend on the speed of the computer. New passwords, new roles and leaving the team.                                                            |
+| **8**      | Run a cupping from the phone.                                                                                                                                    |
+| **7**      | Android app.                                                                                                                                                     |
+| **6**      | Online.                                                                                                                                                          |
+| **5**      | Coffee reports and panel agreement.                                                                                                                              |
+| **4**      | Cupping sessions.                                                                                                                                                |
+| **1 to 3** | The base: the workspace, the scoring forms as data and the scoring engine in TypeScript and Dart. The API, the database and sign-in. The website and its design. |
 
-## Accounts
+</details>
 
-- Nobody can sign up. An admin makes an invite link on the Team page. It works once, for
-  7 days, and only its hash is stored.
-- Roles are `admin`, `judge` and `cupper`. Every API route needs a login unless it is
-  marked `@Public()`.
-- Google login works only for an email that is in the team or has an open invite.
-- On the Team page, or in the app, an admin can give somebody a new role, make a link for a
-  new password, or remove them. The password link works once, for 24 hours. A new password
-  ends every login of that person.
-- Somebody who is removed is signed out at once. Their scores stay in the old results, their
-  open sessions go to the admin who removed them, and an invite lets them back in.
-- Admins cannot change or remove themselves, so there is always at least one. When an admin
-  loses that role, the links they made stop working.
-- Change your own password under Your account. It signs out every other place.
-- Is the only admin locked out? Run `bash scripts/create-owner.sh` again with the same email.
+<details>
+<summary><b>Still open</b>: before real use</summary>
 
-## Showing it to somebody
+<br>
 
-`bash scripts/sample-data.sh add` puts example coffees, cuppers and tables into the lab of
-`apps/api/.env`, and `remove` takes exactly those out again. See [DEMO.md](DEMO.md).
+- The scoring form called CVA belongs to the Specialty Coffee Association. Get its consent before the lab
+  is used outside the team. Until then, buyer reports leave CVA scores out.
+- Scores are the lab's own, not an SCA or Q certificate. The ECX grade is calculated, not official.
+- Permission to use the photographs.
+- A privacy notice written by the company, and a domain name.
+- A safe copy of `addis-cupping.jks` and `key.properties`, or the app cannot be updated.
+- iPhone app, Amharic and Afaan Oromoo.
 
-## Changing the database
+</details>
 
-1. Edit `apps/api/src/db/schema.ts`.
-2. Run `pnpm --filter @addis/api db:generate --name what-changed`.
-3. Write the way back in `apps/api/drizzle/down` with the same file name.
-4. Run `pnpm check`, then `pnpm db:migrate`.
+<img src="docs/assets/readme-divider.svg" alt="" width="100%">
 
-## Scoring rules
+## Requirements
 
-- A form is a JSON file in `packages/protocols/src/data`. Never edit a released
-  version. Add a new file with the next version number, so old results stay the same.
-- `vectors.json` holds example sheets with their correct scores. Both engines run it,
-  so the phone and the server cannot disagree. The CVA totals come from the table in
-  SCA-104-2024, which rounds exact halves up.
-- The CVA form belongs to the Specialty Coffee Association. Get its consent before
-  the app is used outside the team.
+Node.js 22 or newer (the server runs 26) &middot; pnpm 12.15 &middot; a free Neon Postgres project &middot;
+Flutter with Dart 3.13 or newer for the app.
+
+<div align="center">
+<br>
+<sub>Built in loops, each one tested on a clean clone before it shipped.</sub>
+</div>

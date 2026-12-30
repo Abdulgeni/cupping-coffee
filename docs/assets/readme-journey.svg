@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="1200" height="220" role="img" aria-label="A lot goes from green beans to sample roast, blind cupping, decision and buyer report">
+  <title>The way of a lot</title>
+  <style>
+    .cap { fill: #f7f2eb; font: 19px Georgia, 'Times New Roman', serif; }
+    .sub { fill: #c3b6a9; font: 12.5px Verdana, Geneva, sans-serif; }
+    .ring { fill: none; stroke: #e9be7a; stroke-width: 2; opacity: 0; animation: glow 8s ease-in-out infinite; }
+    .bean { fill: #f4d9a6; offset-path: path('M130 86 H1070'); animation: go 8s linear infinite; }
+    @keyframes glow { 0% { opacity: 0; } 8% { opacity: .9; } 22%, 100% { opacity: 0; } }
+    @keyframes go { from { offset-distance: 0%; } 80%, to { offset-distance: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .ring, .bean { animation: none; } .bean { display: none; } }
+  </style>
+  <rect width="1200" height="220" rx="18" fill="#0d0906"/>
+  <path d="M130 86 H1070" stroke="#a8692a" stroke-width="2" stroke-dasharray="4 7" fill="none"/>
+  <ellipse class="bean" rx="9" ry="6"/>
+  <circle cx="130" cy="86" r="42" fill="#1b100a" stroke="#e9be7a" stroke-width="1.5"/>
+  <circle class="ring" cx="130" cy="86" r="50" style="animation-delay:0.0s"/>
+  <path transform="translate(130 86)" d="M0 -16C11 -16 15 -7 15 0S11 16 0 16S-15 9 -15 0S-11 -16 0 -16ZM2 -15C-8 -5 8 5 -2 15" fill="none" stroke="#e9be7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="cap" x="130" y="166" text-anchor="middle">Green beans</text>
+  <text class="sub" x="130" y="190" text-anchor="middle">16 defects, moisture</text>
+  <circle cx="365" cy="86" r="42" fill="#1b100a" stroke="#e9be7a" stroke-width="1.5"/>
+  <circle class="ring" cx="365" cy="86" r="50" style="animation-delay:1.6s"/>
+  <path transform="translate(365 86)" d="M0 -17C4 -7 14 -4 12 6C11 13 5 17 0 17S-12 13 -12 5C-12 -2 -7 -4 -5 -9C-3 -4 -1 -3 1 -3C2 -8 1 -12 0 -17Z" fill="none" stroke="#e9be7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="cap" x="365" y="166" text-anchor="middle">Sample roast</text>
+  <text class="sub" x="365" y="190" text-anchor="middle">timer and color</text>
+  <circle cx="600" cy="86" r="42" fill="#1b100a" stroke="#e9be7a" stroke-width="1.5"/>
+  <circle class="ring" cx="600" cy="86" r="50" style="animation-delay:3.2s"/>
+  <path transform="translate(600 86)" d="M-15 -4H15C14 9 8 14 0 14S-14 9 -15 -4ZM-6 -10C-10 -14 -2 -15 -6 -19M5 -10C1 -14 9 -15 5 -19" fill="none" stroke="#e9be7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="cap" x="600" y="166" text-anchor="middle">Blind cupping</text>
+  <text class="sub" x="600" y="190" text-anchor="middle">codes, no names</text>
+  <circle cx="835" cy="86" r="42" fill="#1b100a" stroke="#e9be7a" stroke-width="1.5"/>
+  <circle class="ring" cx="835" cy="86" r="50" style="animation-delay:4.800000000000001s"/>
+  <path transform="translate(835 86)" d="M-13 1L-4 10L14 -10" fill="none" stroke="#e9be7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="cap" x="835" y="166" text-anchor="middle">Decision</text>
+  <text class="sub" x="835" y="190" text-anchor="middle">always with a reason</text>
+  <circle cx="1070" cy="86" r="42" fill="#1b100a" stroke="#e9be7a" stroke-width="1.5"/>
+  <circle class="ring" cx="1070" cy="86" r="50" style="animation-delay:6.4s"/>
+  <path transform="translate(1070 86)" d="M-11 -16H5L12 -9V16H-11ZM4 -16V-8H12M-5 0H6M-5 7H6" fill="none" stroke="#e9be7a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="cap" x="1070" y="166" text-anchor="middle">Buyer report</text>
+  <text class="sub" x="1070" y="190" text-anchor="middle">one link, one PDF</text>
+</svg>

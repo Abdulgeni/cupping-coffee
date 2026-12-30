@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="The website and the Android app talk through Next.js to the NestJS API, which keeps everything in Postgres and draws the PDF reports">
+  <title>How a request travels</title>
+  <defs>
+    <style>
+      .box  { fill: #1b100a; stroke: #e9be7a; stroke-opacity: .45; }
+      .cap  { fill: #f7f2eb; font: 600 17px Verdana, Geneva, sans-serif; }
+      .sub  { fill: #c3b6a9; font: 12.5px Verdana, Geneva, sans-serif; }
+      .wire { stroke: #a8692a; stroke-width: 2.4; fill: none; }
+      .pulse { fill: #e9be7a; animation: run 5s linear infinite; }
+      @keyframes run { from { offset-distance: 0%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: .9; offset-distance: 50%; } }
+    </style>
+  </defs>
+  <rect width="1200" height="260" rx="16" fill="#0d0906"/>
+  <g transform="translate(80 0)">
+
+  <path class="wire" d="M236 86 H360"/>
+  <path class="wire" d="M236 196 H298 V104 H360"/>
+  <path class="wire" d="M620 86 H744"/>
+  <path class="wire" d="M874 122 V160"/>
+  <path class="wire" d="M744 104 H682 V196 H620"/>
+
+  <g>
+    <rect class="box" x="36" y="50" width="200" height="72" rx="12"/>
+    <text class="cap" x="136" y="82" text-anchor="middle">Browser</text>
+    <text class="sub" x="136" y="104" text-anchor="middle">the lab and its guests</text>
+    <rect class="box" x="36" y="160" width="200" height="72" rx="12"/>
+    <text class="cap" x="136" y="192" text-anchor="middle">Android app</text>
+    <text class="sub" x="136" y="214" text-anchor="middle">works without internet</text>
+    <rect class="box" x="360" y="50" width="260" height="72" rx="12"/>
+    <text class="cap" x="490" y="82" text-anchor="middle">Next.js 16</text>
+    <text class="sub" x="490" y="104" text-anchor="middle">pages and security headers</text>
+    <rect class="box" x="744" y="50" width="260" height="72" rx="12"/>
+    <text class="cap" x="874" y="82" text-anchor="middle">NestJS 12 API</text>
+    <text class="sub" x="874" y="104" text-anchor="middle">rules, scores, who sees what</text>
+    <rect class="box" x="744" y="160" width="260" height="72" rx="12"/>
+    <text class="cap" x="874" y="192" text-anchor="middle">Postgres on Neon</text>
+    <text class="sub" x="874" y="214" text-anchor="middle">committed migrations</text>
+    <rect class="box" x="360" y="160" width="260" height="72" rx="12"/>
+    <text class="cap" x="490" y="192" text-anchor="middle">PDF reports</text>
+    <text class="sub" x="490" y="214" text-anchor="middle">reports, labels, table cards</text>
+  </g>
+
+  <circle class="pulse" r="4.5" style="offset-path: path('M236 86 H360'); animation-delay: 0s"/>
+  <circle class="pulse" r="4.5" style="offset-path: path('M236 196 H298 V104 H360'); animation-delay: 1s"/>
+  <circle class="pulse" r="4.5" style="offset-path: path('M620 86 H744'); animation-delay: 2s"/>
+  <circle class="pulse" r="4.5" style="offset-path: path('M874 122 V160'); animation-delay: 3s"/>
+  </g>
+</svg>
