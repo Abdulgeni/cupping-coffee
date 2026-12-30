@@ -8,7 +8,8 @@ abstract final class Palette {
   static const goldLight = Color(0xfff4d59c);
   static const goldDark = Color(0xffb9772f);
   static const chosen = Color(0xfff0c883);
-  static const crema = Color(0xfff6ecdd);
+  static const crema = Color(0xfff2e5d0);
+  static const ground = Color(0xfff6eee1);
   static const porcelain = Color(0xfffffbf5);
   static const line = Color(0xffe6d6bf);
   static const muted = Color(0xff6b5443);
@@ -40,6 +41,9 @@ const quiet = TextStyle(color: Palette.muted);
 /// The space at both sides of every screen.
 const gap = 20.0;
 
+/// The corners of the sheets and cards.
+const panelCorners = BorderRadius.all(Radius.circular(20));
+
 /// The corners of everything that is pressed or filled in.
 const corners = BorderRadius.all(Radius.circular(12));
 
@@ -50,7 +54,7 @@ ThemeData buildTheme() {
   );
   return ThemeData(
     fontFamily: 'InstrumentSans',
-    scaffoldBackgroundColor: Palette.porcelain,
+    scaffoldBackgroundColor: Palette.ground,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Palette.goldDark,
       primary: Palette.goldDark,

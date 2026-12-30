@@ -774,7 +774,11 @@ void main() {
       await tap(tester, 'To decide');
       expect(find.text('Kochere Hafursa'), findsOneWidget);
       expect(find.text('Bensa Bombe'), findsNothing);
-      await tester.tap(find.textContaining('To cup', findRichText: true));
+      // The filters slide, so this one may be past the edge of the screen.
+      final toCup = find.textContaining('To cup', findRichText: true);
+      await tester.ensureVisible(toCup);
+      await tester.pumpAndSettle();
+      await tester.tap(toCup);
       await tester.pumpAndSettle();
       expect(find.text('No lot waits for this step.'), findsOneWidget);
 

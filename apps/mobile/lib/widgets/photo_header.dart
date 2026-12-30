@@ -128,7 +128,7 @@ class _CurvePainter extends CustomPainter {
           ..lineTo(390, 78)
           ..lineTo(0, 78)
           ..close(),
-        Paint()..color = Palette.porcelain,
+        Paint()..color = Palette.ground,
       )
       ..drawPath(
         Path()

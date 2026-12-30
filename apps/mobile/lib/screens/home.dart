@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/bowl.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
+import '../widgets/panel.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/rows.dart';
 import '../widgets/brand.dart';
@@ -87,7 +88,10 @@ class HomeScreen extends StatelessWidget {
     final hasLots = steps != null && steps.values.any((count) => count > 0);
     return [
       if (hasLots) ...[
-        _Way(steps, onTap: openLots),
+        Panel(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+          child: _Way(steps, onTap: openLots),
+        ),
         const SizedBox(height: 26),
       ] else if (steps != null) ...[
         Notice(
@@ -166,13 +170,7 @@ class _Calm extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 18),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: Palette.line)),
-    ),
-    child: Text(text, style: quiet),
-  );
+  Widget build(BuildContext context) => Panel(child: Text(text, style: quiet));
 }
 
 /// How many lots wait for each step. They move from left to right, so the steps hang on a line.

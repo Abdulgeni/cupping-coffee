@@ -140,7 +140,7 @@ class _CuppingAppState extends State<CuppingApp> with WidgetsBindingObserver {
     sharing: widget.sharing,
     child: MaterialApp(
       title: 'Addis Exporter',
-      theme: buildTheme().copyWith(navigationBarTheme: navigationTheme),
+      theme: buildTheme(),
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigator,
       scaffoldMessengerKey: _messages,

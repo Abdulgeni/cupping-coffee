@@ -24,6 +24,7 @@ import '../widgets/decision_card.dart';
 import '../widgets/ecx_card.dart';
 import '../widgets/freshness.dart';
 import '../widgets/green_result.dart';
+import '../widgets/panel.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/sample_card.dart';
 import '../widgets/share_pdf.dart';
@@ -608,17 +609,23 @@ class _LotScreenState extends State<LotScreen> {
         onChoose: (part) => setState(() => _part = part),
         saysOf: (part) => _saysOf(part, lot, detail, progress),
       ),
-      const SizedBox(height: 24),
-      ...switch (_part) {
-        LotPart.overview => _overview(lot, detail, progress),
-        LotPart.green => _green(lot, detail),
-        LotPart.roast => _samples(lot),
-        LotPart.cup => _cuppings(lot, detail),
-        LotPart.ecx => _ecxGrade(lot, detail),
-        LotPart.decision => _decision(lot, detail),
-      },
+      const SizedBox(height: 18),
+      if (_part == LotPart.overview)
+        ..._overview(lot, detail, progress)
+      else
+        _sheet(switch (_part) {
+          LotPart.green => _green(lot, detail),
+          LotPart.roast => _samples(lot),
+          LotPart.cup => _cuppings(lot, detail),
+          LotPart.ecx => _ecxGrade(lot, detail),
+          _ => _decision(lot, detail),
+        }),
     ];
   }
+
+  Widget _sheet(List<Widget> children) => Panel(
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  );
 
   List<Widget> _overview(Lot lot, LotDetail? detail, Progress progress) {
     final cuppings = _isWaiting ? const <LotCupping>[] : detail?.cuppings;
@@ -632,41 +639,49 @@ class _LotScreenState extends State<LotScreen> {
         _nextStep(lot, detail, progress.step),
         const SizedBox(height: 28),
       ],
-      _Score(lot, scored, isLoading: cuppings == null && _loader.failure == null),
+      Panel(
+        isDark: true,
+        padding: const EdgeInsets.fromLTRB(18, 26, 18, 22),
+        child: _Score(lot, scored, isLoading: cuppings == null && _loader.failure == null),
+      ),
       if (progress.verdict case final verdict?) ...[
-        const SizedBox(height: 20),
-        Center(child: FittedBox(child: Stamp(verdict))),
+        const SizedBox(height: 16),
+        Panel(
+          child: Center(child: FittedBox(child: Stamp(verdict))),
+        ),
       ],
-      const SizedBox(height: 28),
+      const SizedBox(height: 16),
       if (_problem case final problem?) ...[
         Notice(problem, isProblem: true),
         const SizedBox(height: 16),
       ],
-      Semantics(header: true, child: Text('About this lot', style: title(26))),
-      const SizedBox(height: 12),
-      for (final (name, value) in lot.facts) _Fact(name, value),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 28,
-        children: [
-          LinkButton(
-            'Change the details',
-            onPressed: () => _show(LotFormScreen(lab: widget.lab, lot: lot)),
-          ),
-          if (!_isWaiting)
+      _sheet([
+        Semantics(header: true, child: Text('About this lot', style: title(26))),
+        const SizedBox(height: 12),
+        for (final (name, value) in lot.facts) _Fact(name, value),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 28,
+          children: [
             LinkButton(
-              lot.isAway ? 'Bring it back' : 'Put it away',
-              onPressed: _isMoving ? null : () => _move(lot),
+              'Change the details',
+              onPressed: () => _show(LotFormScreen(lab: widget.lab, lot: lot)),
             ),
-          if (!_isWaiting)
-            SharePdf(
-              'Share labels for the bags',
-              busy: 'Drawing the labels\u2026',
-              name: pdfName(lot.name, 'labels'),
-              load: () => widget.lab.labels(lot.id),
-            ),
-        ],
-      ),
+            if (!_isWaiting)
+              LinkButton(
+                lot.isAway ? 'Bring it back' : 'Put it away',
+                onPressed: _isMoving ? null : () => _move(lot),
+              ),
+            if (!_isWaiting)
+              SharePdf(
+                'Share labels for the bags',
+                busy: 'Drawing the labels\u2026',
+                name: pdfName(lot.name, 'labels'),
+                load: () => widget.lab.labels(lot.id),
+              ),
+          ],
+        ),
+      ]),
     ];
   }
 
@@ -675,7 +690,7 @@ class _LotScreenState extends State<LotScreen> {
     final isForAdmin = step == Step.decide && !widget.lab.member.isAdmin;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-      decoration: const BoxDecoration(color: Palette.roast, borderRadius: corners),
+      decoration: const BoxDecoration(color: Palette.roast, borderRadius: panelCorners),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -741,7 +756,7 @@ class _LotScreenState extends State<LotScreen> {
   }
 }
 
-/// The parts of a lot next to each other. They slide when there are more than fit.
+/// The parts of a lot as stations. All of them are in sight, so none has to be searched for.
 class _Parts extends StatelessWidget {
   const _Parts({required this.chosen, required this.onChoose, required this.saysOf});
 
@@ -750,14 +765,42 @@ class _Parts extends StatelessWidget {
   final (String, StepMark)? Function(LotPart) saysOf;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(
-      children: [
-        for (final part in LotPart.values)
-          _Part(part, says: saysOf(part), isChosen: part == chosen, onTap: () => onChoose(part)),
-      ],
+  Widget build(BuildContext context) => Panel(
+    padding: const EdgeInsets.all(6),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        // Large text needs wider tiles.
+        final columns = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 3;
+        final width = (box.maxWidth - (columns - 1) * 4) / columns;
+        return Column(
+          children: [
+            for (var start = 0; start < LotPart.values.length; start += columns)
+              Padding(
+                padding: EdgeInsets.only(top: start == 0 ? 0 : 4),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (index, part)
+                          in LotPart.values.skip(start).take(columns).indexed) ...[
+                        if (index > 0) const SizedBox(width: 4),
+                        SizedBox(
+                          width: width,
+                          child: _Part(
+                            part,
+                            says: saysOf(part),
+                            isChosen: part == chosen,
+                            onTap: () => onChoose(part),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
 }
@@ -770,50 +813,115 @@ class _Part extends StatelessWidget {
   final bool isChosen;
   final VoidCallback onTap;
 
+  static const _icons = {
+    LotPart.overview: Icons.grid_view_rounded,
+    LotPart.green: Icons.eco_outlined,
+    LotPart.roast: Icons.local_fire_department_outlined,
+    LotPart.cup: Icons.coffee_outlined,
+    LotPart.ecx: Icons.workspace_premium_outlined,
+    LotPart.decision: Icons.approval_outlined,
+  };
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: isChosen,
-    child: InkWell(
-      onTap: () {
-        onTap();
-        Scrollable.ensureVisible(
-          context,
-          alignment: 0.5,
-          duration: const Duration(milliseconds: 200),
-        );
-      },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: isChosen ? Palette.goldDark : Palette.line, width: 3),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 104),
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: isChosen
+                ? const LinearGradient(
+                    colors: [Palette.bark, Palette.espresso],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  )
+                : null,
           ),
-        ),
-        child: Row(
-          children: [
-            if (says case (_, final mark)) ...[_sign(mark), const SizedBox(width: 8)],
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(part.words, style: bold),
-                if (says case (final words, _)) Text(words, style: quiet.copyWith(fontSize: 14)),
-              ],
-            ),
-          ],
+          child: Column(
+            children: [
+              _medallion(),
+              const SizedBox(height: 7),
+              Text(
+                part.words,
+                textAlign: TextAlign.center,
+                style: bold.copyWith(fontSize: 14, color: isChosen ? Colors.white : null),
+              ),
+              if (says case (final words, _))
+                Text(
+                  words,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.25,
+                    color: isChosen ? Palette.goldLight : Palette.muted,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ),
   );
 
-  Widget _sign(StepMark mark) => switch (mark) {
-    StepMark.done => const Icon(Icons.check_circle, color: Palette.goldDark, size: 24),
-    StepMark.next => const Icon(Icons.radio_button_checked, color: Palette.goldDark, size: 24),
-    StepMark.open => const Icon(Icons.radio_button_off, color: Color(0xffc9b295), size: 24),
-  };
+  /// A round sign: gold when chosen, checked when done, ringed when it is the next step.
+  Widget _medallion() {
+    final mark = says?.$2;
+    final isDone = mark == StepMark.done;
+    final isNext = mark == StepMark.next;
+    return SizedBox(
+      width: 48,
+      height: 46,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isChosen
+                  ? Palette.gold
+                  : isDone
+                  ? Palette.crema
+                  : null,
+              border: isChosen
+                  ? null
+                  : Border.all(
+                      color: isNext
+                          ? Palette.goldDark
+                          : isDone
+                          ? Palette.gold
+                          : const Color(0xffd3bb9a),
+                      width: isNext ? 2.5 : 1.5,
+                    ),
+            ),
+            child: Icon(
+              _icons[part],
+              size: 22,
+              color: isChosen
+                  ? Palette.espresso
+                  : isDone || isNext
+                  ? Palette.goldInk
+                  : Palette.muted,
+            ),
+          ),
+          if (isDone)
+            const Positioned(
+              right: 0,
+              bottom: 0,
+              child: Icon(Icons.check_circle, size: 18, color: Palette.goldDark),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Newest extends StatelessWidget {
@@ -940,22 +1048,29 @@ class _Score extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         if (latest == null)
-          Text(isLoading ? 'Loading\u2026' : 'Not cupped yet', style: title(30))
+          Text(
+            isLoading ? 'Loading\u2026' : 'Not cupped yet',
+            style: title(30, color: Colors.white),
+          )
         else ...[
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(latest.average!.toStringAsFixed(2), style: number(64)),
+            child: Text(latest.average!.toStringAsFixed(2), style: number(64, color: Colors.white)),
           ),
           const SizedBox(height: 6),
           Text(
             'Latest score, from ${plural(latest.cuppers, 'blind cupper')} '
             'on ${dateOf(latest.revealedAt)}',
-            style: quiet,
+            style: const TextStyle(color: Palette.onDark),
             textAlign: TextAlign.center,
           ),
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(_notesOf(context, notes), style: bold, textAlign: TextAlign.center),
+            Text(
+              _notesOf(context, notes),
+              style: bold.copyWith(color: Palette.goldLight),
+              textAlign: TextAlign.center,
+            ),
           ],
         ],
       ],

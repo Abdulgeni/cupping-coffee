@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/lab.dart';
 import '../core/steps.dart' as steps;
-import '../theme.dart';
+import '../widgets/dock.dart';
 import 'home.dart';
 import 'lots.dart';
 import 'more.dart';
@@ -107,41 +107,14 @@ class _MainScreenState extends State<MainScreen> {
               const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _places.indexOf(_place),
-        onDestinationSelected: (index) => _go(_places[index]),
-        destinations: [
+      bottomNavigationBar: Dock(
+        places: [
           for (final place in _places)
-            NavigationDestination(
-              icon: Icon(place.icon),
-              selectedIcon: Icon(place.chosenIcon),
-              label: place.words,
-            ),
+            (words: place.words, icon: place.icon, chosenIcon: place.chosenIcon),
         ],
+        chosen: _places.indexOf(_place),
+        onChoose: (index) => _go(_places[index]),
       ),
     ),
   );
 }
-
-/// The look of the menu, which belongs to the theme.
-final navigationTheme = NavigationBarThemeData(
-  height: 68,
-  elevation: 0,
-  backgroundColor: Palette.espresso,
-  surfaceTintColor: Colors.transparent,
-  indicatorColor: Palette.bark,
-  iconTheme: WidgetStateProperty.resolveWith(
-    (states) => IconThemeData(
-      size: 25,
-      color: states.contains(WidgetState.selected) ? Palette.gold : Palette.onDark,
-    ),
-  ),
-  labelTextStyle: WidgetStateProperty.resolveWith(
-    (states) => TextStyle(
-      fontFamily: 'InstrumentSans',
-      fontSize: 13,
-      fontWeight: FontWeight.w600,
-      color: states.contains(WidgetState.selected) ? Colors.white : Palette.onDark,
-    ),
-  ),
-);

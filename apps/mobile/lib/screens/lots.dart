@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/bowl.dart';
 import '../widgets/controls.dart';
 import '../widgets/freshness.dart';
+import '../widgets/panel.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/rows.dart';
 import '../widgets/step_marks.dart';
@@ -249,13 +250,10 @@ class _Row extends StatelessWidget {
     final LotSummary(:lot, :average) = item;
     return Semantics(
       button: true,
-      child: InkWell(
+      child: TapCard(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Palette.line)),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
           child: Column(
             children: [
               Row(

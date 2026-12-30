@@ -14,12 +14,21 @@ import { Bowl } from './bowl';
 import { Dots } from './dots';
 import { EcxGrade } from './ecx-grade';
 import { GreenBeans } from './green-beans';
-import { Icon } from './icon';
+import { Icon, type IconName } from './icon';
 import { LotDecision } from './lot-decision';
 import { MoveLot } from './move-lot';
 import { SampleRoasts } from './sample-roasts';
 
 const LABEL_PAGES = [1, 2, 3, 5];
+
+const PART_ICONS: Record<LotPart, IconName> = {
+  overview: 'overview',
+  green: 'lots',
+  roast: 'flame',
+  cup: 'sessions',
+  ecx: 'medal',
+  decision: 'decide',
+};
 
 type Cupping = LotDetail['cuppings'][number];
 const isScored = (cupping: Cupping): cupping is Cupping & { average: number } =>
@@ -42,9 +51,14 @@ export function LotPage({ lot, part, mayDecide }: Props & { part: LotPart }) {
                 aria-current={tab.part === part ? 'page' : undefined}
                 scroll={false}
               >
-                {tab.mark && (
-                  <i aria-hidden="true">{tab.mark === 'done' && <Icon name="check" size={14} />}</i>
-                )}
+                <i aria-hidden="true">
+                  <Icon name={PART_ICONS[tab.part]} size={22} />
+                  {tab.mark === 'done' && (
+                    <b>
+                      <Icon name="check" size={11} />
+                    </b>
+                  )}
+                </i>
                 <span>
                   <strong>{tab.name}</strong>
                   {tab.says && <small>{tab.says}</small>}

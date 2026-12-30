@@ -4,6 +4,7 @@ import '../core/models.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../core/tables.dart';
+import 'panel.dart';
 
 /// The name of a part of a screen, with something to press at its end.
 class SectionTitle extends StatelessWidget {
@@ -46,14 +47,11 @@ class LineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: InkWell(
+    child: TapCard(
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 68),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Palette.line)),
-        ),
+        padding: const EdgeInsets.all(14),
         child: Row(
           children: [
             if (icon case final icon?) ...[
@@ -122,53 +120,61 @@ class SessionRow extends StatelessWidget {
   );
 }
 
-/// Choices on one line. It slides when there are more than fit.
+/// Choices in one track, and the chosen one is a dark tile. It slides when there are more than fit.
 class ChipLine extends StatelessWidget {
   const ChipLine({super.key, required this.chips});
 
   final List<({String name, int? count, bool isChosen, VoidCallback onTap})> chips;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(
-      children: [
-        for (final (:name, :count, :isChosen, :onTap) in chips)
-          Semantics(
-            button: true,
-            selected: isChosen,
-            child: InkWell(
-              onTap: onTap,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                margin: const EdgeInsets.only(right: 20),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: isChosen ? Palette.gold : Colors.transparent,
-                      width: 3,
-                    ),
-                  ),
-                ),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(text: name),
-                      if (count != null)
-                        TextSpan(
-                          text: ' $count',
-                          style: const TextStyle(color: Palette.muted),
-                        ),
-                    ],
-                  ),
-                  style: bold.copyWith(color: isChosen ? Palette.espresso : Palette.muted),
-                ),
-              ),
-            ),
-          ),
-      ],
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Container(
+      decoration: BoxDecoration(
+        color: Palette.porcelain,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Palette.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.all(4),
+        child: Row(children: [for (final chip in chips) _chip(chip)]),
+      ),
     ),
   );
+
+  Widget _chip(({String name, int? count, bool isChosen, VoidCallback onTap}) chip) {
+    final (:name, :count, :isChosen, :onTap) = chip;
+    return Semantics(
+      button: true,
+      selected: isChosen,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isChosen ? Palette.espresso : null,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: name),
+                if (count != null)
+                  TextSpan(
+                    text: ' $count',
+                    style: TextStyle(color: isChosen ? Palette.gold : Palette.goldInk),
+                  ),
+              ],
+            ),
+            style: bold.copyWith(color: isChosen ? Colors.white : Palette.muted),
+          ),
+        ),
+      ),
+    );
+  }
 }
