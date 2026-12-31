@@ -14,7 +14,18 @@ class PhotoHeader extends StatelessWidget {
     this.focus = const Alignment(0, 0.36),
     this.actions = const [],
     this.leading,
-  });
+  }) : _isCup = false;
+
+  /// One steaming cup in the dark, whole, at the end of the words.
+  const PhotoHeader.cup({
+    super.key,
+    required this.title,
+    this.lead,
+    this.actions = const [],
+    this.leading,
+  }) : photo = 'steam',
+       focus = const Alignment(0, -0.28),
+       _isCup = true;
 
   /// The name of a file in assets/photos.
   final String photo;
@@ -23,31 +34,42 @@ class PhotoHeader extends StatelessWidget {
   final Alignment focus;
   final List<Widget> actions;
   final Widget? leading;
+  final bool _isCup;
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion(
+  Widget build(BuildContext context) {
+    // Large letters need the whole width, and then the photo goes behind them.
+    final isBeside = _isCup && MediaQuery.textScalerOf(context).scale(10) <= 13;
+    return _header(isBeside);
+  }
+
+  Widget _header(bool isBeside) => AnnotatedRegion(
     value: SystemUiOverlayStyle.light,
     child: ColoredBox(
       color: Palette.espresso,
       child: Stack(
         children: [
-          Positioned.fill(child: Photo(photo, focus: focus)),
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xd91b100a), Color(0x731b100a)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+          if (isBeside)
+            Positioned.fill(child: _Cup(photo, focus))
+          else ...[
+            Positioned.fill(child: Photo(photo, focus: focus)),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xd91b100a), Color(0x731b100a)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           const Positioned(left: 0, right: 0, bottom: -1, height: 32, child: GoldCurve()),
           SafeArea(
             bottom: false,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: double.infinity),
+              constraints: BoxConstraints(minWidth: double.infinity, minHeight: isBeside ? 190 : 0),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(gap, _hasLine ? 6 : 26, gap, 48),
                 child: Column(
@@ -64,14 +86,17 @@ class PhotoHeader extends StatelessWidget {
                     ],
                     Semantics(
                       header: true,
-                      child: Text(title, style: theme.title(32, color: Colors.white)),
+                      child: _beside(
+                        isBeside,
+                        Text(title, style: theme.title(isBeside ? 28 : 32, color: Colors.white)),
+                      ),
                     ),
                     if (lead case final lead?)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          lead,
-                          style: const TextStyle(fontSize: 17, color: Palette.onDark),
+                        child: _beside(
+                          isBeside,
+                          Text(lead, style: const TextStyle(fontSize: 17, color: Palette.onDark)),
                         ),
                       ),
                   ],
@@ -84,6 +109,11 @@ class PhotoHeader extends StatelessWidget {
     ),
   );
 
+  /// Words never run over the bright cup.
+  Widget _beside(bool isBeside, Widget words) => isBeside
+      ? FractionallySizedBox(widthFactor: 0.62, alignment: Alignment.centerLeft, child: words)
+      : words;
+
   /// The first line, with the way back or the brand.
   bool get _hasLine => leading != null || actions.isNotEmpty;
 
@@ -91,6 +121,28 @@ class PhotoHeader extends StatelessWidget {
   Widget get _leading => Align(
     alignment: Alignment.centerLeft,
     child: FittedBox(fit: BoxFit.scaleDown, child: leading),
+  );
+}
+
+/// The photo melts into the dark on the side of the words.
+class _Cup extends StatelessWidget {
+  const _Cup(this.photo, this.focus);
+
+  final String photo;
+  final Alignment focus;
+
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    alignment: Alignment.centerRight,
+    widthFactor: 0.56,
+    child: ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (box) => const LinearGradient(
+        colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+        stops: [0, 0.3, 0.84, 1],
+      ).createShader(box),
+      child: Photo(photo, focus: focus),
+    ),
   );
 }
 

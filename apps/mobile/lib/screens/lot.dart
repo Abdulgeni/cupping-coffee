@@ -1041,11 +1041,7 @@ class _Score extends StatelessWidget {
     final notes = latest?.notes ?? const <String>[];
     return Column(
       children: [
-        Bowl(
-          code: lot.bowlCode,
-          colors: AppScope.of(context).flavors.colorsOf(notes.take(Flavors.maxNotes)),
-          size: 150,
-        ),
+        Bowl(code: lot.bowlCode, size: 150),
         const SizedBox(height: 24),
         if (latest == null)
           Text(

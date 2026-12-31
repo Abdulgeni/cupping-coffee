@@ -19,8 +19,6 @@ const byId = new Map(
 );
 
 export const findNote = (id: string) => byId.get(id);
-export const noteColors = (ids: readonly string[]) =>
-  ids.flatMap((id) => findNote(id)?.color ?? []);
 
 export const NotesSchema = z
   .array(z.string().refine((id) => byId.has(id), 'Unknown flavor'))

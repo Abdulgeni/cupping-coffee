@@ -49,7 +49,7 @@ class _NotesPickerState extends State<NotesPicker> {
           const SizedBox(height: 28),
           if (widget.chosen.isEmpty)
             const Text(
-              'Choose up to ${Flavors.maxNotes} flavors. Each one colors the crema.',
+              'Choose up to ${Flavors.maxNotes} flavors.',
               style: _onDark,
               textAlign: TextAlign.center,
             )

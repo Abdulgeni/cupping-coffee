@@ -66,7 +66,7 @@ const SOON = 12 * 60 * 60 * 1000;
 export const isDue = (heldAt: string | null, now: number) =>
   heldAt === null || Date.parse(heldAt) - now <= SOON;
 
-/** Every code has its own swirl in the bowl, also a code with letters. */
+/** Every code has its own cup, also a code with letters. */
 export const seedOfCode = (code: string): number =>
   /^\d+$/.test(code)
     ? Number(code)

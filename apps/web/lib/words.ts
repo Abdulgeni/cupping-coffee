@@ -58,7 +58,7 @@ export const lotFacts = (lot: Lot): [string, string][] =>
 export const harvestOf = (date: Date) => date.getUTCFullYear() - (date.getUTCMonth() < 9 ? 1 : 0);
 
 /** Gives every lot its own bowl drawing. */
-export const seedOf = (lotId: string) => Number.parseInt(lotId.slice(0, 6), 16) || 1;
+export const seedOf = (lotId: string) => Number.parseInt(lotId.slice(-6), 16) || 1;
 
 export const noteNames = (ids: readonly string[]) =>
   ids.map((id) => findNote(id)?.name ?? id).join(', ');

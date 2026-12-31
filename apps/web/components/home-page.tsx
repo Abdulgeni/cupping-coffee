@@ -1,5 +1,4 @@
 import { type Home, type Role, STEPS, type Todo, todosOf } from '@addis/contracts';
-import { noteColors } from '@addis/protocols';
 import Link from 'next/link';
 import { dateOf, plural } from '@/lib/words';
 import { Bowl } from './bowl';
@@ -148,22 +147,16 @@ function Latest({ coffees }: { coffees: Home['latest'] }) {
     <section className="home-latest">
       <h2>Latest coffees</h2>
       <ul>
-        {coffees.map(
-          ({ coffeeId, sessionId, sessionName, identity, average, notes, revealedAt }, i) => (
-            <li key={coffeeId}>
-              <Link href={`/sessions/${sessionId}/coffees/${coffeeId}`}>
-                <Bowl
-                  seed={i + 3}
-                  pixels={260}
-                  colors={noteColors(notes.slice(0, 5).map(({ id }) => id))}
-                />
-                <strong>{average.toFixed(2)}</strong>
-                <span>{identity.name}</span>
-                <small title={sessionName}>{dateOf(revealedAt)}</small>
-              </Link>
-            </li>
-          ),
-        )}
+        {coffees.map(({ coffeeId, sessionId, sessionName, identity, average, revealedAt }, i) => (
+          <li key={coffeeId}>
+            <Link href={`/sessions/${sessionId}/coffees/${coffeeId}`}>
+              <Bowl seed={i + 3} pixels={260} />
+              <strong>{average.toFixed(2)}</strong>
+              <span>{identity.name}</span>
+              <small title={sessionName}>{dateOf(revealedAt)}</small>
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );

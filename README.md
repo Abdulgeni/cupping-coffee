@@ -154,8 +154,9 @@ The details, and how to go back, are in [How it works](docs/HOW-IT-WORKS.md#onli
 
 | Loop       | What it added                                                                                                                                                    |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **29**     | Real cups of coffee for every coffee, and new large pictures.                                                                                                    |
 | **28**     | New pictures of the new design in this README.                                                                                                                   |
-| **27**     | A new look: journey tabs, floating menu and page cards, on the website and the app.                                                                             |
+| **27**     | A new look: journey tabs, floating menu and page cards, on the website and the app.                                                                              |
 | **26**     | This README, with its banner and diagram.                                                                                                                        |
 | **25**     | Ready to show to a client.                                                                                                                                       |
 | **24**     | Your own scoring forms.                                                                                                                                          |

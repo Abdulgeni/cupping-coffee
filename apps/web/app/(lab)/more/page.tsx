@@ -7,7 +7,7 @@ import { SignOut } from '@/components/sign-out';
 import { requireMember } from '@/lib/api';
 import { menuFor } from '@/lib/menu';
 import { ROLES } from '@/lib/words';
-import photo from '@/photos/hand.jpg';
+import photo from '@/photos/steam.jpg';
 
 export const metadata: Metadata = { title: 'More' };
 
@@ -16,7 +16,7 @@ export default async function MorePage() {
   const member = await requireMember('/more');
   return (
     <main>
-      <PageTop photo={photo} focus="50% 22%" title="More" />
+      <PageTop photo={photo} focus="50% 36%" isCup title="More" />
       <div className="page more">
         <div className="more-me">
           <Face name={member.name} />

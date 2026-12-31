@@ -1,0 +1,27 @@
+[
+  {
+    "seed": 0,
+    "photo": 1,
+    "turn": 0
+  },
+  {
+    "seed": 10,
+    "photo": 11,
+    "turn": 0
+  },
+  {
+    "seed": 11,
+    "photo": 1,
+    "turn": 47
+  },
+  {
+    "seed": 555,
+    "photo": 6,
+    "turn": 190
+  },
+  {
+    "seed": 16777215,
+    "photo": 5,
+    "turn": 167
+  }
+]

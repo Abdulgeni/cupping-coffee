@@ -48,6 +48,6 @@ const _soon = Duration(hours: 12);
 /// A table for next week does not wait for anybody today.
 bool isDue(DateTime? heldAt, DateTime now) => heldAt == null || heldAt.difference(now) <= _soon;
 
-/// Every code has its own swirl in the bowl, also a code with letters.
+/// Every code has its own cup, also a code with letters.
 int seedOfCode(String code) =>
     int.tryParse(code) ?? code.codeUnits.fold(0, (sum, letter) => sum * 26 + letter - 64);

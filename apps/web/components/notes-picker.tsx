@@ -17,9 +17,7 @@ export function NotesPicker({ notes, onChange, bowl }: Props) {
       <div className="notes-bowl">
         {bowl}
         <div className="notes-chosen">
-          {notes.length === 0 && (
-            <p>Choose up to {MAX_NOTES} flavors. Each one colors the crema.</p>
-          )}
+          {notes.length === 0 && <p>Choose up to {MAX_NOTES} flavors.</p>}
           {notes.map((id) => {
             const note = findNote(id);
             return (

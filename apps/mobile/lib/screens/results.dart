@@ -9,7 +9,6 @@ import '../core/roast.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/bowl.dart';
-import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/photo_header.dart';
 import '../widgets/share_pdf.dart';
@@ -236,21 +235,7 @@ class _Winner extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-            aspectRatio: 1.1,
-            child: LayoutBuilder(
-              builder: (context, box) => Stack(
-                fit: StackFit.expand,
-                children: [
-                  const Photo('podium', focus: Alignment(0, 0.2)),
-                  Align(
-                    alignment: const Alignment(0.08, -0.06),
-                    child: Logo(size: box.maxWidth * 0.27),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const AspectRatio(aspectRatio: 1.1, child: Photo('splash', focus: Alignment(0, 0.24))),
           Padding(
             padding: const EdgeInsets.fromLTRB(gap, 24, gap, 40),
             child: Column(
@@ -313,11 +298,7 @@ class _Row extends StatelessWidget {
         children: [
           Row(
             children: [
-              Bowl(
-                code: coffee.code,
-                colors: flavors.colorsOf(coffee.notes.take(Flavors.maxNotes)),
-                size: 64,
-              ),
+              Bowl(code: coffee.code, size: 64),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

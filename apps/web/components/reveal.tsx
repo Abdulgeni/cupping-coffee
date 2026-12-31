@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
-import podium from '@/photos/podium.jpg';
+import splash from '@/photos/splash.jpg';
 
 type Props = { total: number; form: string; onNew: () => void; onClose: () => void };
 
@@ -14,9 +14,7 @@ export function Reveal({ total, form, onNew, onClose }: Props) {
   return (
     <dialog ref={dialog} className="reveal" aria-labelledby="reveal-score" onClose={onClose}>
       <div className="reveal-photo">
-        <Image src={podium} alt="" fill sizes="(max-width: 860px) 100vw, 480px" quality={85} />
-        {/* biome-ignore lint/performance/noImgElement: a small vector file gains nothing from next/image */}
-        <img src="/logo-gold.svg" alt="" />
+        <Image src={splash} alt="" fill sizes="(max-width: 860px) 100vw, 480px" quality={85} />
       </div>
       <div className="reveal-words">
         <p>Final score</p>

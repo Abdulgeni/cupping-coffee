@@ -38,7 +38,4 @@ final class Flavors {
   };
 
   Note? find(String id) => _byId[id];
-  List<String> colorsOf(Iterable<String> ids) => [
-    for (final id in ids) ?_byId[id]?.color,
-  ];
 }

@@ -5,7 +5,7 @@ import { SignInForm } from '@/components/sign-in-form';
 import { Split } from '@/components/split';
 import { currentMember, loginOptions } from '@/lib/api';
 import { safePath } from '@/lib/safe-path';
-import session from '@/photos/session.jpg';
+import teal from '@/photos/teal.jpg';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -24,10 +24,10 @@ export default async function SignInPage({ searchParams }: Props) {
   if (member) redirect(target);
   return (
     <Split
-      photo={session}
-      alt="Two cuppers at a long table of steaming bowls"
+      photo={teal}
+      alt="A steaming cup of coffee in the morning sun"
       theme="light"
-      focus="50% 65%"
+      focus="50% 72%"
     >
       <h1>Sign in</h1>
       {typeof error === 'string' && (

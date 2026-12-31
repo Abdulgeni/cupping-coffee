@@ -31,6 +31,7 @@ flutter:
     - assets/flavors.json
     - assets/photos/
     - assets/defects/
+    - assets/cups/
   fonts:
     - family: Marcellus
       fonts:

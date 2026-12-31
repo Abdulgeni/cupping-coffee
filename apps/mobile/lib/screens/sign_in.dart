@@ -98,7 +98,7 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  const Photo('session', focus: Alignment(0, 0.2)),
+                  const Photo('teal', focus: Alignment(0, 0.36)),
                   const Positioned(left: 0, right: 0, bottom: -1, height: 60, child: GoldCurve()),
                   SafeArea(
                     child: Align(

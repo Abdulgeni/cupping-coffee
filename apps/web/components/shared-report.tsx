@@ -1,7 +1,7 @@
 'use client';
 
 import { type SharedReport, SharedReportSchema, seedOfCode } from '@addis/contracts';
-import { findNote, noteColors } from '@addis/protocols';
+import { findNote } from '@addis/protocols';
 import { useEffect, useState } from 'react';
 import { problem, send } from '@/lib/send';
 import { dateOf, plural } from '@/lib/words';
@@ -61,7 +61,7 @@ function Report({ report, token }: Seen) {
   return (
     <div className="page coffee">
       <section className="coffee-score">
-        <Bowl seed={seedOfCode(report.code)} pixels={560} colors={noteColors(notes)} />
+        <Bowl seed={seedOfCode(report.code)} pixels={560} />
         {scores && <strong>{scores.average.toFixed(2)}</strong>}
         <p>
           {scores ? 'Scored' : 'Tasted'} by {plural(cuppers, 'cupper')}

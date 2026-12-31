@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { bowlPixels } from '@addis/brand';
+import { cupOf } from '@addis/brand';
 import {
   describeRecipe,
   type Grading,
@@ -16,10 +16,9 @@ import {
   seedOfCode,
   type TableKind,
 } from '@addis/contracts';
-import { findNote, noteColors } from '@addis/protocols';
+import { findNote } from '@addis/protocols';
 import PDFDocument from 'pdfkit';
 import { COLOR, drawBrand, PROCESS } from './brand.js';
-import { toPng } from './png.js';
 import { type Doc, FONTS, fitText, LINE_HEIGHT, line } from './type.js';
 
 type Coffee = SessionResults['coffees'][number] & { average: number };
@@ -45,7 +44,7 @@ export type ReportInput = {
 const PAGE = { width: 595.28, height: 841.89, margin: 48 };
 const HEADER = 292;
 const PHOTO = fileURLToPath(new URL('../../assets/report-header.jpg', import.meta.url));
-const BOWL = { x: 468, y: 214, radius: 148, pixels: 600 };
+const BOWL = { x: 468, y: 214, radius: 148 };
 const LEFT = PAGE.margin;
 const RIGHT = PAGE.width - PAGE.margin;
 
@@ -107,7 +106,7 @@ const KIND_WORDS: Record<TableKind, string> = {
 };
 
 function header(doc: Doc, { coffee, facts }: ReportInput) {
-  const { identity, code, notes } = coffee;
+  const { identity, code } = coffee;
   const y = HEADER;
   const { width } = PAGE;
   doc.save().rect(0, 0, width, y).clip();
@@ -167,11 +166,16 @@ function header(doc: Doc, { coffee, facts }: ReportInput) {
   const shade = doc.radialGradient(BOWL.x, BOWL.y + 14, 0, BOWL.x, BOWL.y + 14, BOWL.radius + 24);
   shade.stop(0.8, '#000000', 0.4).stop(1, '#000000', 0);
   doc.circle(BOWL.x, BOWL.y + 14, BOWL.radius + 24).fill(shade);
-  const colors = noteColors(notes.slice(0, 5).map((note) => note.id));
-  const pixels = bowlPixels({ colors, seed: seedOfCode(code), pixels: BOWL.pixels });
-  doc.image(toPng(pixels, BOWL.pixels), BOWL.x - BOWL.radius, BOWL.y - BOWL.radius, {
-    width: BOWL.radius * 2,
-  });
+  const { photo, turn } = cupOf(seedOfCode(code));
+  doc.save().circle(BOWL.x, BOWL.y, BOWL.radius).clip();
+  doc.rotate(turn, { origin: [BOWL.x, BOWL.y] });
+  doc.image(
+    fileURLToPath(new URL(`../../assets/cups/${photo}.jpg`, import.meta.url)),
+    BOWL.x - BOWL.radius,
+    BOWL.y - BOWL.radius,
+    { width: BOWL.radius * 2 },
+  );
+  doc.restore();
 }
 
 function score(doc: Doc, { coffee, cuppers, kind, withScores }: ReportInput) {

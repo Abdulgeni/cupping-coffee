@@ -1,20 +1,21 @@
-'use client';
+import { cupOf } from '@addis/brand';
+import Image from 'next/image';
 
-import { useEffect, useRef } from 'react';
-import { drawBowl } from '@/lib/bowl';
+type Props = { seed: number; pixels: number; className?: string };
 
-type Props = { colors?: readonly string[]; seed: number; pixels: number; className?: string };
-
-const NO_COLORS: readonly string[] = [];
-
-export function Bowl({ colors = NO_COLORS, seed, pixels, className = '' }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (canvas.current) drawBowl(canvas.current, { colors, seed, pixels });
-  }, [colors, seed, pixels]);
+/** A real cup of coffee, seen from above. The same coffee always gets the same cup. */
+export function Bowl({ seed, pixels, className = '' }: Props) {
+  const { photo, turn } = cupOf(seed);
   return (
     <div aria-hidden="true" className={`bowl ${className}`}>
-      <canvas ref={canvas} />
+      <Image
+        src={`/cups/${photo}${pixels > 200 ? '' : '-small'}.webp`}
+        alt=""
+        width={pixels}
+        height={pixels}
+        unoptimized
+        style={{ rotate: `${turn}deg` }}
+      />
     </div>
   );
 }

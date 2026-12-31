@@ -5,7 +5,7 @@ import {
   harvestName,
   verdictName,
 } from '@addis/contracts';
-import { noteColors, type Protocol } from '@addis/protocols';
+import type { Protocol } from '@addis/protocols';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { noteNames, PROCESSES, plural, seedOf, stockOf } from '@/lib/words';
@@ -39,11 +39,7 @@ export function Comparison({ lots, protocols }: { lots: Lot[]; protocols: Protoc
               </th>
               {lots.map((lot) => (
                 <th key={lot.id} scope="col">
-                  <Bowl
-                    seed={seedOf(lot.id)}
-                    pixels={240}
-                    colors={noteColors(lot.latest?.notes.slice(0, 5).map(({ id }) => id) ?? [])}
-                  />
+                  <Bowl seed={seedOf(lot.id)} pixels={240} />
                   <Link href={`/lots/${lot.id}`}>{lot.name}</Link>
                 </th>
               ))}

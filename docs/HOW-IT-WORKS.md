@@ -119,6 +119,21 @@ cannot be opened there. Nothing is lost, and they open again after the next upda
 - The drawings of the defects are ours: `apps/web/public/defects`. The app has them as
   pictures of 176 pixels in `apps/mobile/assets/defects`.
 
+## The cups of coffee
+
+- Every coffee has a real cup, seen from above: one of 11 photos, turned by some degrees. The
+  code of the coffee or the id of the lot decides which one, so it stays the same. The rule is in
+  `packages/brand/src/cups.ts` and `apps/mobile/lib/core/cups.dart`, and
+  `packages/brand/test/cups.json` checks both.
+- The photos are in `apps/web/public/cups`, `apps/api/assets/cups` for the PDF, and
+  `apps/mobile/assets/cups`. Keep the same numbers in all three.
+- They come from Unsplash, whose license allows commercial use without a credit. In order, each
+  one is at `unsplash.com/photos/` and then: `nBJHO6wmRWw`, `WU7geESRAIY`, `h0OcUPm38w8`,
+  `tvsIMSM1ZKc`, `G4Zf0ThPDH4`, `AIkFaeX9ILc`, `KVOdNW3_O50`, `t2hMcW-XcXw`, `sjQEsvk96h0`,
+  `QGtkcCWHaqE`, `ma90umjzwT4`.
+- The large pictures `steam`, `teal`, `splash` and `latte` came from the owner of the project.
+  Find out who made them before the platform is sold.
+
 ## The calculated ECX grade
 
 - Judges and admins work out which grade the Ethiopia Commodity Exchange would give a lot: up

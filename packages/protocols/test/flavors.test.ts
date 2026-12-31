@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { flavorFamilies, NotesSchema, noteColors } from '../src/index.js';
+import { findNote, flavorFamilies, NotesSchema } from '../src/index.js';
 
 const ids = flavorFamilies.flatMap((family) => family.notes.map((note) => note.id));
 
@@ -7,8 +7,9 @@ it('has a different id for every flavor', () => {
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-it('colors a bowl with the family of each flavor', () => {
-  expect(noteColors(['jasmine', 'lemon', 'nothing'])).toEqual(['#b9a2f2', '#ffc53d']);
+it('colors a flavor like its family', () => {
+  expect(findNote('jasmine')?.color).toBe('#b9a2f2');
+  expect(findNote('nothing')).toBeUndefined();
 });
 
 it.each([

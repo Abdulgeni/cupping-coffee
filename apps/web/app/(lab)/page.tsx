@@ -5,8 +5,8 @@ import { PageTop } from '@/components/page-top';
 import { Split } from '@/components/split';
 import { currentMember, getHome } from '@/lib/api';
 import { dayOf, greetingAt } from '@/lib/words';
-import swirl from '@/photos/swirl.jpg';
-import table from '@/photos/table.jpg';
+import latte from '@/photos/latte.jpg';
+import steam from '@/photos/steam.jpg';
 
 export default async function Home() {
   const member = await currentMember();
@@ -15,11 +15,11 @@ export default async function Home() {
   return (
     <main>
       <PageTop
-        photo={table}
-        focus="50% 68%"
+        photo={steam}
+        focus="50% 36%"
         title={`${greetingAt(now)}, ${member.name}`}
         lead={dayOf(now.toISOString())}
-        isTall
+        isCup
       >
         {member.role !== 'cupper' && (
           <Link href="/sessions/new" className="button">
@@ -36,10 +36,10 @@ export default async function Home() {
 function Welcome() {
   return (
     <Split
-      photo={swirl}
-      alt="Coffee and crema rising in a ribbon from a white cup"
+      photo={latte}
+      alt="Coffee splashing in an arc over a full white cup"
       theme="dark"
-      focus="50% 40%"
+      focus="50% 55%"
     >
       <h1>Cup blind. Score together.</h1>
       <p className="lead">The cupping lab of Addis Exporter.</p>

@@ -1,9 +1,8 @@
 import { type SessionResults, seedOfCode } from '@addis/contracts';
-import { noteColors } from '@addis/protocols';
 import Image from 'next/image';
 import Link from 'next/link';
 import { dateOf, describeCoffee, noteNames } from '@/lib/words';
-import podium from '@/photos/podium.jpg';
+import splash from '@/photos/splash.jpg';
 import { Bowl } from './bowl';
 import { Dots } from './dots';
 import { Icon } from './icon';
@@ -43,15 +42,13 @@ export function Results({ results, sessionId, isHost = false, isGuest = false }:
         <section className="winner" aria-label="Best coffee">
           <div className="winner-photo">
             <Image
-              src={podium}
+              src={splash}
               alt=""
               fill
               priority
               sizes="(max-width: 860px) 100vw, 560px"
               quality={85}
             />
-            {/* biome-ignore lint/performance/noImgElement: a small vector file gains nothing from next/image */}
-            <img src="/logo-gold.svg" alt="" />
           </div>
           <div className="winner-words">
             <p>First of {inWords(coffees.length)}</p>
@@ -86,12 +83,7 @@ export function Results({ results, sessionId, isHost = false, isGuest = false }:
         <ol className="ranking">
           {coffees.map((coffee, index) => (
             <li key={coffee.id}>
-              <Bowl
-                seed={seedOfCode(coffee.code)}
-                pixels={200}
-                colors={noteColors(topNotes(coffee))}
-                className="ranking-bowl"
-              />
+              <Bowl seed={seedOfCode(coffee.code)} pixels={200} className="ranking-bowl" />
               <div className="ranking-name">
                 <h3>
                   {isGuest ? (

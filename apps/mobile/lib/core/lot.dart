@@ -53,9 +53,9 @@ final class Lot {
   final String remarks;
   final bool isAway;
 
-  /// The same swirl as on the website.
+  /// The same cup as on the website. Ids start alike, and only their ends differ.
   String get bowlCode {
-    final hex = id.length < 6 ? id : id.substring(0, 6);
+    final hex = id.length < 6 ? id : id.substring(id.length - 6);
     return '${int.tryParse(hex, radix: 16) ?? 1}';
   }
 

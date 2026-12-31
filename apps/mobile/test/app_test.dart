@@ -2,7 +2,6 @@ import 'package:addis_cupping/app.dart';
 import 'package:addis_cupping/core/green.dart';
 import 'package:addis_cupping/core/roast.dart';
 import 'package:addis_cupping/core/table_tools.dart';
-import 'package:addis_cupping/widgets/bowl.dart';
 import 'package:addis_cupping/widgets/controls.dart';
 import 'package:addis_cupping/widgets/strength.dart';
 import 'package:clock/clock.dart';
@@ -14,8 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 
 void main() {
-  setUp(() => Bowl.draw = (options) async => drawForScreen(options));
-
   Future<Phone> open(WidgetTester tester, Phone phone, {double textScale = 1}) async {
     tester.view
       ..physicalSize = const Size(390, 844)

@@ -1,5 +1,4 @@
 import { gradeName, type LotSummary, progressOf } from '@addis/contracts';
-import { noteColors } from '@addis/protocols';
 import Link from 'next/link';
 import { describeLot, noteNames, plural, seedOf, stockOf } from '@/lib/words';
 import { Bowl } from './bowl';
@@ -18,7 +17,7 @@ export function LotList({ lots }: { lots: LotSummary[] }) {
         return (
           <li key={lot.id}>
             <input type="checkbox" name="lot" value={lot.id} aria-label={`Compare ${lot.name}`} />
-            <Bowl seed={seedOf(lot.id)} pixels={160} colors={noteColors(notes)} />
+            <Bowl seed={seedOf(lot.id)} pixels={160} />
             <div className="row-name">
               <h2>
                 <Link href={`/lots/${lot.id}`}>{lot.name}</Link>

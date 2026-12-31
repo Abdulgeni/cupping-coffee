@@ -164,9 +164,6 @@
   background: var(--espresso);
   color: #fff;
 }
-.page-top[data-tall="true"] {
-  min-height: 268px;
-}
 .page-photo {
   position: absolute;
   inset: 0 0 0 34%;
@@ -185,6 +182,27 @@
   );
   content: "";
 }
+/* One cup in the dark: whole, and without a hard edge. */
+.page-top[data-cup="true"] {
+  background:
+    radial-gradient(520px 300px at 78% 60%, rgb(150 82 30 / 0.34), transparent), var(--espresso);
+}
+/* What there is to do stands under the words, so that nothing covers the cup. */
+.page-top[data-cup="true"]:has(.page-actions) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 22px;
+  min-height: 336px;
+}
+.page-top[data-cup="true"] .page-photo {
+  inset: 0 5% 0 auto;
+  width: min(48%, 500px);
+  mask-image: linear-gradient(90deg, transparent, #000 26% 78%, transparent);
+}
+.page-top[data-cup="true"] .page-photo::after {
+  content: none;
+}
 .page-words {
   position: relative;
   max-width: 760px;
@@ -193,7 +211,7 @@
   font-size: clamp(2rem, 3.1vw, 2.75rem);
   overflow-wrap: anywhere;
 }
-.page-top[data-tall="true"] h1 {
+.page-top[data-cup="true"] h1 {
   font-size: clamp(2.25rem, 4.2vw, 3.5rem);
 }
 .page-words p {
@@ -1077,8 +1095,22 @@
     min-height: 132px;
     padding: 20px 20px 42px;
   }
-  .page-top[data-tall="true"] {
-    min-height: 210px;
+  .page-top[data-cup="true"] {
+    min-height: 190px;
+  }
+  .page-top[data-cup="true"]:has(.page-actions) {
+    gap: 18px;
+    min-height: 250px;
+  }
+  .page-top[data-cup="true"] .page-photo {
+    right: -4%;
+    width: 56%;
+  }
+  .page-top[data-cup="true"] .page-words {
+    max-width: 60%;
+  }
+  .page-top[data-cup="true"] h1 {
+    font-size: 1.75rem;
   }
   .page-photo {
     left: 12%;

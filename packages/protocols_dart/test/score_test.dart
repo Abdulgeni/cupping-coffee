@@ -50,9 +50,8 @@ void main() {
     final flavors = Flavors.fromJson(_read('flavors.json') as List<dynamic>);
     expect(flavors.families, hasLength(10));
     expect(flavors.find('jasmine')?.name, 'Jasmine');
-    expect(flavors.colorsOf(['jasmine', 'nothing']), [
-      flavors.families.first.color,
-    ]);
+    expect(flavors.find('jasmine')?.color, flavors.families.first.color);
+    expect(flavors.find('nothing'), isNull);
   });
 
   group('sheets that do not fit the form', () {

@@ -38,7 +38,7 @@ class MoreScreen extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        const PhotoHeader(photo: 'session', focus: Alignment(0, 0.3), title: 'More'),
+        const PhotoHeader.cup(title: 'More'),
         Padding(
           padding: const EdgeInsets.fromLTRB(gap, 14, gap, 36),
           child: Column(

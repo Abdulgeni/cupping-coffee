@@ -94,7 +94,7 @@ button:disabled {
   border-radius: 50%;
   box-shadow: 0 24px 60px rgb(8 3 0 / 0.5);
 }
-.bowl canvas {
+.bowl img {
   display: block;
   width: 100%;
   height: 100%;
@@ -675,22 +675,15 @@ a.form-card:hover {
   aspect-ratio: 1;
   overflow: hidden;
 }
-.winner-photo img:first-child {
+.winner-photo img {
   object-fit: cover;
-  object-position: 50% 60%;
+  object-position: 50% 62%;
 }
 .winner-photo::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 0 0, var(--espresso) 12%, transparent 42%);
-}
-.winner-photo img:last-child {
-  position: absolute;
-  top: 47%;
-  left: 53%;
-  width: 27%;
-  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, transparent 72%, var(--espresso));
 }
 .winner-words {
   display: grid;
@@ -2795,14 +2788,8 @@ a.form-card:hover {
   aspect-ratio: 2 / 3;
   max-height: calc(100dvh - 32px);
 }
-.reveal-photo img:first-child {
+.reveal-photo img {
   object-fit: cover;
-}
-.reveal-photo img:last-child {
-  position: absolute;
-  top: 52%;
-  left: 35.500%;
-  width: 28%;
 }
 .reveal-words {
   display: grid;
@@ -2971,12 +2958,8 @@ a.form-card:hover {
     aspect-ratio: 1;
     overflow: hidden;
   }
-  .reveal-photo img:first-child {
-    object-position: 50% 78%;
-  }
-  .reveal-photo img:last-child {
-    top: 40%;
-    left: 36%;
+  .reveal-photo img {
+    object-position: 50% 62%;
   }
   .reveal-words {
     padding: 8px 24px 28px;

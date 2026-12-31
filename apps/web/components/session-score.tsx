@@ -7,11 +7,11 @@ import {
   type SessionDetail,
   seedOfCode,
 } from '@addis/contracts';
-import { noteColors, type Score, scoreSheet } from '@addis/protocols';
+import { type Score, scoreSheet } from '@addis/protocols';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { problem, send } from '@/lib/send';
 import {
   browserStore,
@@ -90,8 +90,6 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
   );
   const entry = entries.get(current);
   const score = scores.get(current);
-  const notes = entry?.notes;
-  const colors = useMemo(() => noteColors(notes ?? []), [notes]);
   if (!entry || !score) return null;
 
   const coffee = coffees.find((c) => c.id === current);
@@ -171,7 +169,7 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
           )}
         </div>
         <a href="#notes" className="sheet-bowl" aria-label="Choose flavor notes">
-          <Bowl seed={seedOfCode(code)} pixels={360} colors={colors} />
+          <Bowl seed={seedOfCode(code)} pixels={360} />
         </a>
       </header>
 
@@ -204,7 +202,7 @@ export function SessionScore({ session, memberId, firstCoffeeId, renderedAt }: P
           key={current}
           notes={entry.notes}
           onChange={(chosen) => update({ notes: chosen })}
-          bowl={<Bowl seed={seedOfCode(code)} pixels={520} colors={colors} />}
+          bowl={<Bowl seed={seedOfCode(code)} pixels={520} />}
         />
       </div>
 

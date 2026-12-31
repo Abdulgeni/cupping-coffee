@@ -1,7 +1,5 @@
-import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
 import 'package:flutter/material.dart' hide Step;
 
-import '../app.dart';
 import '../core/api.dart';
 import '../core/home.dart';
 import '../core/lab.dart';
@@ -51,8 +49,7 @@ class HomeScreen extends StatelessWidget {
           padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            PhotoHeader(
-              photo: 'table',
+            PhotoHeader.cup(
               title: '${greetingAt(DateTime.now())}, ${lab.member.name}',
               lead: dayOf(DateTime.now()),
               leading: const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Brand()),
@@ -253,7 +250,6 @@ class _Latest extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final flavors = AppScope.of(context).flavors;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
@@ -270,11 +266,7 @@ class _Latest extends StatelessWidget {
                   margin: const EdgeInsets.only(right: 14),
                   child: Column(
                     children: [
-                      Bowl(
-                        code: '${index + 3}',
-                        colors: flavors.colorsOf(coffee.notes.take(Flavors.maxNotes)),
-                        size: 104,
-                      ),
+                      Bowl(code: '${index + 3}', size: 104),
                       const SizedBox(height: 14),
                       Text(coffee.average.toStringAsFixed(2), style: number(23)),
                       const SizedBox(height: 4),

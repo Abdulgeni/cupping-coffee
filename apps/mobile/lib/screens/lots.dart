@@ -1,7 +1,5 @@
-import 'package:cupping_protocols/cupping_protocols.dart' show Flavors;
 import 'package:flutter/material.dart' hide Step;
 
-import '../app.dart';
 import '../core/api.dart';
 import '../core/lab.dart';
 import '../core/loader.dart';
@@ -246,7 +244,6 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final flavors = AppScope.of(context).flavors;
     final LotSummary(:lot, :average) = item;
     return Semantics(
       button: true,
@@ -258,11 +255,7 @@ class _Row extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Bowl(
-                    code: lot.bowlCode,
-                    colors: flavors.colorsOf(item.notes.take(Flavors.maxNotes)),
-                    size: 54,
-                  ),
+                  Bowl(code: lot.bowlCode, size: 54),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

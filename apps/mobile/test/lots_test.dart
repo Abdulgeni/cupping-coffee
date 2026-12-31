@@ -116,8 +116,10 @@ void main() {
     expect(fields, {...server.lots['a1b2c3']!}..remove('isAway'));
     expect(lot.facts.first, ('Station or farm', 'Hafursa washing station'));
     expect(lot.stock, '120 bags, 7,200 kg');
-    // The website draws the same bowl from the same number.
+    // The website finds the same cup with the same number.
     expect(lot.bowlCode, '${0xa1b2c3}');
+    const id = '5a3b1e00-0001-4000-8000-000000000007';
+    expect(Lot.fromJson({...server.lots['a1b2c3']!, 'id': id}).bowlCode, '7');
   });
 
   test('writes numbers and harvests as buyers know them', () {

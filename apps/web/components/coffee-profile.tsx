@@ -6,7 +6,7 @@ import {
   sayDeviations,
   seedOfCode,
 } from '@addis/contracts';
-import { findNote, noteColors, type Protocol } from '@addis/protocols';
+import { findNote, type Protocol } from '@addis/protocols';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { roastFacts } from '@/lib/roast-words';
@@ -50,11 +50,7 @@ export function CoffeeProfile({
   return (
     <div className="page coffee">
       <section className="coffee-score">
-        <Bowl
-          seed={seedOfCode(coffee.code)}
-          pixels={560}
-          colors={noteColors(notes.map((note) => note.id))}
-        />
+        <Bowl seed={seedOfCode(coffee.code)} pixels={560} />
         <strong>{coffee.average?.toFixed(2) ?? '\u2013'}</strong>
         <p>{counted === 0 ? 'Nobody scored this coffee' : plural(counted, who)}</p>
         {notes.length > 0 && (

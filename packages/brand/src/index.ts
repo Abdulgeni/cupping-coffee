@@ -1,1 +1,1 @@
-export * from './bowl.js';
+export * from './cups.js';

@@ -6,7 +6,7 @@ import {
   type Step,
   stepOf,
 } from '@addis/contracts';
-import { findNote, noteColors } from '@addis/protocols';
+import { findNote } from '@addis/protocols';
 import Link from 'next/link';
 import { type LotPart, tabsOf } from '@/lib/lot-parts';
 import { dateOf, lotFacts, noteNames, plural, seedOf } from '@/lib/words';
@@ -86,11 +86,7 @@ function Overview({ lot, mayDecide }: Props) {
   return (
     <div className="coffee">
       <section className="coffee-score">
-        <Bowl
-          seed={seedOf(lot.id)}
-          pixels={560}
-          colors={noteColors(notes.map((note) => note.id))}
-        />
+        <Bowl seed={seedOf(lot.id)} pixels={560} />
         {latest ? (
           <>
             <strong>{latest.average.toFixed(2)}</strong>

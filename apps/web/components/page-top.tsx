@@ -11,23 +11,23 @@ type Props = {
   lead?: string;
   /** The page that this one belongs to. */
   back?: { href: string; name: string };
-  /** The start page has more room for its photo. */
-  isTall?: boolean;
+  /** The photo is one cup in the dark. It stands whole beside the words. */
+  isCup?: boolean;
   /** What somebody can do on this page. */
   children?: ReactNode;
 };
 
 /** The name of the page and what to do on it, with a slice of a photo behind. */
-export function PageTop({ photo, focus = '50% 60%', title, lead, back, isTall, children }: Props) {
+export function PageTop({ photo, focus = '50% 60%', title, lead, back, isCup, children }: Props) {
   return (
-    <header className="page-top" data-tall={isTall}>
+    <header className="page-top" data-cup={isCup}>
       <div className="page-photo">
         <Image
           src={photo}
           alt=""
           fill
           priority
-          sizes="(max-width: 900px) 100vw, 60vw"
+          sizes={isCup ? '520px' : '(max-width: 900px) 100vw, 60vw'}
           quality={85}
           placeholder="blur"
           style={{ objectPosition: focus }}

@@ -151,7 +151,6 @@ class _ScoreScreenState extends State<ScoreScreen> {
       final (:sheet, :notes, :description) = entry.content;
       final active = _active[_coffeeId] ?? firstOpen(_protocol, sheet, description);
       final flavors = AppScope.of(context).flavors;
-      final colors = flavors.colorsOf(notes);
       final code = widget.session.coffees.firstWhere((c) => c.id == _coffeeId).code;
       final isFrozen = entry.isLocked || entry.status.isDead;
       return Scaffold(
@@ -166,7 +165,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 coffeeId: _coffeeId,
                 isDone: _isDone,
                 onChoose: _goTo,
-                bowl: Bowl(code: code, colors: colors, size: 116),
+                bowl: Bowl(code: code, size: 116),
                 guide: entry.isLocked ? null : _guide(),
               ),
               if (entry.isLocked)
@@ -210,7 +209,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   flavors: flavors,
                   chosen: notes,
                   onChange: (notes) => _edit(notes: notes),
-                  bowl: Bowl(code: code, colors: colors, size: 200),
+                  bowl: Bowl(code: code, size: 200),
                 ),
               ),
             ],
