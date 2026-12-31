@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { GetApp } from '@/components/get-app';
 import { Icon } from '@/components/icon';
 import { PageTop } from '@/components/page-top';
 import { Face } from '@/components/shell';
@@ -43,6 +44,7 @@ export default async function MorePage() {
           ))}
         </ul>
         <SignOut />
+        <GetApp />
       </div>
     </main>
   );

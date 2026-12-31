@@ -284,7 +284,18 @@ cd apps/mobile && flutter run --release   # puts it on a phone with a USB cable
 - Judges and admins can add lots without internet. `lib/core/lots.dart` keeps each new lot
   on the phone until the server has it. The phone picks the id, so a lot that is sent twice
   is made once. Changing a lot that the server already has needs internet.
-- For every new version, raise the number after the `+` in `apps/mobile/pubspec.yaml`.
+
+### A new version of the app
+
+1. Raise both numbers in `apps/mobile/pubspec.yaml`, for example `1.0.1+18`, and write the
+   first one in `apps/mobile/lib/core/version.dart` too.
+2. Say what is new in `docs/releases/v1.0.1.md`.
+3. Commit and push, then run `bash scripts/release-app.sh`.
+
+The script stops when the key is missing, when something is not pushed, or when the number
+after the `+` is not higher than in the last release. It sends everything as a draft first,
+so it can be run again after the internet drops. The website and the README always link to
+the newest release. That link works for visitors only while the repository is public.
 
 ## Accounts
 

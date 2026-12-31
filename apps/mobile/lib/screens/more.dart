@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../core/lab.dart';
+import '../core/version.dart';
 import '../core/words.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
@@ -69,6 +70,8 @@ class MoreScreen extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               OutlineButton('Sign out', onPressed: () => _signOut(context)),
+              const SizedBox(height: 20),
+              const Text('Version $appVersion', textAlign: TextAlign.center, style: quiet),
             ],
           ),
         ),

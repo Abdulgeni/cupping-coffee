@@ -53,6 +53,6 @@ done on them. It removes nothing if one of your own sessions uses them.
 - A domain name of their own.
 - Ask the SCA about using the CVA forms and about showing scores to buyers.
 - Permission to use the photos.
-- A privacy notice written by the company.
+- The company checks the privacy page of the website and adds its own contact.
 - A safe copy of `addis-cupping.jks` and `key.properties`. Without them the app
   cannot be updated on the phones.

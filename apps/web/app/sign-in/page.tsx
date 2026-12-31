@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { GetApp } from '@/components/get-app';
 import { GoogleButton } from '@/components/google-button';
 import { SignInForm } from '@/components/sign-in-form';
 import { Split } from '@/components/split';
@@ -42,6 +43,7 @@ export default async function SignInPage({ searchParams }: Props) {
         </div>
       )}
       <p className="hint">New here, or forgot your password? Ask your lab admin for a link.</p>
+      <GetApp />
     </Split>
   );
 }

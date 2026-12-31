@@ -457,6 +457,49 @@ a.form-card:hover {
   margin: 0 0 8px;
 }
 
+.get-app {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 28px 0 0;
+}
+.get-app a {
+  color: inherit;
+  text-underline-offset: 4px;
+  padding-block: 10px;
+  font-weight: 600;
+}
+
+/* Words to read, and nothing else. */
+.privacy {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 32px 20px 96px;
+}
+.privacy h1 {
+  margin: 56px 0 20px;
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
+}
+.privacy h2 {
+  margin: 40px 0 10px;
+  font-size: 1.625rem;
+}
+.privacy p,
+.privacy li {
+  line-height: 1.6;
+}
+.privacy ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.privacy li + li {
+  margin-top: 8px;
+}
+.privacy .quiet {
+  margin-top: 40px;
+  color: var(--muted);
+}
+
 /* A session: setting it up, the table and the results */
 .new-session,
 .table {

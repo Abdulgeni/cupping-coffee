@@ -14,11 +14,12 @@
 ![Postgres](https://img.shields.io/badge/Postgres-Neon-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-0d0906?style=for-the-badge&labelColor=1b100a&color=e9be7a)
 <br>
-![tests](https://img.shields.io/badge/tests-422_TypeScript_%2B_239_Flutter-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
+[![release](https://img.shields.io/github/v/release/Abdulgeni/cupping-coffee?style=for-the-badge&labelColor=1b100a&color=1f7f5c&label=Android_app)](https://github.com/Abdulgeni/cupping-coffee/releases/latest)
+![tests](https://img.shields.io/badge/tests-425_TypeScript_%2B_240_Flutter-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
 ![offline](https://img.shields.io/badge/offline-works_at_the_table-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
 ![access](https://img.shields.io/badge/access-invite_only-0d0906?style=for-the-badge&labelColor=1b100a&color=1f7f5c)
 
-**[Open the lab](https://addis-cupping.onrender.com)** &nbsp;&middot;&nbsp; [Show it to a client](DEMO.md) &nbsp;&middot;&nbsp; [How it works](docs/HOW-IT-WORKS.md)
+**[Open the lab](https://addis-cupping.onrender.com)** &nbsp;&middot;&nbsp; **[Get the Android app](https://github.com/Abdulgeni/cupping-coffee/releases/latest)** &nbsp;&middot;&nbsp; [Show it to a client](DEMO.md) &nbsp;&middot;&nbsp; [How it works](docs/HOW-IT-WORKS.md)
 
 </div>
 
@@ -106,6 +107,7 @@ set the table, and then that person's scores do not count. The server's score is
 | `pnpm db:migrate`                             | Brings the database up to date                |
 | `bash scripts/create-owner.sh`                | First admin, or a way back in                 |
 | `bash scripts/build-app.sh`                   | The signed Android app                        |
+| `bash scripts/release-app.sh`                 | Puts the signed app on GitHub as a release    |
 | `bash scripts/sample-data.sh add` or `remove` | Example coffees for a demo, in and out        |
 
 <img src="docs/assets/readme-divider.svg" alt="" width="100%">
@@ -119,8 +121,9 @@ apps/mobile/               Flutter app for Android
 packages/contracts/        shapes and rules shared by the API and the apps
 packages/protocols/        scoring forms as data, and the engine in TypeScript
 packages/protocols_dart/   the same engine in Dart
-packages/brand/            the coffee bowl drawing, for the website and the PDF
-scripts/                   setup, first admin, app build, sample data
+packages/brand/            which cup of coffee every lot gets
+scripts/                   setup, first admin, app build, release, sample data
+docs/releases/             what is new in each version of the app
 docs/HOW-IT-WORKS.md       the rules of the lab, and where each one is in the code
 DEMO.md                    how to show it to a client
 Dockerfile, render.yaml    one container for the website and the API
@@ -132,8 +135,8 @@ Dockerfile, render.yaml    one container for the website and the API
 
 Every step ships only once all of this passes on a clean clone:
 
-- **422 TypeScript tests**: scoring, who sees what before a reveal, access rules, lots, reports and pages.
-- **239 Flutter tests**: the same rules on the phone, and saving without internet.
+- **425 TypeScript tests**: scoring, who sees what before a reveal, access rules, lots, reports and pages.
+- **240 Flutter tests**: the same rules on the phone, and saving without internet.
 - **Shared cases**: both engines run the same example sheets, so the phone and the server cannot disagree.
 - **Security**: content security policy, security headers, rate limits and hashed one-time links.
 
@@ -154,6 +157,7 @@ The details, and how to go back, are in [How it works](docs/HOW-IT-WORKS.md#onli
 
 | Loop       | What it added                                                                                                                                                    |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **30**     | The first release of the Android app, and a privacy page.                                                                                                        |
 | **29**     | Real cups of coffee for every coffee, and new large pictures.                                                                                                    |
 | **28**     | New pictures of the new design in this README.                                                                                                                   |
 | **27**     | A new look: journey tabs, floating menu and page cards, on the website and the app.                                                                              |
@@ -193,7 +197,9 @@ The details, and how to go back, are in [How it works](docs/HOW-IT-WORKS.md#onli
   is used outside the team. Until then, buyer reports leave CVA scores out.
 - Scores are the lab's own, not an SCA or Q certificate. The ECX grade is calculated, not official.
 - Permission to use the photographs.
-- A privacy notice written by the company, and a domain name.
+- The [privacy page](apps/web/app/privacy/page.tsx) says what the code does. The company has to check it
+  and add its own contact.
+- A domain name.
 - A safe copy of `addis-cupping.jks` and `key.properties`, or the app cannot be updated.
 - iPhone app, Amharic and Afaan Oromoo.
 
